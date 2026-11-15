@@ -1,8 +1,6 @@
 #define USE_MSG_Telemetry_SystemStatusMessages
 #define USE_MSG_Telemetry_TimeAndFix
 #define USE_MSG_Telemetry_SpeedAndAngle
-#define USE_MSG_Telemetry_Latitude
-#define USE_MSG_Telemetry_Longitude
 #define USE_MSG_Telemetry_AltitudeAndSatellites
 
 // DriverControls SpeedValCurrVal (0x501) has no handler of its own: like every
