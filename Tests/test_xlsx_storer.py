@@ -1,3 +1,4 @@
+from numpy import uint32
 import re
 
 import pytest
@@ -34,6 +35,7 @@ def test_data_written_to_xlsx(nrt_bytes, mock_xlsx_workbook):
         year=1970, month=1, day=1, hour=3, minute=0, second=0,
         tzinfo=timezone.utc
     )
+    telemetry_parser.time_fetched = uint32(0)  # reference: millis 0 at that time
     storer = TelemetryStorer(
         telemetry_parser, storage_plugin_list=[ExcelStorer("mock.xlsx")]
     )
@@ -82,7 +84,7 @@ def test_xlsx_closed(monkeypatch, nrt_bytes, run_in_receiver, mock_xlsx_workbook
     mock_workbook.save.assert_called_once()
     (saved_to,) = mock_workbook.save.call_args.args
     assert saved_to.parent == receiver_config.xlsxOutputFolder
-    assert re.fullmatch(r"testlog-\d{4}-\d{2}-\d{2}-\d{6}\.xlsx", saved_to.name)
+    assert re.fullmatch(r"telem-received-\d{4}-\d{2}-\d{2}-\d{6}\.xlsx", saved_to.name)
     mock_workbook.close.assert_called_once_with()
 
 

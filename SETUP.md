@@ -231,16 +231,16 @@ These steps follow the official InfluxData instructions at <https://docs.influxd
    systemctl is-enabled influxdb           # should say "enabled"
    curl -sl -I http://localhost:8086/ping  # should say "HTTP/1.1 204 No Content"
    ```
-5. Create the database the receiver writes to (its name is set in [Receiver/receiver_config.py](Receiver/receiver_config.py)):
+5. Create the database the receiver writes to (its name is set in [Receiver/config.yml](Receiver/config.yml)):
    ```shell
    influx -execute 'CREATE DATABASE "DUSCiESC"'
    influx -execute 'SHOW DATABASES'        # DUSCiESC should be listed
    ```
 
-**About passwords.** InfluxDB 1.x has authentication **turned off** by default, so it accepts any user name and password, including the `admin` / `password` in `receiver_config.py`. That is fine on a closed telemetry network. To turn authentication on:
+**About passwords.** InfluxDB 1.x has authentication **turned off** by default, so it accepts any user name and password, including the `admin` / `password` in `Receiver/config.yml`. That is fine on a closed telemetry network. To turn authentication on:
 1. Create a user with `influx -execute "CREATE USER admin WITH PASSWORD '<a password>' WITH ALL PRIVILEGES"`.
 2. Set `auth-enabled = true` in the `[http]` section of `/etc/influxdb/influxdb.conf` (`sudo nano /etc/influxdb/influxdb.conf`), then `sudo systemctl restart influxdb`.
-3. Put the same password in `Receiver/receiver_config.py` and in the Grafana data source below.
+3. Put the same password in `Receiver/config.yml` and in the Grafana data source below.
 
 InfluxDB keeps its data in `/var/lib/influxdb`.
 
@@ -322,7 +322,7 @@ The code is cloned over **SSH**, so that changes made on this machine can be com
 6. Get the code:
    ```shell
    cd ~
-   git clone -b PERI-DEVELOPMENT-TPB-1126 --recurse-submodules git@github.com:DUEM/Telemetry2021.git
+   git clone -b PERI-PRODUCTION --recurse-submodules git@github.com:DUEM/Telemetry2021.git
    cd Telemetry2021
    ```
    The CANApi submodule (the firmware's CAN library) is cloned over SSH too, using the same key.
@@ -404,7 +404,7 @@ VS Code's **Source Control** panel (the branching icon on the left) shows your c
 
 ## Part 8: Check it end to end, without the car
 
-You can send a recorded capture through a pair of virtual serial ports, and watch it arrive in InfluxDB and Grafana. This writes the sample data into the `DUSCiESC` database.
+You can send a recorded capture through a virtual serial port, and watch it arrive in InfluxDB and Grafana. This writes the sample data into the `DUSCiESC` database.
 
 1. Install `socat`, a tool that creates virtual serial ports and `pv` a tool that replays data at a given rate:
    ```shell
@@ -415,7 +415,7 @@ You can send a recorded capture through a pair of virtual serial ports, and watc
    ```shell
    influx -database DUSCiESC -execute 'SHOW MEASUREMENTS'
    ```
-4. In Grafana, look at a panel. Set the **time range** (top right) to include **18 September 2026, 10:30 to 11:30 UTC**: the sample capture (iESC 2026 qualifying) takes its timestamps from the GPS in the recording, not from today's date.
+4. In Grafana, look at a panel. Set the **time range** (top right) to include **18 September 2026, 10:30 to 11:30 UTC**: the sample capture (iESC 2026 qualifying) takes its timestamps from the GPS in the recording, not from today's date. Only the first few frames, sent before the recording's first GPS time, are stamped with the time you ran the replay.
 
 If you want an empty database again afterwards, delete and recreate it:
 
