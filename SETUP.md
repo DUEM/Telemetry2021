@@ -166,6 +166,8 @@ From now on, whenever the VM is running and the XBee is plugged in, it goes stra
 
 If the device is greyed out in the **Devices → USB** menu, a program on your computer is using it (e.g. XCTU, the Arduino IDE or a serial monitor). Close that program and try again. On a Linux host, check that you are in the `vboxusers` group (step 1.1).
 
+To use the XBee on Windows itself rather than in the VM (e.g. XCTU, or the receiver run directly on Windows), Windows needs FTDI's driver: see [Windows: XBee USB driver](#windows-xbee-usb-driver-ftdi-vcp).
+
 ---
 
 ## Part 3: Prepare Ubuntu
