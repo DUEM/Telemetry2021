@@ -58,6 +58,8 @@ If the file is present, any key missing from it is read as **0**. The current `c
 
 Each power-up creates a new log file `YYMMDDNN.bin` (GPS date, plus a counter `NN` from 00 to 99). It uses the same binary frame format as the radio link.
 
+Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing. It is plain text and opens in any NMEA or GPS tool. Both files are flushed together every `sd_update` ms. If the board has no GPS date yet when the log starts, both files are named `000000NN`.
+
 ## Radio frame format
 
 ```
