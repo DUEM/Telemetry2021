@@ -166,6 +166,8 @@ From now on, whenever the VM is running and the XBee is plugged in, it goes stra
 
 If the device is greyed out in the **Devices → USB** menu, a program on your computer is using it (e.g. XCTU, the Arduino IDE or a serial monitor). Close that program and try again. On a Linux host, check that you are in the `vboxusers` group (step 1.1).
 
+To use the XBee on Windows itself rather than in the VM (e.g. XCTU, or the receiver run directly on Windows), Windows needs FTDI's driver: see [Windows: XBee USB driver](#windows-xbee-usb-driver-ftdi-vcp).
+
 ---
 
 ## Part 3: Prepare Ubuntu
@@ -440,6 +442,19 @@ To run telemetry:
 
 1. (VM only) Start the VM. With the USB filter from [Part 2](#22-attach-it-automatically-usb-filter), the XBee is passed through as soon as it is plugged in.
 2. Follow the race-day steps in the [README](README.md#how-to-run-telemetry-race-day).
+
+---
+
+## Windows: XBee USB driver (FTDI VCP)
+
+Needed only when the XBee is used directly on Windows (e.g. running the receiver or XCTU on Windows, without a VM). Ubuntu includes the driver.
+
+Plug in the XBee's USB adapter and open **Device Manager**. It should appear under **Ports (COM & LPT)** as **USB Serial Port (COM*n*)**. If it appears under **Other devices** as **FT231X USB UART** (or similar) with a warning sign, and its properties say _The drivers for this device are not installed (Code 28)_, install FTDI's **VCP driver**:
+
+1. First try **Settings → Windows Update → Advanced options → Optional updates → Driver updates**.
+2. Otherwise download it from <https://ftdichip.com/drivers/vcp-drivers/>. On a **Windows on ARM** laptop (e.g. Snapdragon: **Settings → System → About** shows an ARM-based processor), download the **ARM64** version, which is a zip. Extract it, then in Device Manager right-click the device → **Update driver → Browse my computer for drivers** → the extracted folder.
+
+It then appears as **USB Serial Port (COM*n*)**: use that port name (e.g. `COM4`) where this guide says `/dev/ttyUSB0`.
 
 ---
 
