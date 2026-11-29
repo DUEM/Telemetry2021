@@ -443,6 +443,19 @@ To run telemetry:
 
 ---
 
+## Windows: XBee USB driver (FTDI VCP)
+
+Needed only when the XBee is used directly on Windows (e.g. running the receiver or XCTU on Windows, without a VM). Ubuntu includes the driver.
+
+Plug in the XBee's USB adapter and open **Device Manager**. It should appear under **Ports (COM & LPT)** as **USB Serial Port (COM*n*)**. If it appears under **Other devices** as **FT231X USB UART** (or similar) with a warning sign, and its properties say _The drivers for this device are not installed (Code 28)_, install FTDI's **VCP driver**:
+
+1. First try **Settings → Windows Update → Advanced options → Optional updates → Driver updates**.
+2. Otherwise download it from <https://ftdichip.com/drivers/vcp-drivers/>. On a **Windows on ARM** laptop (e.g. Snapdragon: **Settings → System → About** shows an ARM-based processor), download the **ARM64** version, which is a zip. Extract it, then in Device Manager right-click the device → **Update driver → Browse my computer for drivers** → the extracted folder.
+
+It then appears as **USB Serial Port (COM*n*)**: use that port name (e.g. `COM4`) where this guide says `/dev/ttyUSB0`.
+
+---
+
 ## Troubleshooting
 
 | Problem | What to check |
