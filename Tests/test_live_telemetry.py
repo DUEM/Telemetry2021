@@ -60,6 +60,24 @@ def test_receive_flushes_a_held_piece_when_stopped():
     assert stored == [b"\x01\x02\x03"]
 
 
+def test_receive_logs_the_radio_bandwidth(monkeypatch, caplog):
+    """Every BANDWIDTH_LOG_INTERVAL seconds the bytes received per second are logged."""
+    import itertools
+    import logging
+    from types import SimpleNamespace
+    from Receiver import LiveTelemetry
+
+    # a clock that moves on 1 s each time it is read, so 100 bytes arrive per second
+    clock = itertools.count()
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    port = FakeSerial(b"\x01" * 1000, chunk=100)
+    caplog.set_level(logging.INFO)
+
+    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished())
+
+    assert "Radio bandwidth: 100 B/s" in caplog.text
+
+
 @pytest.mark.parametrize("error", [OSError(5, "Input/output error"), "SerialException"])
 def test_receive_stops_cleanly_when_the_port_is_lost(request, tmp_path, caplog, error):
     """USB unplugged or the SIL replay ended: frames received so far are kept,
