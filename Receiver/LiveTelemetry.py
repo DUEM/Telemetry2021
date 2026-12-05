@@ -12,6 +12,7 @@ import logging
 import re
 import signal
 import sys
+import time
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -31,6 +32,10 @@ def sigintHandler(sig, frame):
     onProgramExit()
 
 
+# How often the receiver logs the radio bandwidth (seconds)
+BANDWIDTH_LOG_INTERVAL = 5.0
+
+
 def receive(connection, store=store_data, keep_running=lambda: keepLooping):
     """Radio listen loop: split the byte stream on the end of frame marker and
     pass each frame to `store`.
@@ -42,9 +47,13 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping):
     that cannot be completed (frames run together after radio losses) are
     split off and stored; the bytes left are stored and reported as a CRC
     failure, as before. Returns the FrameAssembler, for its counts.
+
+    Every BANDWIDTH_LOG_INTERVAL seconds it logs the bytes received per second.
     """
     assembler = FrameAssembler()
     frameBuffer = bytearray()
+    bytes_received = 0  # since the last bandwidth log line
+    last_bandwidth_log = time.monotonic()
     while keep_running():
         try:
             waiting = connection.in_waiting  # number of bytes ready to be processed
@@ -59,6 +68,13 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping):
                 frameBuffer = bytearray()  # reset buffer
             else:
                 frameBuffer.append(byte)
+        # radio bandwidth: bytes received per second, logged every few seconds
+        bytes_received += len(data)
+        elapsed = time.monotonic() - last_bandwidth_log
+        if elapsed >= BANDWIDTH_LOG_INTERVAL:
+            logging.info("Radio bandwidth: %.0f B/s", bytes_received / elapsed)
+            bytes_received = 0
+            last_bandwidth_log = time.monotonic()
     for frame in assembler.flush():  # pieces held back when the loop stopped
         store(frame)
     return assembler  # its counts: rejoined, split
