@@ -10,6 +10,8 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [dbc_to_markdown.py](dbc_to_markdown.py) | Regenerates [dbc/SIGNALS.md](../dbc/SIGNALS.md) from the DBC files | [dbc/README.md](../dbc/README.md#how-the-documentation-is-kept-up-to-date) |
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 
+The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry XBees' settings: readouts, what was changed and why, results, and how to undo it.
+
 ## Requirements
 
 * `hex2csv.py`, `hex2influx.py`, `batch_Read_Hex.py` and `dbc_to_markdown.py` use the receiver's packages: `pip install -r Receiver/requirements.txt` (see [Receiver/README.md](../Receiver/README.md)).

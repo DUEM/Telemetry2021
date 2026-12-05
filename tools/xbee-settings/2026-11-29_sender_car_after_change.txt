@@ -1,0 +1,78 @@
+XBee on /dev/cu.usbserial-DN018WTJ at 115200 baud
+
+Identity
+  VR  Firmware version                                           A00B
+  HV  Hardware version                                           454A
+  HS  Hardware series                                            A02
+  DD  Device type identifier                                     110000
+  SH  Serial number, high 32 bits                                13A200
+  SL  Serial number, low 32 bits                                 4252452B
+  NI  Node identifier (name)                                     Sender
+  CK  Configuration checksum                                     B46D
+
+Network and addressing
+  CH  Operating channel                                          FF
+  ID  Network (PAN) ID                                           2015
+  OP  Operating extended PAN ID (Zigbee)                         708
+  OI  Operating 16-bit PAN ID (Zigbee)                           not supported
+  MY  16-bit source address                                      not supported
+  DH  Destination address, high 32 bits                          13A200
+  DL  Destination address, low 32 bits                           42524519
+  CE  Coordinator enable / routing mode                          0
+  A1  End device association options (802.15.4)                  not supported
+  A2  Coordinator association options (802.15.4)                 not supported
+  AI  Association indication (0 = joined / OK)                   0
+  SC  Scan channels bitmask                                      not supported
+  SD  Scan duration                                              not supported
+  ZS  Zigbee stack profile                                       not supported
+  NJ  Node join time                                             not supported
+  MM  MAC mode (802.15.4)                                        not supported
+  HP  Preamble ID (900 MHz / 868 MHz)                            0
+  CM  Channel mask (900 MHz / 868 MHz)                           3EFFFDFF
+  TO  Transmit options                                           C0
+  MT  Broadcast multi-transmits                                  3
+  RR  Unicast retries                                            A
+  NH  Maximum network hops                                       7
+  BH  Broadcast hops                                             0
+  NP  Maximum RF payload (bytes)                                 100  (256)
+  EE  Encryption enable                                          0
+
+RF
+  PL  Transmit power level (0 = lowest, 4 = highest)             4
+  PM  Power mode / boost                                         not supported
+  BR  RF data rate (meaning depends on the model)                1
+  CA  CCA threshold                                              not supported
+  DB  RSSI of the last packet received                           0  (-0 dBm)
+  EA  ACK failures count                                         0  (0)
+  EC  CCA failures count                                         not supported
+  ER  Received packets with errors                               0  (0)
+  GD  Good packets received                                      0  (0)
+  TR  Transmission failures                                      0  (0)
+
+Serial interface
+  BD  Serial baud rate                                           7  (115200 baud)
+  NB  Parity                                                     0  (none)
+  SB  Stop bits                                                  0
+  RO  Packetization timeout (character times)                    FF  (255)
+  FT  Flow control threshold (bytes)                             11D  (285)
+  AP  API mode                                                   0  (transparent)
+  AO  API options                                                0
+  D6  DIO6 / RTS flow control                                    0  (disabled)
+  D7  DIO7 / CTS flow control                                    1  (CTS flow control)
+
+Sleep
+  SM  Sleep mode (0 = no sleep)                                  0
+  SP  Cyclic sleep period                                        190
+  ST  Time before sleep                                          1F40
+  SN  Number of sleep periods                                    1
+  SO  Sleep options                                              2
+
+Command mode
+  CT  Command mode timeout (x 100 ms)                            64
+  GT  Guard time (ms)                                            3E8  (1000)
+  CC  Command sequence character                                 2B  ('+')
+
+Diagnostics
+  %V  Supply voltage                                             D07  (3.33 V)
+  TP  Module temperature                                         D  (13 °C)
+
