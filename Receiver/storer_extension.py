@@ -104,7 +104,9 @@ class ExcelStorer(StorerExtension):
                 self.create_new_sheet()
         else:
             self.xlsx_out_workbook = Workbook()  # Create new workbook
+            default_sheet = self.xlsx_out_workbook.active  # empty "Sheet"
             self.create_new_sheet()
+            self.xlsx_out_workbook.remove(default_sheet)
 
     def create_new_sheet(self):
         # Create the new sheet

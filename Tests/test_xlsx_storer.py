@@ -153,3 +153,20 @@ def test_appending_session_leaves_three_empty_rows(tmp_path):
     assert len(rows) == 5  # first session, 3 empty rows, second session
     assert all(v is None for row in rows[1:4] for v in row)
     assert rows[0] != rows[4] and None not in (rows[0][0], rows[4][0])
+
+
+def test_new_file_has_only_translated_messages_sheet(tmp_path):
+    """A new file has no empty default sheet, and a CRC failure's Data is plain hex."""
+    from Receiver.storer_extension import ExcelStorer
+    from openpyxl import load_workbook
+
+    path = tmp_path / "session.xlsx"
+    msg_time = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+    storer = ExcelStorer(path)
+    storer.store_data("CRCFail", "", {"Data": "ef99"}, msg_time, False)
+    storer.close()
+
+    workbook = load_workbook(path)
+    assert workbook.sheetnames == ["Translated Messages"]
+    row = [cell.value for cell in workbook["Translated Messages"][2]]
+    assert "ef99" in row
