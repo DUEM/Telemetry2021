@@ -27,22 +27,71 @@ In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and nor
 
 ## Building and uploading
 
-1. Get the code **including the CANApi submodule**:
+These steps use Arduino IDE 2. The commands are for Linux (written for openSUSE Tumbleweed; other distributions are similar); on Windows or macOS, install the IDE from <https://www.arduino.cc/en/software> and carry on from step 3.
+
+1. **Get the code, including the CANApi submodule:**
    ```shell
    git switch PERI-PRODUCTION
    git pull origin PERI-PRODUCTION
    git submodule update --init
    ```
    If `src/CANApi/` is empty, the build fails because `CanApiv04.hpp` cannot be found.
-2. In the Arduino IDE, install these libraries (Library Manager):
-   * **Adafruit GPS Library**
-   * **ArduinoJson**, version **6.x** (the code uses the v6 `DynamicJsonDocument` API)
-   * **SD** (bundled with the IDE)
-   * any libraries required by [CANApi](https://github.com/DUEM/CANApi) for the MCP2515 (see its README)
-3. Open `Telemetry2021/Telemetry/Telemetry.ino`.
-4. Select **Tools → Board → Arduino Mega or Mega 2560**, then the board's port.
-5. Connect the board by USB and click **Upload**.
-6. Optional, for bench debugging only: turn on `DEBUG` in [SerialDebugMacros.hpp](SerialDebugMacros.hpp) (debug messages, including every GPS NMEA sentence) and/or `LOG_TO_SERIAL` in [SendMessage.cpp](SendMessage.cpp) (a hex copy of every transmitted frame), upload, and open the Serial Monitor at 230400 baud. Both are **off** by default: printing over USB slows the board down enough that it loses CAN messages, so turn them off again before using the car.
+
+2. **Install Arduino IDE 2**, either as an AppImage or with Flatpak:
+   * AppImage: download the Linux 64-bit AppImage from <https://www.arduino.cc/en/software>. It needs FUSE 2 (`libfuse2` on openSUSE; `libfuse2t64` or `libfuse2` on Ubuntu and Debian):
+     ```shell
+     sudo zypper install libfuse2
+     chmod +x ~/Downloads/arduino-ide_*_Linux_64bit.AppImage
+     ~/Downloads/arduino-ide_*_Linux_64bit.AppImage
+     ```
+   * Flatpak:
+     ```shell
+     flatpak install flathub cc.arduino.IDE2
+     flatpak run cc.arduino.IDE2
+     ```
+
+   To upload, your user must be allowed to use serial ports. On Linux, add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`), then log out and back in; check with `groups`.
+
+3. **Install the Mega 2560 board package:** **Tools → Board → Boards Manager**, search for **Arduino AVR Boards** and install it (the IDE usually offers it on first start). It includes the `SD` library.
+
+4. **Install the libraries:** **Tools → Manage Libraries**. If the IDE asks to install dependencies, click **Install All**.
+
+   | Search for | Install | Used for |
+   |---|---|---|
+   | `Adafruit GPS` | **Adafruit GPS Library** by Adafruit | `Adafruit_GPS.h` |
+   | `ArduinoJson` | **ArduinoJson** by Benoit Blanchon, version **6.21.x** (choose it in the version list, not 7.x) | reading `config.txt`; the code uses the version 6 `DynamicJsonDocument` |
+   | `autowp-mcp2515` | **autowp-mcp2515** by autowp | `mcp2515.h`, the MCP2515 CAN controller, used by CANApi and by `setupCAN()` / `readCAN()` |
+   | `SD` | **SD** by Arduino | normally already installed |
+
+5. **Open and compile:**
+   1. **File → Open** `Telemetry2021/Telemetry/Telemetry.ino`. Open it from there: the sketch's folder must be called `Telemetry`, and the IDE compiles `src/CANApi` from inside it.
+   2. **Tools → Board → Arduino AVR Boards → Arduino Mega or Mega 2560**, and check that **Tools → Processor** is **ATmega2560**.
+   3. Click **Verify** (the tick). At the end, check the line `Global variables use … bytes`: the Mega has 8,192 bytes of RAM, and much more than about 6,000 used by global variables leaves too little for the stack.
+
+6. **Upload:** connect the board by USB, choose its port in **Tools → Port**, and click **Upload** (the arrow). The port is usually `/dev/ttyACM0` for a genuine Mega, or `/dev/ttyUSB…` for a clone. Do not pick the XBee's port by mistake, which is also a `/dev/ttyUSB…`: `ls /dev/ttyACM* /dev/ttyUSB*` before and after plugging the board in shows which is which.
+
+7. **Optional, for bench debugging only:** turn on `DEBUG` in [SerialDebugMacros.hpp](SerialDebugMacros.hpp) (debug messages, including every GPS NMEA sentence) and/or `LOG_TO_SERIAL` in [SendMessage.cpp](SendMessage.cpp) (a hex copy of every transmitted frame), upload, and open the Serial Monitor at 230400 baud. Both are **off** by default: printing over USB slows the board down enough that it loses CAN messages, so turn them off again before using the car.
+
+### If the build or upload fails
+
+| Error | Fix |
+|---|---|
+| `CanApiv04.hpp: No such file or directory` | The CANApi submodule is empty: run `git submodule update --init` at the top of the repository (step 1). |
+| `mcp2515.h: No such file or directory` | Install **autowp-mcp2515** (step 4). |
+| `DynamicJsonDocument` errors or deprecation warnings | ArduinoJson 7 is installed: install 6.21.x instead (step 4). |
+| `Permission denied` opening the port | Add yourself to the `dialout` group, then log out and back in (step 2). |
+| No port listed (Flatpak) | Use the AppImage instead, or allow the Flatpak access to devices (e.g. with Flatseal). |
+
+### From the command line instead
+
+[arduino-cli](https://arduino.github.io/arduino-cli/) builds and uploads without the IDE. From the top of the repository:
+
+```shell
+arduino-cli core install arduino:avr
+arduino-cli lib install "Adafruit GPS Library" "ArduinoJson@6.21.5" "autowp-mcp2515" "SD"
+arduino-cli compile --fqbn arduino:avr:mega Telemetry
+arduino-cli upload  --fqbn arduino:avr:mega -p /dev/ttyACM0 Telemetry
+```
 
 ## SD card
 
