@@ -8,6 +8,10 @@ It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](U
 * adds a periodic system status message
 * sends the MPPT poll requests onto the CAN bus
 
+### CAN reception
+
+In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and normal mode again ([Telemetry.ino](Telemetry.ino)). The reset turns on rollover from receive buffer 0 to receive buffer 1 and clears the acceptance masks and filters, so the controller can hold two frames while the board is busy. Each pass of `loop()`, `readCAN()` reads every frame waiting in the two buffers, up to 8, so that a long burst cannot hold up the GPS, SD card and status work. Each frame is built in one buffer and written with a single call to the radio and a single call to the SD card (`sendMessage` in [SendMessage.cpp](SendMessage.cpp)). `CANHandler` (CANApi) keeps its MCP2515 object private, so the firmware uses a second handle on the same chip, `canController`, for the reset and for checking for waiting frames.
+
 ## Hardware
 
 | Item | Connection |
@@ -38,7 +42,7 @@ It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](U
 3. Open `Telemetry2021/Telemetry/Telemetry.ino`.
 4. Select **Tools → Board → Arduino Mega or Mega 2560**, then the board's port.
 5. Connect the board by USB and click **Upload**.
-6. Optional: open the Serial Monitor at 230400 baud to see the debug output and a hex copy of every transmitted frame (`LOG_TO_SERIAL` in [SendMessage.cpp](SendMessage.cpp)).
+6. Optional, for bench debugging only: turn on `DEBUG` in [SerialDebugMacros.hpp](SerialDebugMacros.hpp) (debug messages, including every GPS NMEA sentence) and/or `LOG_TO_SERIAL` in [SendMessage.cpp](SendMessage.cpp) (a hex copy of every transmitted frame), upload, and open the Serial Monitor at 230400 baud. Both are **off** by default: printing over USB slows the board down enough that it loses CAN messages, so turn them off again before using the car.
 
 ## SD card
 

@@ -14,6 +14,13 @@
 #define FLAG_INT 22
 
 CANHelper::CanMsgHandler CANHandler(MCP_SS);
+// A second handle on the same MCP2515 CAN controller (same chip select pin).
+// CANHandler keeps its MCP2515 private (in the CANApi submodule), so this one
+// is used to reset the controller in setup() and to check for waiting frames
+// in loop(). An MCP2515 object holds only the pin and SPI settings, so two
+// handles on the same chip are safe.
+MCP2515 canController(MCP_SS);
+#define MAX_CAN_FRAMES_PER_LOOP 8 // so GPS, SD and status still run during long bursts
 extern conf config;
 extern File dataFile;
 extern CANHelper::Messages::Telemetry::_TimeAndFix time;
@@ -53,7 +60,7 @@ void setup() { //dont forget to change bitrate to 50KBPS
   updateStatusLEDs(++statusNumber);
   sendMessage(time); //To synchronise receiver. This should be the first message in SD log and radio
 
-  //mcp2515.reset(); //Here to remind myself to add to library
+  setupCAN();
   updateStatusLEDs(0);
 
   setPowerStatus(STAT_GOOD);  // Position 0 is power. Send status that setup is happening.
@@ -76,7 +83,7 @@ void loop() {
 
   powerStatus();  // Check power status
   flagStatus();   // Check flag
-  CANHandler.read();      // Read incoming CAN message and treat accordingly
+  readCAN();      // Read all waiting CAN messages and treat accordingly
   //pollSensor();   // Poll additional sensors
 
   /* Flush SD file at interval defined in config file */
@@ -123,6 +130,37 @@ void loop() {
 
   //DEBUG_PRINTLN(""); //println break between frames. Easier to read serial
   //delay(1000); //This breaks GPS. Something to do with Serial overwriting probably
+}
+
+void setupCAN()
+{
+  /* Reset the MCP2515, then set the bit rate and normal mode again (reset
+   * leaves it in configuration mode). CANHandler's constructor sets the bit
+   * rate and mode but never resets the chip, so until now it ran with its
+   * power-on settings: every frame went to receive buffer 0 and buffer 1 was
+   * never used, so a second frame arriving while the first was being sent
+   * was lost. reset() turns on rollover from buffer 0 to buffer 1 (BUKT) and
+   * clears the acceptance masks and filters, so all frames are received. */
+  if (canController.reset() != MCP2515::ERROR_OK) {
+    DEBUG_PRINTLN("CAN controller reset failed");
+  }
+  if (canController.setBitrate(CAN_125KBPS, MCP_8MHZ) != MCP2515::ERROR_OK) {
+    DEBUG_PRINTLN("CAN bit rate setting failed");
+  }
+  if (canController.setNormalMode() != MCP2515::ERROR_OK) {
+    DEBUG_PRINTLN("CAN normal mode setting failed");
+  }
+}
+
+void readCAN()
+{
+  /* Read every CAN frame waiting in the MCP2515's two receive buffers, not
+   * just one per loop(): frames can arrive about 1 ms apart, and the loop
+   * often takes longer. Capped so that a long burst cannot hold up the GPS,
+   * SD card and status work in loop(). */
+  for (uint8_t n = 0; n < MAX_CAN_FRAMES_PER_LOOP && canController.checkReceive(); n++) {
+    CANHandler.read();
+  }
 }
 
 void updateStatusLEDs(uint8_t statusCode)
