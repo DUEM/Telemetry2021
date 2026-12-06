@@ -21,6 +21,10 @@ CANHelper::CanMsgHandler CANHandler(MCP_SS);
 // handles on the same chip are safe.
 MCP2515 canController(MCP_SS);
 #define MAX_CAN_FRAMES_PER_LOOP 8 // so GPS, SD and status still run during long bursts
+
+// Health measurements, sent in the status message and reset after each one
+uint16_t canOverflows = 0;    // times the MCP2515 had to drop a frame (both receive buffers full)
+uint32_t maxLoopMicros = 0;   // longest loop() since the last status message
 extern conf config;
 extern File dataFile;
 extern CANHelper::Messages::Telemetry::_TimeAndFix time;
@@ -80,6 +84,7 @@ uint32_t gps_timer = millis();
 uint32_t mppt_timer = millis();
 void loop() {
   //Serial.println("LOOP START");
+  uint32_t loopStart = micros();
 
   powerStatus();  // Check power status
   flagStatus();   // Check flag
@@ -102,7 +107,13 @@ void loop() {
 
   /* Send system status update at desired interval */
   if ((millis() - status_timer) > config.status_update) {
+    // CAN overflows and longest loop() since the last status message, capped at 255
+    setCanOverflowsStatus(canOverflows > 255 ? 255 : canOverflows);
+    uint32_t maxLoopMs = (maxLoopMicros + 999) / 1000; // rounded up, so any loop over 0 ms shows as at least 1
+    setMaxLoopTimeStatus(maxLoopMs > 255 ? 255 : maxLoopMs);
     updateStatus();
+    canOverflows = 0;
+    maxLoopMicros = 0;
     status_timer = millis();
   }
 
@@ -130,6 +141,9 @@ void loop() {
 
   //DEBUG_PRINTLN(""); //println break between frames. Easier to read serial
   //delay(1000); //This breaks GPS. Something to do with Serial overwriting probably
+
+  uint32_t loopTime = micros() - loopStart;
+  if (loopTime > maxLoopMicros) maxLoopMicros = loopTime;
 }
 
 void setupCAN()
@@ -160,6 +174,19 @@ void readCAN()
    * SD card and status work in loop(). */
   for (uint8_t n = 0; n < MAX_CAN_FRAMES_PER_LOOP && canController.checkReceive(); n++) {
     CANHandler.read();
+  }
+
+  /* Count frames the MCP2515 had to drop because both receive buffers were
+   * full (its RX0OVR / RX1OVR error flags), then clear the flags. Each flag
+   * found set means at least one frame was lost, so this is a lower bound.
+   * Only the overflow flags and ERRIF are cleared: clearRXnOVR() would also
+   * clear the receive flags of frames still waiting to be read. */
+  uint8_t eflg = canController.getErrorFlags();
+  if (eflg & (MCP2515::EFLG_RX0OVR | MCP2515::EFLG_RX1OVR)) {
+    if (eflg & MCP2515::EFLG_RX0OVR) canOverflows++;
+    if (eflg & MCP2515::EFLG_RX1OVR) canOverflows++;
+    canController.clearRXnOVRFlags();
+    canController.clearERRIF();
   }
 }
 

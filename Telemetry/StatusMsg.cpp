@@ -22,3 +22,11 @@ void setLoadedConfigStatus(uint8_t s) {
 void setMarkerFlagStatus(uint8_t s) {
   sysStatus.data.Flag = s;
 }
+// The CANApi message still calls bytes 5 and 6 Spare1 and Spare2; the receiver's
+// dbc/Telemetry.dbc names them CanOverflows and MaxLoopTime.
+void setCanOverflowsStatus(uint8_t s) {
+  sysStatus.data.Spare1 = s;
+}
+void setMaxLoopTimeStatus(uint8_t s) {
+  sysStatus.data.Spare2 = s;
+}

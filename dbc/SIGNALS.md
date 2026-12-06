@@ -734,8 +734,8 @@ Telemetry board health. Sent every status_update ms (500 ms in Telemetry/config.
 | `GpsTimeObtained` | Whether the GPS time was obtained at start-up, within time_fix ms (Telemetry/config.txt). |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown |
 | `LoadedConfig` | Whether config.txt was loaded from the SD card (0xFF loaded, 0xBB using defaults). Once the SD log file is open this is replaced by 100 + NN, where the log file is named YYMMDDNN.BIN, or by 90 if the log file could not be opened. |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown, 90 = Log file could not be opened |
 | `Flag` | State of the marker flag input (pin 22), 0 or 1, for marking a moment in the data. TODO: add what the marker flag input (pin 22) is wired to on Peri, and which state means marked. |  | none |  |  |
-| `Spare1` | Spare, not used (always 0). |  | none |  |  |
-| `Spare2` | Spare, not used (always 0). |  | none |  |  |
+| `CanOverflows` | Number of times since the last status message that the board's MCP2515 CAN controller had to drop a CAN message because both its receive buffers were full (its RX0OVR / RX1OVR error flags), capped at 255. Each one is at least one CAN message lost on the car, before it reached the SD card or the radio. Always 0 from firmware before December 2026, which did not measure it (the byte was a spare). |  | none | 0 to 255 |  |
+| `MaxLoopTime` | Longest pass of the board's main loop since the last status message, in ms, rounded up and capped at 255. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (e.g. while writing to the SD card) are when messages are lost. Always 0 from firmware before December 2026, which did not measure it (the byte was a spare). | ms | none | 0 to 255 |  |
 | `Spare3` | Spare, not used (always 0). |  | none |  |  |
 
 Example InfluxDB query:
@@ -773,11 +773,11 @@ SELECT "Power" FROM "Telemetry/SystemStatusMessages" WHERE time > now() - 1h
        +---+---+---+---+---+---+---+---+
      5 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-         +-- Spare1
+         +-- CanOverflows
        +---+---+---+---+---+---+---+---+
      6 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-         +-- Spare2
+         +-- MaxLoopTime
        +---+---+---+---+---+---+---+---+
      7 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
