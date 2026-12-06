@@ -103,45 +103,11 @@ void setupSensorInputs() {
   //gpsData.longitude.data.GpsLon = 'U'; //Will become either N or S when GPS gets location
   //DEBUG_PRINTLN("Set GpsLat and GpsLon to U to stop excel complaining");
 
-  /* Check current date and time from GPS */ // - this could do with a whole load of squishing
-  DEBUG_PRINTLN("Checking GPS...");
-  uint32_t timer = millis();
-  DEBUG_PRINT("GPS time acquire timer: "); DEBUG_PRINTLN(timer);
-  DEBUG_PRINT("GPS time acquire max: "); DEBUG_PRINTLN(config.time_fix);
-  while (0) { //Boot will skip GPS valid time check now. If GPS already has time fix (i.e. RTC is already set), then this shouldn't cause an issue. Otherwise, the pi rtc will be used until GPS gives a time fix message.s
-      char c = GPS.read();
-#ifdef GPSECHO
-      if(c)
-        DEBUG_PRINT(c);
-#endif
-      if (GPS.newNMEAreceived()) {
-          //DEBUG_PRINT(GPS.lastNMEA());
-          if (GPS.parse(GPS.lastNMEA())) {
-              if (!(GPS.year == 0) && !(GPS.year == 80)) { // Before we think life is good, make sure we've actually go the date right - sometimes will read as 0 even when we have time or get it wrong and send 80
-                  DEBUG_PRINTLN(">>> Time acquired <<<");
-                  setGPSObtainedStatus(STAT_GOOD);  // GPS time acquired
-                  //print_datetimefix();
-                  updateTimeCANMsg(); //Moved to Telemetry.ino as this runs before logging and radio are initialised.
-
-                  break;
-              }
-              else {
-                  DEBUG_PRINTLN("Time not yet acquired");
-                  //print_datetimefix();
-              }
-          }
-          else {
-              DEBUG_PRINTLN("parsing failed");
-          }
-      }
-      //Telemetry should not start until GPS time and fix acquired. This is to avoid time desync issues between this and receiver (grafana) and make sure log files are properly named
-      /*uint32_t timerCheck = millis();
-      if (timerCheck - timer > config.time_fix) {
-          DEBUG_PRINTLN("timeout for time acquisition exceeded.");
-          DEBUG_PRINT("GPS time acquire timer check: "); DEBUG_PRINTLN(timerCheck);
-          break;
-      }*/
-  }
+  /* Start-up does not wait for a GPS time fix (the wait loop, and the
+   * time_fix setting in config.txt that was its timeout, were disabled and
+   * have been removed; see git history). If the GPS already has the time (its RTC is set) this makes no
+   * difference; otherwise the receiver uses its own clock until the GPS sends
+   * a time fix. */
 }
 
 void readGPS() {

@@ -62,7 +62,6 @@ void set_defaults() {
     config.gps_update = 2000; // 2000ms update on position and time
     config.sd_update = 2000;
     config.status_update = 500;
-    config.time_fix = 20000; //
     config.mppt_update = 1000;
     config.gps_nmea_log = 1;    // record the raw GPS NMEA stream
     DEBUG_PRINTLN("Using defaults");
@@ -101,7 +100,6 @@ void load_config() {
 
     // Put the read values into our config structure
     config.gps_update = doc["gps_update"];  DEBUG_PRINT("GPS UPDATE:\t");   DEBUG_PRINTLN(config.gps_update);
-    config.time_fix = doc["time_fix"];      DEBUG_PRINT("TIME FIX:\t");     DEBUG_PRINTLN(config.time_fix);
     config.sd_update = doc["sd_update"];    DEBUG_PRINT("SD UPDATE:\t");    DEBUG_PRINTLN(config.sd_update);
     config.status_update = doc["status_update"];    DEBUG_PRINT("STATUS UPDATE:\t");    DEBUG_PRINTLN(config.status_update);
     config.mppt_update = doc["mppt_update"]; DEBUG_PRINT("MPPT UPDATE:\t");  DEBUG_PRINTLN(config.mppt_update);

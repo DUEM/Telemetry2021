@@ -103,7 +103,6 @@ Copy [config.txt](config.txt) to the **root** of the SD card. It is JSON, and al
 | `sd_update` | Interval between SD card flushes | 2000 |
 | `status_update` | Interval between system status messages | 500 |
 | `mppt_update` | Interval between MPPT polls | 1000 |
-| `time_fix` | Maximum time to wait for a GPS time fix at start-up | 20000 |
 | `gps_nmea_log` | `1`: record the raw GPS NMEA stream in `YYMMDDNN.gps` (see below); `0`: don't | 1 |
 
 If the file is present, any key missing from it is read as **0**, except `gps_nmea_log`, which is **1** (on) if missing. The firmware reads `config.txt` into a 384-byte buffer that must hold every key and value in it: if you add many keys (any other key is ignored) and the file no longer fits, the whole file is ignored and the defaults are used ("Loaded Config" in the status message is then `0xBB`, using defaults).
@@ -130,6 +129,8 @@ The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config,
 * `0xAA`: bad
 * `0xBB`: using defaults
 * `0x00`: unknown
+
+"GPS Time Obtained" is not set by the current firmware, which no longer waits for a GPS time fix at start-up, so it is always `0x00`.
 
 "Loaded Config" is overwritten with `100 + NN` once the SD log file is opened, or with `90` if the file could not be opened (see [SD.cpp](SD.cpp)).
 

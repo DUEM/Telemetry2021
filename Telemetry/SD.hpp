@@ -6,7 +6,6 @@ struct conf {
     unsigned int sd_update;
     unsigned int status_update;
     unsigned int mppt_update;
-    long time_fix;
     int gps_nmea_log;  // 1: record the raw GPS NMEA stream in YYMMDDNN.gps (default), 0: don't
 };
 

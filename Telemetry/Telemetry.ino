@@ -224,11 +224,11 @@ void CANHelper::Messages::processMessage(CANHelper::Messages::DriverControls::_S
   Serial.println(msg.data.DriverSetSpeed);
   CANHandler.send(msg); //just reflecting data to confirm message was received
 }
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SystemStatusMessages& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_TimeAndFix& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SpeedAndAngle& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_AltitudeAndSatellites& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Latitude& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Longitude& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollJaved& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollWoof& msg) {}
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SystemStatusMessages&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_TimeAndFix&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SpeedAndAngle&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_AltitudeAndSatellites&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Latitude&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Longitude&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollJaved&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollWoof&) {}  // not used: these are the board's own messages
