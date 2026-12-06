@@ -14,6 +14,11 @@ from config import influxCredentials,ROAD_FILE_PATH
 
 logger = logging.getLogger(__name__)
 
+# A position is mapped to the route only if the nearest route point is closer
+# than this (km)
+MAX_DISTANCE_FROM_ROUTE_KM = 0.1
+KM_PER_DEGREE_LATITUDE = 111.32  # about the same everywhere on Earth
+
 
 def dist_lookup(
     road: pd.DataFrame,
@@ -45,16 +50,21 @@ def dist_lookup(
 
     spots = mapped_location[["Latitude", "Longitude"]].drop_duplicates()
     for _, spot in spots.iterrows():
+        # Distance in km to each route point. Over the short distances that
+        # matter here the Earth is flat enough to treat latitude and longitude
+        # as a grid, as long as a degree of longitude is scaled by
+        # cos(latitude): it is shorter away from the equator.
+        km_per_degree_longitude = KM_PER_DEGREE_LATITUDE * np.cos(np.radians(spot.Latitude))
         distance = np.sqrt(
-            (road.Longitude - spot.Longitude) ** 2
-            + (road.Latitude - spot.Latitude) ** 2
+            ((road.Longitude - spot.Longitude) * km_per_degree_longitude) ** 2
+            + ((road.Latitude - spot.Latitude) * KM_PER_DEGREE_LATITUDE) ** 2
         )
 
         # get the point the is closest along the route
         dist_along_route = road.index[distance.argmin()]
 
-        # associate the spot to a distance along the route if it within 100m
-        if distance.min() < 0.1:
+        # associate the spot to a distance along the route if it within 100 m
+        if distance.min() < MAX_DISTANCE_FROM_ROUTE_KM:
             mapped_location.loc[
                 mapped_location.Latitude == spot.Latitude, "Distance (km)"
             ] = dist_along_route
@@ -67,7 +77,7 @@ def dist_lookup(
         else:
             mapped_location.loc[
                 mapped_location.Latitude == spot.Latitude, "Distance (km)"
-            ] = np.NAN
+            ] = np.nan
             logger.info(
                 "Dropping spot %f, %f, spot is %f km away from the route.",
                 spot.Latitude,
