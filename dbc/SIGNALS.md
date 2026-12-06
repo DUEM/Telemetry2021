@@ -442,7 +442,7 @@ SELECT "LowCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
 
 ### TimeAndFix (0x0F6)
 
-GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_update ms (Telemetry/config.txt). The receiver uses it to set the clock for every other message.
+GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_update ms (Telemetry/config.txt) once the GPS has the date and time, with or without a position fix (GpsFix says which; firmware before December 2026 sent it only with a fix), and once at start-up. The receiver uses it to set the clock for every other message.
 
 | | |
 |---|---|
@@ -515,7 +515,7 @@ SELECT "GpsHour" FROM "Telemetry/TimeAndFix" WHERE time > now() - 1h
 
 ### SpeedAndAngle (0x0F7)
 
-Speed and direction of travel from the GPS. Sent every gps_update ms.
+Speed and direction of travel from the GPS. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
@@ -570,7 +570,7 @@ SELECT "GpsSpeed" FROM "Telemetry/SpeedAndAngle" WHERE time > now() - 1h
 
 ### Latitude (0x0F8)
 
-GPS latitude. Sent every gps_update ms.
+GPS latitude. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
@@ -619,7 +619,7 @@ SELECT "GpsLatitude" FROM "Telemetry/Latitude" WHERE time > now() - 1h
 
 ### Longitude (0x0F9)
 
-GPS longitude. Sent every gps_update ms.
+GPS longitude. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
@@ -668,7 +668,7 @@ SELECT "GpsLongitude" FROM "Telemetry/Longitude" WHERE time > now() - 1h
 
 ### AltitudeAndSatellites (0x0FA)
 
-GPS altitude and the number of satellites in use. Sent every gps_update ms.
+GPS altitude and the number of satellites in use. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
@@ -731,12 +731,12 @@ Telemetry board health. Sent every status_update ms (500 ms in Telemetry/config.
 |---|---|---|---|---|---|
 | `Power` | 0xFF while the board is starting up. After that, the state of the sleep input (pin 33): 1 = car on, 0 = car off. TODO: add what the sleep input (pin 33) is wired to on Peri. |  | none |  | 255 = Starting up, 1 = Car on, 0 = Car off |
 | `WritingToSd` | Whether the board is logging every message to its SD card. |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown |
-| `GpsTimeObtained` | Whether the GPS time was obtained at start-up, within time_fix ms (Telemetry/config.txt). |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown |
+| `GpsTimeObtained` | Whether the GPS module knows the date and time: Good while it does, Bad while it does not (it reports year 0 or its default date, 5 January 1980), Unknown until the board has parsed the first GPS sentence. Updated from every parsed GPS sentence; the module keeps the time without a position fix. Firmware from before December 2026 always sent 0 (Unknown), as it set this only in a start-up check that was disabled. |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown |
 | `LoadedConfig` | Whether config.txt was loaded from the SD card (0xFF loaded, 0xBB using defaults). Once the SD log file is open this is replaced by 100 + NN, where the log file is named YYMMDDNN.BIN, or by 90 if the log file could not be opened. |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown, 90 = Log file could not be opened |
 | `Flag` | State of the marker flag input (pin 22), 0 or 1, for marking a moment in the data. TODO: add what the marker flag input (pin 22) is wired to on Peri, and which state means marked. |  | none |  |  |
-| `Spare1` | Spare, not used (always 0). |  | none |  |  |
-| `Spare2` | Spare, not used (always 0). |  | none |  |  |
-| `Spare3` | Spare, not used (always 0). |  | none |  |  |
+| `CanOverflows` | Number of times since the last status message that the board's MCP2515 CAN controller had to drop a CAN message because both its receive buffers were full (its RX0OVR / RX1OVR error flags), capped at 255. Each one is at least one CAN message lost on the car, before it reached the SD card or the radio. Always 0 from firmware before December 2026, which did not measure it (the byte was a spare). |  | none | 0 to 255 |  |
+| `MaxLoopTime` | Longest pass of the board's main loop since the last status message, in ms, rounded up and capped at 255. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (e.g. while writing to the SD card) are when messages are lost. Always 0 from firmware before December 2026, which did not measure it (the byte was a spare). | ms | none | 0 to 255 |  |
+| `RadioDrops` | Number of messages since the last status message that the board left out of the radio stream because its 512-byte radio send queue was full, capped at 255. They are still written to the SD card. Should be 0: the queue only fills if the board has more to send than the 115200 baud radio link can carry for several seconds. Always 0 from firmware before December 2026, which had no queue (the byte was a spare). |  | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
@@ -773,15 +773,15 @@ SELECT "Power" FROM "Telemetry/SystemStatusMessages" WHERE time > now() - 1h
        +---+---+---+---+---+---+---+---+
      5 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-         +-- Spare1
+         +-- CanOverflows
        +---+---+---+---+---+---+---+---+
      6 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-         +-- Spare2
+         +-- MaxLoopTime
        +---+---+---+---+---+---+---+---+
      7 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-         +-- Spare3
+         +-- RadioDrops
 ```
 
 </details>

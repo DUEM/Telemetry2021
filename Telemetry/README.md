@@ -4,9 +4,13 @@ This Arduino firmware runs on the vehicle telemetry board. It is the same firmwa
 
 It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](UseMsgList.hpp)) over the XBee radio and logs it to the SD card. It also:
 
-* adds GPS messages (time and fix, speed and angle, latitude, longitude, altitude and satellites)
+* adds GPS messages: time and fix (sent every `gps_update` ms once the GPS has the time, with or without a position fix; its `GpsFix` field says which), and speed and angle, latitude, longitude, altitude and satellites (sent only with a fix)
 * adds a periodic system status message
 * sends the MPPT poll requests onto the CAN bus
+
+### CAN reception
+
+In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and normal mode again ([Telemetry.ino](Telemetry.ino)). The reset turns on rollover from receive buffer 0 to receive buffer 1 and clears the acceptance masks and filters, so the controller can hold two frames while the board is busy. Each pass of `loop()`, `readCAN()` reads every frame waiting in the two buffers, up to 8, so that a long burst cannot hold up the GPS, SD card and status work. Each frame is built in one buffer, written to the SD card with a single call, and put in a 512-byte radio send queue (`sendMessage` in [SendMessage.cpp](SendMessage.cpp)). `serviceXBee()`, called by `sendMessage()` and on every pass of `loop()`, moves queued bytes to the XBee serial port only as fast as its 64-byte send buffer has room, so the board never waits for the radio. Before the queue, each 18-byte frame took 1.6 ms to send at 115200 baud, and during a burst of CAN frames (about 1 ms apart) the board waited for the serial port while the MCP2515 dropped frames: about 20% of some WaveSculptor messages were missing from both the SD card log and the radio. The queue holds about 28 frames. If it is ever full, the new frame is left out of the radio stream (it is still on the SD card) and counted in the status message. `CANHandler` (CANApi) keeps its MCP2515 object private, so the firmware uses a second handle on the same chip, `canController`, for the reset and for checking for waiting frames.
 
 ## Hardware
 
@@ -23,22 +27,71 @@ It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](U
 
 ## Building and uploading
 
-1. Get the code **including the CANApi submodule**:
+These steps use Arduino IDE 2. The commands are for Linux (written for openSUSE Tumbleweed; other distributions are similar); on Windows or macOS, install the IDE from <https://www.arduino.cc/en/software> and carry on from step 3.
+
+1. **Get the code, including the CANApi submodule:**
    ```shell
    git switch PERI-PRODUCTION
    git pull origin PERI-PRODUCTION
    git submodule update --init
    ```
    If `src/CANApi/` is empty, the build fails because `CanApiv04.hpp` cannot be found.
-2. In the Arduino IDE, install these libraries (Library Manager):
-   * **Adafruit GPS Library**
-   * **ArduinoJson**, version **6.x** (the code uses the v6 `DynamicJsonDocument` API)
-   * **SD** (bundled with the IDE)
-   * any libraries required by [CANApi](https://github.com/DUEM/CANApi) for the MCP2515 (see its README)
-3. Open `Telemetry2021/Telemetry/Telemetry.ino`.
-4. Select **Tools → Board → Arduino Mega or Mega 2560**, then the board's port.
-5. Connect the board by USB and click **Upload**.
-6. Optional: open the Serial Monitor at 230400 baud to see the debug output and a hex copy of every transmitted frame (`LOG_TO_SERIAL` in [SendMessage.cpp](SendMessage.cpp)).
+
+2. **Install Arduino IDE 2**, either as an AppImage or with Flatpak:
+   * AppImage: download the Linux 64-bit AppImage from <https://www.arduino.cc/en/software>. It needs FUSE 2 (`libfuse2` on openSUSE; `libfuse2t64` or `libfuse2` on Ubuntu and Debian):
+     ```shell
+     sudo zypper install libfuse2
+     chmod +x ~/Downloads/arduino-ide_*_Linux_64bit.AppImage
+     ~/Downloads/arduino-ide_*_Linux_64bit.AppImage
+     ```
+   * Flatpak:
+     ```shell
+     flatpak install flathub cc.arduino.IDE2
+     flatpak run cc.arduino.IDE2
+     ```
+
+   To upload, your user must be allowed to use serial ports. On Linux, add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`), then log out and back in; check with `groups`.
+
+3. **Install the Mega 2560 board package:** **Tools → Board → Boards Manager**, search for **Arduino AVR Boards** and install it (the IDE usually offers it on first start). It includes the `SD` library.
+
+4. **Install the libraries:** **Tools → Manage Libraries**. If the IDE asks to install dependencies, click **Install All**.
+
+   | Search for | Install | Used for |
+   |---|---|---|
+   | `Adafruit GPS` | **Adafruit GPS Library** by Adafruit | `Adafruit_GPS.h` |
+   | `ArduinoJson` | **ArduinoJson** by Benoit Blanchon, version **6.21.x** (choose it in the version list, not 7.x) | reading `config.txt`; the code uses the version 6 `DynamicJsonDocument` |
+   | `autowp-mcp2515` | **autowp-mcp2515** by autowp | `mcp2515.h`, the MCP2515 CAN controller, used by CANApi and by `setupCAN()` / `readCAN()` |
+   | `SD` | **SD** by Arduino | normally already installed |
+
+5. **Open and compile:**
+   1. **File → Open** `Telemetry2021/Telemetry/Telemetry.ino`. Open it from there: the sketch's folder must be called `Telemetry`, and the IDE compiles `src/CANApi` from inside it.
+   2. **Tools → Board → Arduino AVR Boards → Arduino Mega or Mega 2560**, and check that **Tools → Processor** is **ATmega2560**.
+   3. Click **Verify** (the tick). At the end, check the line `Global variables use … bytes`: the Mega has 8,192 bytes of RAM, and much more than about 6,000 used by global variables leaves too little for the stack.
+
+6. **Upload:** connect the board by USB, choose its port in **Tools → Port**, and click **Upload** (the arrow). The port is usually `/dev/ttyACM0` for a genuine Mega, or `/dev/ttyUSB…` for a clone. Do not pick the XBee's port by mistake, which is also a `/dev/ttyUSB…`: `ls /dev/ttyACM* /dev/ttyUSB*` before and after plugging the board in shows which is which.
+
+7. **Optional, for bench debugging only:** turn on `DEBUG` in [SerialDebugMacros.hpp](SerialDebugMacros.hpp) (debug messages, including every GPS NMEA sentence) and/or `LOG_TO_SERIAL` in [SendMessage.cpp](SendMessage.cpp) (a hex copy of every transmitted frame), upload, and open the Serial Monitor at 230400 baud. Both are **off** by default: printing over USB slows the board down enough that it loses CAN messages, so turn them off again before using the car.
+
+### If the build or upload fails
+
+| Error | Fix |
+|---|---|
+| `CanApiv04.hpp: No such file or directory` | The CANApi submodule is empty: run `git submodule update --init` at the top of the repository (step 1). |
+| `mcp2515.h: No such file or directory` | Install **autowp-mcp2515** (step 4). |
+| `DynamicJsonDocument` errors or deprecation warnings | ArduinoJson 7 is installed: install 6.21.x instead (step 4). |
+| `Permission denied` opening the port | Add yourself to the `dialout` group, then log out and back in (step 2). |
+| No port listed (Flatpak) | Use the AppImage instead, or allow the Flatpak access to devices (e.g. with Flatseal). |
+
+### From the command line instead
+
+[arduino-cli](https://arduino.github.io/arduino-cli/) builds and uploads without the IDE. From the top of the repository:
+
+```shell
+arduino-cli core install arduino:avr
+arduino-cli lib install "Adafruit GPS Library" "ArduinoJson@6.21.5" "autowp-mcp2515" "SD"
+arduino-cli compile --fqbn arduino:avr:mega Telemetry
+arduino-cli upload  --fqbn arduino:avr:mega -p /dev/ttyACM0 Telemetry
+```
 
 ## SD card
 
@@ -50,15 +103,15 @@ Copy [config.txt](config.txt) to the **root** of the SD card. It is JSON, and al
 | `sd_update` | Interval between SD card flushes | 2000 |
 | `status_update` | Interval between system status messages | 500 |
 | `mppt_update` | Interval between MPPT polls | 1000 |
-| `time_fix` | Maximum time to wait for a GPS time fix at start-up | 20000 |
-| `serialCanMsg` | Read but currently unused | 1 |
-| `spare` | Array of two spare values, read but unused | -1, -1 |
+| `gps_nmea_log` | `1`: record the raw GPS NMEA stream in `YYMMDDNN.gps` (see below); `0`: don't | 1 |
 
-If the file is present, any key missing from it is read as **0**. The current `config.txt` has no `serialCanMsg` or `spare` keys, and its `speedtype`, `mode` and `somevalues` keys are ignored.
+If the file is present, any key missing from it is read as **0**, except `gps_nmea_log`, which is **1** (on) if missing. The firmware reads `config.txt` into a 384-byte buffer that must hold every key and value in it: if you add many keys (any other key is ignored) and the file no longer fits, the whole file is ignored and the defaults are used ("Loaded Config" in the status message is then `0xBB`, using defaults).
 
 Each power-up creates a new log file `YYMMDDNN.bin` (GPS date, plus a counter `NN` from 00 to 99). It uses the same binary frame format as the radio link.
 
-Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing. It is plain text and opens in any NMEA or GPS tool. Both files are flushed together every `sd_update` ms. If the board has no GPS date yet when the log starts, both files are named `000000NN`.
+Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing, unless `gps_nmea_log` is `0` in `config.txt`. It is plain text and opens in any NMEA or GPS tool. At start-up the board waits up to 3 s (`GPS_TIME_WAIT_MS` in [SensorInputs.hpp](SensorInputs.hpp)) for the GPS to report the date, before opening the files. With a working backup battery in the GPS module it keeps the time while the car is off and reports it within about a second, without needing a fix. If it has no date by then (e.g. a flat or missing battery), both files are named `000000NN`.
+
+The NMEA stream is written to the card in whole 512-byte blocks, one about every 3.5 seconds (the GPS sends RMC and GGA sentences once a second). The SD library has a single 512-byte block cache shared by all open files, and a write of less than a whole block goes through it: switching the cache between the two files costs a block write and a block read on the card, a few ms each, during which the board cannot read CAN messages. A whole, block-aligned 512-byte write bypasses the cache, so the CAN log keeps it to itself. As a result, up to 511 bytes (about 3.5 s) of NMEA that have not filled a block yet are lost when the power goes, and the `.gps` file's size on the card lags by up to one block. Both files' sizes are saved to the card every `sd_update` ms. Set `gps_nmea_log` to `0` if you do not need the NMEA log (e.g. on race days) and want the SD card to do as little as possible.
 
 ## Radio frame format
 
@@ -70,11 +123,21 @@ The CRC is AVR `_crc16_update` with initial value `0xFFFF`, calculated over the 
 
 ## System status message (CAN ID 0x111)
 
-The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag. They use these values:
+The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag, CAN Overflows, Max Loop Time and Radio Drops. The first five use these values:
 
 * `0xFF`: good
 * `0xAA`: bad
 * `0xBB`: using defaults
 * `0x00`: unknown
 
+"GPS Time Obtained" is `0x00` (unknown) until the first GPS sentence is parsed, then `0xFF` (good) while the GPS module knows the date and time and `0xAA` (bad) while it does not (it reports year 0 or its default date, 5 January 1980). It is updated from every parsed sentence. The module keeps the time without a position fix (and, with its backup battery, while the car is off).
+
 "Loaded Config" is overwritten with `100 + NN` once the SD log file is opened, or with `90` if the file could not be opened (see [SD.cpp](SD.cpp)).
+
+The last three bytes measure whether the board is keeping up with the CAN bus and the radio. Both cover the time since the previous status message, are reset after each one, and are capped at 255:
+
+* **CAN Overflows** (byte 5): the number of times the MCP2515 had to drop a CAN message because both its receive buffers were full (its RX0OVR / RX1OVR error flags, checked on every pass of `loop()`). Each one is at least one message lost on the car, before it reached the SD card or the radio, so this should be 0.
+* **Max Loop Time** (byte 6): the longest pass of `loop()`, in ms, rounded up. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so loops much longer than 2 ms are when messages can be lost.
+* **Radio Drops** (byte 7): the number of messages left out of the radio stream because the radio send queue was full. They are still written to the SD card. This should be 0; if it is not, the board has more to send than the radio link can carry (see [CAN reception](#can-reception)).
+
+In CANApi these bytes are still called `Spare1`, `Spare2` and `Spare3` (set by `setCanOverflowsStatus()`, `setMaxLoopTimeStatus()` and `setRadioDropsStatus()` in [StatusMsg.cpp](StatusMsg.cpp)). The receiver decodes them as `CanOverflows`, `MaxLoopTime` and `RadioDrops` (in InfluxDB measurement `Telemetry/SystemStatusMessages`), so they can be plotted in Grafana. Firmware from before December 2026 always sent 0 in all three.

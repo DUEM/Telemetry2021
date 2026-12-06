@@ -35,10 +35,8 @@ void updateTimeCANMsg() {
 
 GPSData gpsData; //would be nice if this worked by using 1 can_frame variable rather than a struct of 4
 void gps2canMsgs() {
-  // Time + fix
-  updateTimeCANMsg();
-  sendMessage(time);
-  //sendMessage(time);
+  // Position messages, sent only with a position fix (see updateGPS). The
+  // TimeAndFix message is sent separately, as soon as the GPS has the time.
 
   // Speed + angle
   gpsData.speedAngle.data.GpsSpeed = GPS.speed;
@@ -103,45 +101,26 @@ void setupSensorInputs() {
   //gpsData.longitude.data.GpsLon = 'U'; //Will become either N or S when GPS gets location
   //DEBUG_PRINTLN("Set GpsLat and GpsLon to U to stop excel complaining");
 
-  /* Check current date and time from GPS */ // - this could do with a whole load of squishing
-  DEBUG_PRINTLN("Checking GPS...");
-  uint32_t timer = millis();
-  DEBUG_PRINT("GPS time acquire timer: "); DEBUG_PRINTLN(timer);
-  DEBUG_PRINT("GPS time acquire max: "); DEBUG_PRINTLN(config.time_fix);
-  while (0) { //Boot will skip GPS valid time check now. If GPS already has time fix (i.e. RTC is already set), then this shouldn't cause an issue. Otherwise, the pi rtc will be used until GPS gives a time fix message.s
-      char c = GPS.read();
-#ifdef GPSECHO
-      if(c)
-        DEBUG_PRINT(c);
-#endif
-      if (GPS.newNMEAreceived()) {
-          //DEBUG_PRINT(GPS.lastNMEA());
-          if (GPS.parse(GPS.lastNMEA())) {
-              if (!(GPS.year == 0) && !(GPS.year == 80)) { // Before we think life is good, make sure we've actually go the date right - sometimes will read as 0 even when we have time or get it wrong and send 80
-                  DEBUG_PRINTLN(">>> Time acquired <<<");
-                  setGPSObtainedStatus(STAT_GOOD);  // GPS time acquired
-                  //print_datetimefix();
-                  updateTimeCANMsg(); //Moved to Telemetry.ino as this runs before logging and radio are initialised.
+  /* setup() then calls waitForGPSTime(), which waits briefly for the GPS
+   * time before the log files are opened. The status message's "GPS Time
+   * Obtained" byte shows whether the GPS has the time (updateGPSTimeStatus). */
+}
 
-                  break;
-              }
-              else {
-                  DEBUG_PRINTLN("Time not yet acquired");
-                  //print_datetimefix();
-              }
-          }
-          else {
-              DEBUG_PRINTLN("parsing failed");
-          }
-      }
-      //Telemetry should not start until GPS time and fix acquired. This is to avoid time desync issues between this and receiver (grafana) and make sure log files are properly named
-      /*uint32_t timerCheck = millis();
-      if (timerCheck - timer > config.time_fix) {
-          DEBUG_PRINTLN("timeout for time acquisition exceeded.");
-          DEBUG_PRINT("GPS time acquire timer check: "); DEBUG_PRINTLN(timerCheck);
-          break;
-      }*/
-  }
+bool gpsHasTime() {
+  /* Whether the GPS module knows the date and time. Until it does, it reports
+   * year 0, or its default date of 5 January 1980 (year 80), as seen at the
+   * start of the NMEA logs (e.g. $GPRMC,...,050180). The date comes from RMC
+   * sentences and is kept by the GPS object between them. */
+  return GPS.year != 0 && GPS.year != 80;
+}
+
+void updateGPSTimeStatus() {
+  /* "GPS Time Obtained" in the status message: 0x00 (unknown) until the first
+   * GPS sentence is parsed, then 0xFF (good) while the GPS knows the date and
+   * time, or 0xAA (bad) while it does not. Updated from every parsed sentence,
+   * so it follows the GPS module: the module keeps the time without a position
+   * fix, and keeps it over a restart of the board if its backup battery holds. */
+  setGPSObtainedStatus(gpsHasTime() ? STAT_GOOD : STAT_BAD);
 }
 
 void readGPS() {
@@ -160,6 +139,7 @@ void readGPS() {
       DEBUG_PRINTLN("New NMEA received");
       if (GPS.parse(GPS.lastNMEA())) {
         DEBUG_PRINTLN("New NMEA parsed");
+        updateGPSTimeStatus();
       } else {
         DEBUG_PRINTLN("Could not parse new NMEA");
       }
@@ -174,10 +154,42 @@ void updateGPS() { //https://learn.adafruit.com/adafruit-ultimate-gps?view=all /
     //char c = GPS.read(); //check why reading more frequently than logging. (reads every loop but only logs after a certain time interval). Not sure if necessary
     //if (millis() - timer > config.gps_update) { //handled in calling code (Telemetry.ino)
         //timer = millis(); // reset the timer
+        /* Send the time as soon as the GPS knows it, with or without a
+         * position fix: with its backup battery the module keeps the time
+         * while the car is off, and has it within a second of power-up,
+         * well before a fix. The message's GpsFix field says whether there
+         * is a fix. The receiver uses this message to timestamp everything
+         * (it ignores day 0 and implausible years, not a missing fix). */
+        if (gpsHasTime()) {
+          updateTimeCANMsg();
+          sendMessage(time);
+        }
         if(GPS.fix) {
-          gps2canMsgs();
+          gps2canMsgs();  // position, speed, altitude: only meaningful with a fix
         }
     //}
+}
+
+void waitForGPSTime() {
+  /* At start-up, wait up to GPS_TIME_WAIT_MS for the GPS to report the date
+   * and time, so the log files are named after the date (YYMMDDNN) and the
+   * first message sent, the TimeAndFix that synchronises the receiver, holds
+   * the real time. With a working backup battery the module reports its
+   * clock's time in its first sentences after power-up, about once a second,
+   * before it has a fix. If it does not have the time (e.g. a flat battery)
+   * this gives up and the files are named 000000NN, as before. The NMEA log
+   * is not open yet, so the sentences read here are not in the .gps file. */
+  uint32_t start = millis();
+  while (!gpsHasTime() && millis() - start < GPS_TIME_WAIT_MS) {
+    readGPS();
+  }
+  if (gpsHasTime()) {
+    updateTimeCANMsg();
+    DEBUG_PRINT("GPS time obtained after ms: ");
+    DEBUG_PRINTLN(millis() - start);
+  } else {
+    DEBUG_PRINTLN("No GPS time yet: log files will be named 000000NN");
+  }
 }
 
 long whenTimeFix() {

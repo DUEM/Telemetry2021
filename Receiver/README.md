@@ -173,7 +173,7 @@ Points are stamped with the **vehicle's GPS time**, not the laptop's receive tim
 
 * Each `TimeAndFix` message (CAN ID 0xF6) with a valid date sets the reference time to the GPS time, along with the board's `millis` value when it was sent.
 * Every frame is stamped with that GPS time plus the difference between its `millis` and the reference `millis`. The `TimeAndFix` frame itself is stamped with its own GPS time.
-* Until the first valid GPS time arrives, the first frame received sets the reference: the laptop's clock when it arrived, at that frame's `millis`. Timestamps from before the first GPS fix are therefore only as accurate as the laptop's clock (plus the radio delay), however long the board has been running. When reading an SD card log or a replay with the offline tools, the laptop's clock is the time of the conversion, so frames before the first GPS time in the file are stamped with that.
+* Until the first valid GPS time arrives, the first frame received sets the reference: the laptop's clock when it arrived, at that frame's `millis`. Timestamps from before the first GPS time are therefore only as accurate as the laptop's clock (plus the radio delay), however long the board has been running. When reading an SD card log or a replay with the offline tools, the laptop's clock is the time of the conversion, so frames before the first GPS time in the file are stamped with that.
 
 ## Output files
 
@@ -197,6 +197,12 @@ python3 tools/hex2influx.py -i 23071805.BIN
 # import every log file in a directory (e.g. the SD card) into InfluxDB, using hex2influx.py
 python3 tools/batch_Read_Hex.py -d /media/$USER/SDCARD -n     # -n: only list the files it would import
 python3 tools/batch_Read_Hex.py -d /media/$USER/SDCARD
+```
+
+To find the frames the radio lost in a session, compare the SD card log with the receiver's BIN output using [compare_bins.py](../tools/README.md#compare_binspy):
+
+```shell
+python3 tools/compare_bins.py /media/$USER/SDCARD/26120607.BIN session-logs/BIN/telem-received-2026-12-06-150835.BIN
 ```
 
 Add `-h` to any of these scripts to see all its options.

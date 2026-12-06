@@ -16,5 +16,8 @@ void setWritingSDStatus(uint8_t);
 void setGPSObtainedStatus(uint8_t);
 void setLoadedConfigStatus(uint8_t);
 void setMarkerFlagStatus(uint8_t);
+void setCanOverflowsStatus(uint8_t);  // byte 5 (Spare1 in CANApi): CAN receive overflows since the last status message
+void setMaxLoopTimeStatus(uint8_t);   // byte 6 (Spare2 in CANApi): longest loop() in ms since the last status message
+void setRadioDropsStatus(uint8_t);    // byte 7 (Spare3 in CANApi): frames left out of the radio stream since the last status message
 
 #endif

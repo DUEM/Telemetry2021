@@ -1,4 +1,10 @@
-#define DEBUG
+// SerialDebugMacros.hpp
+
+// turn this on to prints every GPS NMEA sentence twice a second 
+// (NMEA: … plus the parse messages) - use impacts performance 
+//and slows down the system, so only use for debugging purposes. 
+
+//#define DEBUG
 
 #ifdef DEBUG
   #include "HardwareSerial.h"

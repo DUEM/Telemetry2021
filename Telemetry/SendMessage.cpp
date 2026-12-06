@@ -7,20 +7,74 @@
 #include "src/CANApi/CanApiv04.hpp"
 #include "SensorInputs.hpp"
 
-#define LOG_TO_SERIAL //Now a copy of SD stream and radio stream will be logged to serial output.
+// copy of SD stream and radio stream will be logged to serial output.
+// only use for debugging purposes. If you want to log to serial, 
+// uncomment the below line. It will slow down the system a lot and 
+// is not recommended for normal operation due to performance impact.
 
-//buffer structure: ID0 ID1 DLC D[1]...D[DLC] CRC0 CRC1
-uint8_t byte_buffer[13]; // For CAN message in byte format to be transmitted (includes crc). 13 is the max size = 2+1+dlc+2
+// #define LOG_TO_SERIAL 
+
 extern CANHelper::Messages::Telemetry::_SystemStatusMessages sysStatus; //reference to sysStatus in StatusMsg.hpp
 
 #define XBeeSerial Serial2
 extern CANHelper::CanMsgHandler CANHandler;
 extern File dataFile;
-union absoluteTimeUnion_t {
-  long asLong; //to avoid constantly reallocating (can save like 100 nanoseconds of processing time)
-  uint8_t asBytes[sizeof(long)];
-};
-absoluteTimeUnion_t absoluteTime;
+
+// Radio / SD card frame format (unchanged, see Telemetry/README.md):
+//   [millis 4B, little-endian][CAN ID 2B, big-endian][DLC 1B][data, DLC bytes]
+//   [CRC16 2B, big-endian][0x7E]
+// The CRC (AVR _crc16_update, initial value 0xFFFF) covers millis, ID, DLC and data.
+#define MAX_DATA_BYTES 8
+#define FRAME_HEADER_BYTES 7  // millis (4) + CAN ID (2) + DLC (1)
+#define MAX_FRAME_BYTES (FRAME_HEADER_BYTES + MAX_DATA_BYTES + 3)  // + CRC (2) + 0x7E
+#define END_OF_FRAME 0x7E
+
+// Radio send queue. HardwareSerial's own send buffer is only 64 bytes, and at
+// 115200 baud each 18-byte frame takes 1.6 ms to send, so when a burst of CAN
+// frames arrived (about 1 ms apart) XBeeSerial.write() used to wait for room,
+// and while it waited the MCP2515's two receive buffers overflowed: about 20%
+// of some motor controller messages were lost on the car. Now sendMessage()
+// only copies the frame into this queue, and serviceXBee() moves as much as
+// the serial send buffer has room for, without waiting. 512 bytes holds about
+// 28 frames, plenty for a burst; the average rate (about 60 frames/s, 1.1 kB/s)
+// is about a tenth of what the link can send, so the queue empties between
+// bursts. If it is ever full, the whole new frame is left out of the radio
+// stream (never part of one) and counted in xbeeDrops; it is still written
+// to the SD card.
+#define XBEE_QUEUE_BYTES 512
+static uint8_t xbeeQueue[XBEE_QUEUE_BYTES];
+static uint16_t xbeeHead = 0;   // next byte to send
+static uint16_t xbeeCount = 0;  // bytes waiting
+uint16_t xbeeDrops = 0;         // frames left out of the radio stream since the last status message
+
+void serviceXBee() {
+    /* Send queued radio bytes, only as many as fit in the serial send buffer
+     * right now, so this never waits. Called from sendMessage() and from every
+     * pass of loop(). */
+    int room = XBeeSerial.availableForWrite();
+    while (room > 0 && xbeeCount > 0) {
+        uint16_t chunk = XBEE_QUEUE_BYTES - xbeeHead;  // up to the end of the queue array
+        if (chunk > xbeeCount) chunk = xbeeCount;
+        if (chunk > (uint16_t)room) chunk = room;
+        XBeeSerial.write(xbeeQueue + xbeeHead, chunk);
+        xbeeHead = (xbeeHead + chunk) % XBEE_QUEUE_BYTES;
+        xbeeCount -= chunk;
+        room -= chunk;
+    }
+}
+
+static void queueForXBee(const uint8_t* frame, uint8_t len) {
+    if (xbeeCount + len > XBEE_QUEUE_BYTES) {
+        xbeeDrops++;  // no room for the whole frame: leave it out
+        return;
+    }
+    uint16_t tail = (xbeeHead + xbeeCount) % XBEE_QUEUE_BYTES;
+    for (uint8_t i = 0; i < len; i++) {
+        xbeeQueue[tail] = frame[i];
+        tail = (tail + 1) % XBEE_QUEUE_BYTES;
+    }
+    xbeeCount += len;
+}
 
 void setupSending()
 {
@@ -28,110 +82,60 @@ void setupSending()
   XBeeSerial.begin(115200);
 }
 
-void out_byte(uint8_t b) {
-    /* Send and log byte. Send to serial if set in config file */
-
-    //Send over radio
-    XBeeSerial.write(b);
-
-#ifdef LOG_TO_SERIAL
-    Serial.print(b, HEX);
-    Serial.print(" ");
-#endif
-    if(dataFile) {
-      dataFile.write(b);
-      //dataFile.print(b, HEX);
-      //dataFile.print(" ");
-    }
-    /*if (dataFile) {
-        dataFile.print(b, HEX);
-        dataFile.print(" ");
-        if (sysStatus.data[1] == STAT_BAD) {
-            updateStatus(1, STAT_GOOD);
-            sendMessage(sysStatus);
-        }
-    }
-    else if (sysStatus.data[1] == STAT_GOOD) {
-        updateStatus(1, STAT_BAD);
-        sendMessage(sysStatus);
-    }*/ //will come back to this
-}
-
-//int gencrc(unsigned char dlc) {
-void gencrc() {
-    uint16_t crc = 0xFFFF, i;
-    for(i = 0; i < sizeof(absoluteTime); i++) {
-      crc = _crc16_update(crc, absoluteTime.asBytes[i]);
-    }
-    for(i = 0; i < byte_buffer[2] + 3; i++) {
-      crc = _crc16_update(crc, byte_buffer[i]);
-    }
-    byte_buffer[byte_buffer[2] + 3] = (crc >> 8) & 0xFF; // Bit shift. print most significant byte first, then least.
-    byte_buffer[byte_buffer[2] + 4] = crc & 0xFF;
-    //return crc;
-}
-
 //Sending Data
-void sendMessage(CANHelper::Messages::CANMsg& msg) { //Format: TI0 TI1 TI2 TI3 ID0 ID1 DLC B0 B1 B2 B3 B4 B5 B6 B7 CRC0 CRC1
-    /* Sends CAN style message to XBee and logs to SD card.
-     * By having in one function means we can be sure everything is robust to lack of SD card for example.
+void sendMessage(CANHelper::Messages::CANMsg& msg) {
+    /* Sends a CAN style message to the XBee and logs it to the SD card.
+     * By having it in one function we can be sure everything is robust to
+     * lack of SD card, for example.
+     *
+     * The whole frame is built in one buffer, then queued for the radio
+     * (sent without waiting, see serviceXBee above) and written to the SD card
+     * with a single call. The bytes sent are exactly as before.
      */
-    /*Serial.print("RECIEVED: ");
-    Serial.println(msg.can_id, HEX);*/
-    //Serial.println(msg.metadata.id, HEX);
-    //Serial.println(msg.metadata.dlc);
-
-    // Escape character delimter to spot the data
-    //out_byte(0x7E); //moved to end of frame
-    
-    // Split CAN ID into 2 bytes in order to .write()
-    uint8_t can_id_b0 = (msg.metadata.id >> 8) & 0xFF;   // Remember, 11 bit CAN ID so 2047 is the max (0x7FF)
-    uint8_t can_id_b1 = msg.metadata.id & 0xFF;
-    
-    //out_byte(can_id_b0);
-    //out_byte(can_id_b1);
-    //out_byte(msg.metadata.dlc);
-
-    // Add CAN ID to byte_buffer for later use in CRC calculation
-    byte_buffer[0] = can_id_b0;
-    byte_buffer[1] = can_id_b1;
-    byte_buffer[2] = msg.metadata.dlc;
-
-    // Add data to byte buffer
+    uint8_t frame[MAX_FRAME_BYTES];
     can_frame& castMsg = (can_frame&)msg;
-    for (int i = 0; i < msg.metadata.dlc; i++)  {
-        byte_buffer[i+3] = castMsg.data[i];
+    uint8_t dlc = msg.metadata.dlc;
+    if (dlc > MAX_DATA_BYTES) dlc = MAX_DATA_BYTES;  // never overrun frame[]
+
+    // millis: absolute timestamp which the receiver uses, with the latest GPS
+    // time fix, to work out when this message was sent (the time difference is
+    // calculated on the receiver, in case a GPS time message fails its CRC)
+    uint32_t now = millis();
+    frame[0] = now & 0xFF;  // little-endian, as the AVR stores a long
+    frame[1] = (now >> 8) & 0xFF;
+    frame[2] = (now >> 16) & 0xFF;
+    frame[3] = (now >> 24) & 0xFF;
+
+    // CAN ID, most significant byte first (11 bit CAN ID, so 0x7FF is the max)
+    frame[4] = (msg.metadata.id >> 8) & 0xFF;
+    frame[5] = msg.metadata.id & 0xFF;
+    frame[6] = dlc;
+    for (uint8_t i = 0; i < dlc; i++) {
+        frame[FRAME_HEADER_BYTES + i] = castMsg.data[i];
     }
 
-    //update millis (absolute timestamp which the reciever will use along with latest GPS time fix to get actual time this message was transmitted. Time delta is calculated on the reciver just in case gps time update crc fails)
-    absoluteTime.asLong = millis(); //Need to do this before gencrc()
-    for(int i = 0; i < sizeof(long); i++) { //Append time millis at the end (to avoid having to modify code in reciever). Ignore that, millis at start anyway
-      out_byte(absoluteTime.asBytes[i]);
+    uint8_t len = FRAME_HEADER_BYTES + dlc;
+    uint16_t crc = 0xFFFF;
+    for (uint8_t i = 0; i < len; i++) {
+        crc = _crc16_update(crc, frame[i]);
+    }
+    frame[len++] = (crc >> 8) & 0xFF;  // most significant byte first
+    frame[len++] = crc & 0xFF;
+    frame[len++] = END_OF_FRAME;
+
+    queueForXBee(frame, len);  // radio
+    serviceXBee();
+    if (dataFile) {
+        dataFile.write(frame, len);  // SD card log
     }
 
-    //int16_t crc = gencrc(msg.metadata.dlc);
-    gencrc(); //regen CRC with new data in byte buffer
-
-    //Send bytes
-    for(int i = 0; i < byte_buffer[2] + 5; i++) { //byte_buffer[2] is the dlc
-      out_byte(byte_buffer[i]);
-    }
-
-    out_byte(0x7E); //End Of Frame marker
-
-    //Add LF characters at end of lines for SD and Serial streams. Dont do this. Using binary now
-    //dataFile.println();
 #ifdef LOG_TO_SERIAL
+    for (uint8_t i = 0; i < len; i++) {
+        Serial.print(frame[i], HEX);
+        Serial.print(" ");
+    }
     Serial.println();
 #endif
-
-    //out_byte((crc >> 8) & 0xFF);    // Bit shift and transmit CRC
-    //out_byte(crc & 0xFF);
-    
-    /*if (config.serialCanMsg == 1) {
-        Serial.println("");
-    }*///?
-    //dataFile.println();
 }
 
 void sendMessage(can_frame& msg) {

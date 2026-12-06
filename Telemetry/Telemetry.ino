@@ -14,6 +14,17 @@
 #define FLAG_INT 22
 
 CANHelper::CanMsgHandler CANHandler(MCP_SS);
+// A second handle on the same MCP2515 CAN controller (same chip select pin).
+// CANHandler keeps its MCP2515 private (in the CANApi submodule), so this one
+// is used to reset the controller in setup() and to check for waiting frames
+// in loop(). An MCP2515 object holds only the pin and SPI settings, so two
+// handles on the same chip are safe.
+MCP2515 canController(MCP_SS);
+#define MAX_CAN_FRAMES_PER_LOOP 8 // so GPS, SD and status still run during long bursts
+
+// Health measurements, sent in the status message and reset after each one
+uint16_t canOverflows = 0;    // times the MCP2515 had to drop a frame (both receive buffers full)
+uint32_t maxLoopMicros = 0;   // longest loop() since the last status message
 extern conf config;
 extern File dataFile;
 extern CANHelper::Messages::Telemetry::_TimeAndFix time;
@@ -46,14 +57,15 @@ void setup() { //dont forget to change bitrate to 50KBPS
   setupSD(); //must be done before sensor inputs because GPS needs this
   updateStatusLEDs(++statusNumber);
   setupSensorInputs();
+  waitForGPSTime(); //up to 3 s, so the log files are named after the GPS date
   updateStatusLEDs(++statusNumber);
-  startSDLog(); //must be done after sensor inputs because this needs GPS
+  startSDLog(); //must be done after waitForGPSTime: the file name is the GPS date
   updateStatusLEDs(++statusNumber);
   setupSending();
   updateStatusLEDs(++statusNumber);
   sendMessage(time); //To synchronise receiver. This should be the first message in SD log and radio
 
-  //mcp2515.reset(); //Here to remind myself to add to library
+  setupCAN();
   updateStatusLEDs(0);
 
   setPowerStatus(STAT_GOOD);  // Position 0 is power. Send status that setup is happening.
@@ -73,10 +85,12 @@ uint32_t gps_timer = millis();
 uint32_t mppt_timer = millis();
 void loop() {
   //Serial.println("LOOP START");
+  uint32_t loopStart = micros();
 
   powerStatus();  // Check power status
   flagStatus();   // Check flag
-  CANHandler.read();      // Read incoming CAN message and treat accordingly
+  serviceXBee();  // Send queued radio bytes, without waiting
+  readCAN();      // Read all waiting CAN messages and treat accordingly
   //pollSensor();   // Poll additional sensors
 
   /* Flush SD file at interval defined in config file */
@@ -95,7 +109,15 @@ void loop() {
 
   /* Send system status update at desired interval */
   if ((millis() - status_timer) > config.status_update) {
+    // CAN overflows and longest loop() since the last status message, capped at 255
+    setCanOverflowsStatus(canOverflows > 255 ? 255 : canOverflows);
+    uint32_t maxLoopMs = (maxLoopMicros + 999) / 1000; // rounded up, so any loop over 0 ms shows as at least 1
+    setMaxLoopTimeStatus(maxLoopMs > 255 ? 255 : maxLoopMs);
+    setRadioDropsStatus(xbeeDrops > 255 ? 255 : xbeeDrops);
     updateStatus();
+    canOverflows = 0;
+    maxLoopMicros = 0;
+    xbeeDrops = 0;
     status_timer = millis();
   }
 
@@ -123,6 +145,53 @@ void loop() {
 
   //DEBUG_PRINTLN(""); //println break between frames. Easier to read serial
   //delay(1000); //This breaks GPS. Something to do with Serial overwriting probably
+
+  uint32_t loopTime = micros() - loopStart;
+  if (loopTime > maxLoopMicros) maxLoopMicros = loopTime;
+}
+
+void setupCAN()
+{
+  /* Reset the MCP2515, then set the bit rate and normal mode again (reset
+   * leaves it in configuration mode). CANHandler's constructor sets the bit
+   * rate and mode but never resets the chip, so until now it ran with its
+   * power-on settings: every frame went to receive buffer 0 and buffer 1 was
+   * never used, so a second frame arriving while the first was being sent
+   * was lost. reset() turns on rollover from buffer 0 to buffer 1 (BUKT) and
+   * clears the acceptance masks and filters, so all frames are received. */
+  if (canController.reset() != MCP2515::ERROR_OK) {
+    DEBUG_PRINTLN("CAN controller reset failed");
+  }
+  if (canController.setBitrate(CAN_125KBPS, MCP_8MHZ) != MCP2515::ERROR_OK) {
+    DEBUG_PRINTLN("CAN bit rate setting failed");
+  }
+  if (canController.setNormalMode() != MCP2515::ERROR_OK) {
+    DEBUG_PRINTLN("CAN normal mode setting failed");
+  }
+}
+
+void readCAN()
+{
+  /* Read every CAN frame waiting in the MCP2515's two receive buffers, not
+   * just one per loop(): frames can arrive about 1 ms apart, and the loop
+   * often takes longer. Capped so that a long burst cannot hold up the GPS,
+   * SD card and status work in loop(). */
+  for (uint8_t n = 0; n < MAX_CAN_FRAMES_PER_LOOP && canController.checkReceive(); n++) {
+    CANHandler.read();
+  }
+
+  /* Count frames the MCP2515 had to drop because both receive buffers were
+   * full (its RX0OVR / RX1OVR error flags), then clear the flags. Each flag
+   * found set means at least one frame was lost, so this is a lower bound.
+   * Only the overflow flags and ERRIF are cleared: clearRXnOVR() would also
+   * clear the receive flags of frames still waiting to be read. */
+  uint8_t eflg = canController.getErrorFlags();
+  if (eflg & (MCP2515::EFLG_RX0OVR | MCP2515::EFLG_RX1OVR)) {
+    if (eflg & MCP2515::EFLG_RX0OVR) canOverflows++;
+    if (eflg & MCP2515::EFLG_RX1OVR) canOverflows++;
+    canController.clearRXnOVRFlags();
+    canController.clearERRIF();
+  }
 }
 
 void updateStatusLEDs(uint8_t statusCode)
@@ -156,11 +225,11 @@ void CANHelper::Messages::processMessage(CANHelper::Messages::DriverControls::_S
   Serial.println(msg.data.DriverSetSpeed);
   CANHandler.send(msg); //just reflecting data to confirm message was received
 }
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SystemStatusMessages& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_TimeAndFix& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SpeedAndAngle& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_AltitudeAndSatellites& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Latitude& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Longitude& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollJaved& msg) {}
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollWoof& msg) {}
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SystemStatusMessages&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_TimeAndFix&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SpeedAndAngle&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_AltitudeAndSatellites&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Latitude&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Longitude&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollJaved&) {}  // not used: these are the board's own messages
+void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollWoof&) {}  // not used: these are the board's own messages
