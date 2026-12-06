@@ -57,8 +57,9 @@ void setup() { //dont forget to change bitrate to 50KBPS
   setupSD(); //must be done before sensor inputs because GPS needs this
   updateStatusLEDs(++statusNumber);
   setupSensorInputs();
+  waitForGPSTime(); //up to 3 s, so the log files are named after the GPS date
   updateStatusLEDs(++statusNumber);
-  startSDLog(); //must be done after sensor inputs because this needs GPS
+  startSDLog(); //must be done after waitForGPSTime: the file name is the GPS date
   updateStatusLEDs(++statusNumber);
   setupSending();
   updateStatusLEDs(++statusNumber);

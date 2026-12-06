@@ -35,10 +35,8 @@ void updateTimeCANMsg() {
 
 GPSData gpsData; //would be nice if this worked by using 1 can_frame variable rather than a struct of 4
 void gps2canMsgs() {
-  // Time + fix
-  updateTimeCANMsg();
-  sendMessage(time);
-  //sendMessage(time);
+  // Position messages, sent only with a position fix (see updateGPS). The
+  // TimeAndFix message is sent separately, as soon as the GPS has the time.
 
   // Speed + angle
   gpsData.speedAngle.data.GpsSpeed = GPS.speed;
@@ -103,11 +101,8 @@ void setupSensorInputs() {
   //gpsData.longitude.data.GpsLon = 'U'; //Will become either N or S when GPS gets location
   //DEBUG_PRINTLN("Set GpsLat and GpsLon to U to stop excel complaining");
 
-  /* Start-up does not wait for the GPS to have the time (the wait loop, and
-   * the time_fix setting in config.txt that was its timeout, were disabled and
-   * have been removed; see git history). If the GPS already has the time (its
-   * RTC is set) this makes no difference; otherwise the receiver uses its own
-   * clock until the GPS sends a time. The status message's "GPS Time
+  /* setup() then calls waitForGPSTime(), which waits briefly for the GPS
+   * time before the log files are opened. The status message's "GPS Time
    * Obtained" byte shows whether the GPS has the time (updateGPSTimeStatus). */
 }
 
@@ -159,10 +154,42 @@ void updateGPS() { //https://learn.adafruit.com/adafruit-ultimate-gps?view=all /
     //char c = GPS.read(); //check why reading more frequently than logging. (reads every loop but only logs after a certain time interval). Not sure if necessary
     //if (millis() - timer > config.gps_update) { //handled in calling code (Telemetry.ino)
         //timer = millis(); // reset the timer
+        /* Send the time as soon as the GPS knows it, with or without a
+         * position fix: with its backup battery the module keeps the time
+         * while the car is off, and has it within a second of power-up,
+         * well before a fix. The message's GpsFix field says whether there
+         * is a fix. The receiver uses this message to timestamp everything
+         * (it ignores day 0 and implausible years, not a missing fix). */
+        if (gpsHasTime()) {
+          updateTimeCANMsg();
+          sendMessage(time);
+        }
         if(GPS.fix) {
-          gps2canMsgs();
+          gps2canMsgs();  // position, speed, altitude: only meaningful with a fix
         }
     //}
+}
+
+void waitForGPSTime() {
+  /* At start-up, wait up to GPS_TIME_WAIT_MS for the GPS to report the date
+   * and time, so the log files are named after the date (YYMMDDNN) and the
+   * first message sent, the TimeAndFix that synchronises the receiver, holds
+   * the real time. With a working backup battery the module reports its
+   * clock's time in its first sentences after power-up, about once a second,
+   * before it has a fix. If it does not have the time (e.g. a flat battery)
+   * this gives up and the files are named 000000NN, as before. The NMEA log
+   * is not open yet, so the sentences read here are not in the .gps file. */
+  uint32_t start = millis();
+  while (!gpsHasTime() && millis() - start < GPS_TIME_WAIT_MS) {
+    readGPS();
+  }
+  if (gpsHasTime()) {
+    updateTimeCANMsg();
+    DEBUG_PRINT("GPS time obtained after ms: ");
+    DEBUG_PRINTLN(millis() - start);
+  } else {
+    DEBUG_PRINTLN("No GPS time yet: log files will be named 000000NN");
+  }
 }
 
 long whenTimeFix() {

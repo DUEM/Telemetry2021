@@ -4,7 +4,7 @@ This Arduino firmware runs on the vehicle telemetry board. It is the same firmwa
 
 It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](UseMsgList.hpp)) over the XBee radio and logs it to the SD card. It also:
 
-* adds GPS messages (time and fix, speed and angle, latitude, longitude, altitude and satellites)
+* adds GPS messages: time and fix (sent every `gps_update` ms once the GPS has the time, with or without a position fix; its `GpsFix` field says which), and speed and angle, latitude, longitude, altitude and satellites (sent only with a fix)
 * adds a periodic system status message
 * sends the MPPT poll requests onto the CAN bus
 
@@ -109,7 +109,7 @@ If the file is present, any key missing from it is read as **0**, except `gps_nm
 
 Each power-up creates a new log file `YYMMDDNN.bin` (GPS date, plus a counter `NN` from 00 to 99). It uses the same binary frame format as the radio link.
 
-Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing, unless `gps_nmea_log` is `0` in `config.txt`. It is plain text and opens in any NMEA or GPS tool. If the board has no GPS date yet when the log starts, both files are named `000000NN`.
+Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing, unless `gps_nmea_log` is `0` in `config.txt`. It is plain text and opens in any NMEA or GPS tool. At start-up the board waits up to 3 s (`GPS_TIME_WAIT_MS` in [SensorInputs.hpp](SensorInputs.hpp)) for the GPS to report the date, before opening the files. With a working backup battery in the GPS module it keeps the time while the car is off and reports it within about a second, without needing a fix. If it has no date by then (e.g. a flat or missing battery), both files are named `000000NN`.
 
 The NMEA stream is written to the card in whole 512-byte blocks, one about every 3.5 seconds (the GPS sends RMC and GGA sentences once a second). The SD library has a single 512-byte block cache shared by all open files, and a write of less than a whole block goes through it: switching the cache between the two files costs a block write and a block read on the card, a few ms each, during which the board cannot read CAN messages. A whole, block-aligned 512-byte write bypasses the cache, so the CAN log keeps it to itself. As a result, up to 511 bytes (about 3.5 s) of NMEA that have not filled a block yet are lost when the power goes, and the `.gps` file's size on the card lags by up to one block. Both files' sizes are saved to the card every `sd_update` ms. Set `gps_nmea_log` to `0` if you do not need the NMEA log (e.g. on race days) and want the SD card to do as little as possible.
 
@@ -130,7 +130,7 @@ The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config,
 * `0xBB`: using defaults
 * `0x00`: unknown
 
-"GPS Time Obtained" is `0x00` (unknown) until the first GPS sentence is parsed, then `0xFF` (good) while the GPS module knows the date and time and `0xAA` (bad) while it does not (it reports year 0 or its default date, 5 January 1980). It is updated from every parsed sentence. The module keeps the time without a position fix, so this can be good before the GPS messages (sent only with a fix) start. The board does not wait for the GPS time at start-up: if the GPS does not have it yet, the log files are named `000000NN`.
+"GPS Time Obtained" is `0x00` (unknown) until the first GPS sentence is parsed, then `0xFF` (good) while the GPS module knows the date and time and `0xAA` (bad) while it does not (it reports year 0 or its default date, 5 January 1980). It is updated from every parsed sentence. The module keeps the time without a position fix (and, with its backup battery, while the car is off).
 
 "Loaded Config" is overwritten with `100 + NN` once the SD log file is opened, or with `90` if the file could not be opened (see [SD.cpp](SD.cpp)).
 
