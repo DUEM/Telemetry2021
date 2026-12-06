@@ -104,14 +104,17 @@ Copy [config.txt](config.txt) to the **root** of the SD card. It is JSON, and al
 | `status_update` | Interval between system status messages | 500 |
 | `mppt_update` | Interval between MPPT polls | 1000 |
 | `time_fix` | Maximum time to wait for a GPS time fix at start-up | 20000 |
+| `gps_nmea_log` | `1`: record the raw GPS NMEA stream in `YYMMDDNN.gps` (see below); `0`: don't | 1 |
 | `serialCanMsg` | Read but currently unused | 1 |
 | `spare` | Array of two spare values, read but unused | -1, -1 |
 
-If the file is present, any key missing from it is read as **0**. The current `config.txt` has no `serialCanMsg` or `spare` keys, and its `speedtype`, `mode` and `somevalues` keys are ignored.
+If the file is present, any key missing from it is read as **0**, except `gps_nmea_log`, which is **1** (on) if missing. The current `config.txt` has no `serialCanMsg` or `spare` keys, and its `speedtype`, `mode` and `somevalues` keys are ignored. The firmware reads `config.txt` into a 384-byte buffer that must hold every key and value in it: if you add many keys and the file no longer fits, the whole file is ignored and the defaults are used ("Loaded Config" in the status message is then `0xBB`, using defaults).
 
 Each power-up creates a new log file `YYMMDDNN.bin` (GPS date, plus a counter `NN` from 00 to 99). It uses the same binary frame format as the radio link.
 
-Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing. It is plain text and opens in any NMEA or GPS tool. Both files are flushed together every `sd_update` ms. If the board has no GPS date yet when the log starts, both files are named `000000NN`.
+Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing, unless `gps_nmea_log` is `0` in `config.txt`. It is plain text and opens in any NMEA or GPS tool. If the board has no GPS date yet when the log starts, both files are named `000000NN`.
+
+The NMEA stream is written to the card in whole 512-byte blocks, one about every 3.5 seconds (the GPS sends RMC and GGA sentences once a second). The SD library has a single 512-byte block cache shared by all open files, and a write of less than a whole block goes through it: switching the cache between the two files costs a block write and a block read on the card, a few ms each, during which the board cannot read CAN messages. A whole, block-aligned 512-byte write bypasses the cache, so the CAN log keeps it to itself. As a result, up to 511 bytes (about 3.5 s) of NMEA that have not filled a block yet are lost when the power goes, and the `.gps` file's size on the card lags by up to one block. Both files' sizes are saved to the card every `sd_update` ms. Set `gps_nmea_log` to `0` if you do not need the NMEA log (e.g. on race days) and want the SD card to do as little as possible.
 
 ## Radio frame format
 
@@ -123,7 +126,7 @@ The CRC is AVR `_crc16_update` with initial value `0xFFFF`, calculated over the 
 
 ## System status message (CAN ID 0x111)
 
-The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag. They use these values:
+The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag, CAN Overflows, Max Loop Time, and a spare byte (always 0). The first five use these values:
 
 * `0xFF`: good
 * `0xAA`: bad
@@ -131,3 +134,10 @@ The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config,
 * `0x00`: unknown
 
 "Loaded Config" is overwritten with `100 + NN` once the SD log file is opened, or with `90` if the file could not be opened (see [SD.cpp](SD.cpp)).
+
+The next two bytes measure whether the board is keeping up with the CAN bus. Both cover the time since the previous status message, are reset after each one, and are capped at 255:
+
+* **CAN Overflows** (byte 5): the number of times the MCP2515 had to drop a CAN message because both its receive buffers were full (its RX0OVR / RX1OVR error flags, checked on every pass of `loop()`). Each one is at least one message lost on the car, before it reached the SD card or the radio, so this should be 0.
+* **Max Loop Time** (byte 6): the longest pass of `loop()`, in ms, rounded up. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so loops much longer than 2 ms are when messages can be lost.
+
+In CANApi these bytes are still called `Spare1` and `Spare2` (set by `setCanOverflowsStatus()` and `setMaxLoopTimeStatus()` in [StatusMsg.cpp](StatusMsg.cpp)). The receiver decodes them as `CanOverflows` and `MaxLoopTime` (in InfluxDB measurement `Telemetry/SystemStatusMessages`), so they can be plotted in Grafana. Firmware from before December 2026 always sent 0 in both.
