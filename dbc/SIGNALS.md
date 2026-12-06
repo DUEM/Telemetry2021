@@ -1810,7 +1810,7 @@ Current dial setting from the driver controls (DriverSetCurrent in the ESC-CODE 
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1 |  |
+| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). The range goes up to 1.25 because values above 1 have been seen: the largest in past logs is 1.21, in NMUK_TEST_270826.BIN (27 August 2026), when the driver controls apparently did not limit the dial to 1. Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1.25 |  |
 | `TotalAcMotorCurrent` | Motor current command sent to the motor controller, as a fraction (0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 0.92, never above DriverSetDialCurrent, and in iESC2026_raceday1.BIN equal to the latest DriverSetCurrent in 87 % of messages. |  | none (sent as a decimal number) | 0 to 1 |  |
 
 Example InfluxDB query:

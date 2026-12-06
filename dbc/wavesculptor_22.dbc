@@ -134,7 +134,7 @@ BO_ 258 Maxbuscurrent: 8 DriverControls
 
 
 BO_ 1280 DialCurrent: 8 DriverControls
- SG_ DriverSetDialCurrent : 0|32@1- (1,0) [0|1] "" Vector__XXX
+ SG_ DriverSetDialCurrent : 0|32@1- (1,0) [0|1.25] "" Vector__XXX
  SG_ TotalAcMotorCurrent : 32|32@1- (1,0) [0|1] "" Vector__XXX
 
 
@@ -201,7 +201,7 @@ CM_ BO_ 258 "Power command from the driver controls: limit on the current drawn 
 CM_ SG_ 258 MaxBusCurrent "Limit on current drawn from the DC bus (battery), as a fraction of the controller's absolute bus current limit (0 to 1, not 0 to 100). Evidence: the 16 BIN captures in (Aug to Nov 2026): always 1.0.";
 CM_ SG_ 258 Zero "Reserved, always 0.";
 CM_ BO_ 1280 "Current dial setting from the driver controls (DriverSetCurrent in the ESC-CODE decode sheet). Seen in Tests/data/NRT.BIN.";
-CM_ SG_ 1280 DriverSetDialCurrent "Setting of the driver's current dial, as a fraction (nominally 0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent.";
+CM_ SG_ 1280 DriverSetDialCurrent "Setting of the driver's current dial, as a fraction (nominally 0 to 1). The range goes up to 1.25 because values above 1 have been seen: the largest in past logs is 1.21, in NMUK_TEST_270826.BIN (27 August 2026), when the driver controls apparently did not limit the dial to 1. Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent.";
 CM_ SG_ 1280 TotalAcMotorCurrent "Motor current command sent to the motor controller, as a fraction (0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 0.92, never above DriverSetDialCurrent, and in iESC2026_raceday1.BIN equal to the latest DriverSetCurrent in 87 % of messages.";
 BA_DEF_ BO_  "GenMsgCycleTime" INT 0 65535;
 BA_DEF_DEF_  "GenMsgCycleTime" 0;
