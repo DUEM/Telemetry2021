@@ -44,7 +44,7 @@ BO_ 246 TimeAndFix: 8 Telemetry
  SG_ GpsMonth : 32|8@1+ (1,0) [0|12] "" Vector__XXX
  SG_ GpsYear : 40|8@1+ (1,0) [0|99] "" Vector__XXX
  SG_ GpsFix : 48|8@1+ (1,0) [0|1] "" Vector__XXX
- SG_ GpsFixquality : 56|8@1+ (1,0) [0|2] "" Vector__XXX
+ SG_ GpsFixquality : 56|8@1+ (1,0) [0|8] "" Vector__XXX
 
 BO_ 247 SpeedAndAngle: 8 Telemetry
  SG_ GpsSpeed : 0|32@1- (1,0) [0|0] "knots" Vector__XXX
@@ -82,7 +82,7 @@ CM_ SG_ 246 GpsDay "Day of the month of the GPS date. 0 until the GPS has obtain
 CM_ SG_ 246 GpsMonth "Month of the GPS date (1 to 12). 0 until the GPS has obtained the time.";
 CM_ SG_ 246 GpsYear "Year of the GPS date, last two digits only (e.g. 26 for 2026).";
 CM_ SG_ 246 GpsFix "Whether the GPS has a position fix.";
-CM_ SG_ 246 GpsFixquality "How the GPS position was obtained (NMEA fix quality).";
+CM_ SG_ 246 GpsFixquality "How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix.";
 CM_ BO_ 247 "Speed and direction of travel from the GPS. Sent every gps_update ms while the GPS has a position fix.";
 CM_ SG_ 247 GpsSpeed "Speed over the ground, measured by the GPS, in knots (1 knot = 0.514 m/s). For the motor's own speed measurement see Tritium Velocity.";
 CM_ SG_ 247 GpsAngle "Direction of travel (course over the ground), in degrees clockwise from true north.";
@@ -113,7 +113,7 @@ BA_ "GenMsgCycleTime" BO_ 249 2000;
 BA_ "GenMsgCycleTime" BO_ 250 2000;
 BA_ "GenMsgCycleTime" BO_ 273 500;
 VAL_ 246 GpsFix 0 "No fix" 1 "Fix" ;
-VAL_ 246 GpsFixquality 0 "Invalid" 1 "GPS" 2 "Differential GPS" ;
+VAL_ 246 GpsFixquality 0 "Invalid" 1 "GPS" 2 "Differential GPS" 3 "PPS" 4 "RTK fixed" 5 "RTK float" 6 "Estimated (dead reckoning)" 7 "Manual input" 8 "Simulation" ;
 VAL_ 273 Power 255 "Starting up" 1 "Car on" 0 "Car off" ;
 VAL_ 273 WritingToSd 255 "Good" 170 "Bad" 187 "Using defaults" 0 "Unknown" ;
 VAL_ 273 GpsTimeObtained 255 "Good" 170 "Bad" 187 "Using defaults" 0 "Unknown" ;

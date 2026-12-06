@@ -461,7 +461,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | `GpsMonth` | Month of the GPS date (1 to 12). 0 until the GPS has obtained the time. |  | none | 0 to 12 |  |
 | `GpsYear` | Year of the GPS date, last two digits only (e.g. 26 for 2026). |  | none | 0 to 99 |  |
 | `GpsFix` | Whether the GPS has a position fix. |  | none | 0 to 1 | 0 = No fix, 1 = Fix |
-| `GpsFixquality` | How the GPS position was obtained (NMEA fix quality). |  | none | 0 to 2 | 0 = Invalid, 1 = GPS, 2 = Differential GPS |
+| `GpsFixquality` | How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix. |  | none | 0 to 8 | 0 = Invalid, 1 = GPS, 2 = Differential GPS, 3 = PPS, 4 = RTK fixed, 5 = RTK float, 6 = Estimated (dead reckoning), 7 = Manual input, 8 = Simulation |
 
 Example InfluxDB query:
 
