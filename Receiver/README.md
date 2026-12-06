@@ -14,7 +14,7 @@ Every decoded message is also printed to the terminal.
 Python 3.10 or later, and, from the top of the repository:
 
 ```shell
-pip install -r Receiver/requirements.txt     # pyserial, influxdb, openpyxl, crccheck, numpy, cantools, tqdm
+pip install -r Receiver/requirements.txt     # pyserial, influxdb, openpyxl, crccheck, numpy, cantools, tqdm, PyYAML
 ```
 
 `influxdb` is the InfluxDB **1.x** client. The receiver will not work against InfluxDB 2.x or 3.x without code changes.
@@ -36,6 +36,7 @@ It first asks for these settings for this session, showing each default from [co
 Before the `Serial port` question it lists the USB serial ports, with what each one is (the XBee is always a USB device; any other serial ports are summarised on one line). If the default port is not plugged in, it also suggests the port most likely to be the XBee: the last used port if it is plugged in (type `l`), otherwise an FTDI device ("probably the XBee"), otherwise any USB serial device (type its name):
 
 ```
+Receiver settings for this session (press Enter to use the default from Receiver/config.yml)
 Serial ports found:
   /dev/ttyUSB1  (FT231X USB UART, FTDI)
   (and 32 other serial ports, not USB so not the XBee: /dev/ttyS0 to /dev/ttyS31)
@@ -61,8 +62,11 @@ The InfluxDB database name, username and password are only asked for if you answ
 
 * If it does, it says `InfluxDB database '...' found` and carries on.
 * If it does not, it asks whether to **create** it or use the **default** (the database in `config.yml`, `DUSCiESC`); pressing Enter uses the default, which guards against a mistyped name. If you choose create, it says it is creating the database, and reminds you that Grafana reads from the database set in its InfluxDB data source: to see this session in Grafana, change that data source's **Database** to the new name (**Connections → Data sources → InfluxDB**), or add a second data source for it. It then waits until you press Return on its own to continue, or `q` (or `Q`) then Return to quit without starting the receiver (the new database is kept); any other answer asks again.
-* If the default database itself does not exist (e.g. on a new laptop), it asks whether to create it.
-* If InfluxDB cannot be reached (not running, or wrong username or password with authentication on), it says so and waits until you press Return on its own to start anyway (nothing is stored in InfluxDB until it can be reached and the database exists), or `q` (or `Q`) then Return to quit; any other answer asks again. The session name starts each output file's name (`<session name>-YEAR-MONTH-DAY-HHMMSS.csv`), so it cannot contain spaces (use `-` or `_`) or `/ \ : * ? " < > |`. The other settings in the table below are always taken from `config.yml`. If there is no keyboard input (for example, the receiver is started as a service), the defaults are used.
+* If the default database itself does not exist (e.g. on a new laptop), it asks whether to create it. If you answer `false`, it says nothing will be stored in InfluxDB until the database exists, and carries on.
+* If creating a database fails, it says so and, if the name was not the default, uses the default database instead.
+* If InfluxDB cannot be reached (not running, or wrong username or password with authentication on), it says so and waits until you press Return on its own to start anyway, or `q` (or `Q`) then Return to quit; any other answer asks again. If you start anyway, messages are not stored in InfluxDB until it can be reached and the database exists: the receiver logs `InfluxDB cannot be reached` once, keeps running and saving its other outputs, tries again every 5 s, and logs when InfluxDB can be reached again.
+
+The session name starts each output file's name (`<session name>-YEAR-MONTH-DAY-HHMMSS.csv`), so it cannot contain spaces (use `-` or `_`) or `/ \ : * ? " < > |`. The other settings in the table below are always taken from `config.yml`. If there is no keyboard input (for example, the receiver is started as a service), the defaults are used.
 
 **Last used settings.** Once the serial port has opened, the answers are saved in a file called `.env` in the directory the receiver was started from (normally the top of the repository). The next time it is started from that directory, each question also shows the value used last time:
 
@@ -85,6 +89,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | Setting | Name in `config.yml` | Default |
 |---|---|---|
 | Serial port | `serialPort` | `/dev/ttyUSB0` |
+| Output folder | `sessionLogsFolder` | `session-logs` (relative to the top of the repository, or absolute) |
 | Baud rate | `serialBaud` | **115200** (must match the XBee) |
 | InfluxDB host, port, user, password, database | `host`, `port`, `username`, `password`, `db` under `ifCredentials` | `localhost`, `8086`, `admin`, `password`, `DUSCiESC` |
 | InfluxDB on / off | `enabled` under `ifCredentials` | `true` (on) |
@@ -98,7 +103,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | Output file name | `sessionLogName` | `telem-received` (files are `telem-received-YEAR-MONTH-DAY-HHMMSS.xlsx` / `.csv` / `.BIN`) |
 | CAN database files | `dbc_files`, in folder `dbc_folder` | the four files in [../dbc/](../dbc/) |
 
-Each output is switched on or off with its own `true`/`false` setting. Output files go in the `session-logs/` folder at the top of the repository, whichever directory the receiver is started from: Excel in `session-logs/excel/`, CSV in `session-logs/csv/`, BIN in `session-logs/BIN/`. The folders are created when first needed. Each run of the receiver writes **new** files, named after the local date and time the **first frame arrived**, e.g. `session-logs/csv/telem-received-2026-11-15-143012.csv`; the files from one run have the same name. The files (and the InfluxDB connection) are only set up when the first frame arrives: if none arrives, empty files are created when the receiver stops. If the serial port cannot be opened, no files are created. `session-logs/` is git-ignored, so session logs are not committed by accident.
+Each output is switched on or off with its own `true`/`false` setting. Output files go in the `session-logs/` folder at the top of the repository, whichever directory the receiver is started from: Excel in `session-logs/excel/`, CSV in `session-logs/csv/`, BIN in `session-logs/BIN/`. The folders are created when first needed. Each run of the receiver writes **new** files, named after the laptop's local date and time when the **first frame arrived**, e.g. `session-logs/csv/telem-received-2026-11-15-143012.csv`; the files from one run have the same name. The files (and the InfluxDB connection) are only set up when the first frame arrives: if none arrives, empty files are created when the receiver stops. If the serial port cannot be opened, no files are created. `session-logs/` is git-ignored, so session logs are not committed by accident.
 
 ## Radio frame format
 
@@ -109,7 +114,7 @@ Each frame from the vehicle is:
 ```
 
 * `millis` is the board's uptime in ms when the frame was sent. It is used for the timestamp (see [Timestamps](#timestamps)).
-* The CRC is CRC-16/MODBUS (reflected polynomial `0xA001`, initial value `0xFFFF`), the same as AVR `_crc16_update` on the board. It is calculated over the millis, CAN ID, DLC and data bytes. The receiver **does** check it: frames that fail are dropped from InfluxDB and flagged `False` in the Excel/CSV output.
+* The CRC is CRC-16/MODBUS (reflected polynomial `0xA001`, initial value `0xFFFF`), the same as AVR `_crc16_update` on the board. It is calculated over the millis, CAN ID, DLC and data bytes. The receiver **does** check it: frames that fail are dropped from InfluxDB, and written to the Excel/CSV output as Item `CRCFail` with an empty Source, the frame's bytes in hex as field `Data` (shown as `b'…'` in the CSV), CRC `False`, and the current reference time (see [Timestamps](#timestamps)) rather than the frame's own time, which cannot be trusted.
 * Only the `DLC` data bytes are decoded. A frame with more or fewer data bytes than its DLC is rejected even if its CRC passes: frames run together after a lost end of frame marker can pass the 16-bit CRC by chance. A frame with fewer data bytes than its message's length in the DBC file is not decoded either (see below).
 * `0x7E` marks the end of a frame and is **not** escaped inside the frame (see Known limitations in the top-level [README](../README.md#known-limitations)), so a `0x7E` in the millis, data or CRC splits the frame. Splitting a capture into frames is done in [frame_reader.py](frame_reader.py). It re-joins split frames: a piece that is not a complete frame (length matching its DLC, valid CRC) is joined back, with the `0x7E`, to the pieces after it until the result is complete. A piece that is a complete frame on its own is never joined. Bytes lost on the radio, sometimes including a `0x7E`, can leave what is left of one frame run into the next (often just the 4 `millis` bytes of a frame, followed by a whole frame). So before giving up on a piece, complete frames at its start and end are split off it and passed on separately; the bytes left are passed on unchanged, so they are still reported as a CRC failure. On the iESC 2026 SD card logs re-joining recovers about 2.4% of frames, which were previously lost (the SD card logs have no radio losses, so nothing is split there). On radio captures, splitting recovers about 6 to 8% more frames (`Tests/data/NRT.BIN`: 284). The live receiver `LiveTelemetry.py` and the offline tools (`hex2csv`, `hex2influx`, `batch_Read_Hex`) both use it, so they store the same frames from the same bytes. Live, a split frame is stored as soon as its last piece arrives.
 
@@ -171,13 +176,14 @@ The [live calculations](live_calculations/README.md) write their results back to
 
 Points are stamped with the **vehicle's GPS time**, not the laptop's receive time:
 
-* Each `TimeAndFix` message (CAN ID 0xF6) with a valid date sets the reference time to the GPS time, along with the board's `millis` value when it was sent.
+* Each `TimeAndFix` message (CAN ID 0xF6) with a valid date sets the reference time to the GPS time, along with the board's `millis` value when it was sent. A valid date has a non-zero day and a year from 2020 to 2079 (`GpsYear` 20 to 79): before it has the time, the GPS module reports a default date with year 80 (2080 as the receiver reads it), which is ignored, with one warning. A position fix is not needed.
 * Every frame is stamped with that GPS time plus the difference between its `millis` and the reference `millis`. The `TimeAndFix` frame itself is stamped with its own GPS time.
 * Until the first valid GPS time arrives, the first frame received sets the reference: the laptop's clock when it arrived, at that frame's `millis`. Timestamps from before the first GPS time are therefore only as accurate as the laptop's clock (plus the radio delay), however long the board has been running. When reading an SD card log or a replay with the offline tools, the laptop's clock is the time of the conversion, so frames before the first GPS time in the file are stamped with that.
+* Timestamps are in UTC, in InfluxDB, the CSV (ISO 8601 ending `+00:00`) and Excel (where they are shown without a time zone). Only the output file names use the laptop's local time.
 
 ## Output files
 
-* **Excel** (`xlsxEnabled`, in `session-logs/excel/`): sheet `Translated Messages`, one row per message: `Date`, `Time`, `Source`, `Item`, then pairs of field name and value, with the CRC result in column U. (If a file of the same name already exists, which only happens if the receiver is restarted within the same second, it is appended to after a three-row gap.) Saving rewrites the whole workbook, so it is saved at most every `xlsxSaveInterval` seconds (and straight away for the first row), plus once more when the receiver stops. Stop the receiver with Ctrl-C so the last rows are saved.
+* **Excel** (`xlsxEnabled`, in `session-logs/excel/`): sheet `Translated Messages` (a new file also has an empty first sheet, `Sheet`, so click the `Translated Messages` tab), one row per message: `Date`, `Time`, `Source`, `Item`, then pairs of field name and value, with the CRC result in column U. (If a file of the same name already exists, which only happens if the receiver is restarted within the same second, it is appended to after a three-row gap.) Saving rewrites the whole workbook, so it is saved at most every `xlsxSaveInterval` seconds (and straight away for the first row), plus once more when the receiver stops. Stop the receiver with Ctrl-C so the last rows are saved.
 * **CSV** (`csvEnabled`, in `session-logs/csv/`): one row per message: `Timestamp` (ISO 8601), `Source`, `Item`, `Message Body` (`name=value` pairs in one quoted column), `CRC`.
 * **BIN** (`binEnabled`, in `session-logs/BIN/`): the raw radio data, exactly the bytes received, `0x7E` markers included, with frames that fail their CRC or have an unknown CAN ID kept too (bytes split off the front of a damaged piece are written without a marker, as they had none). This is the same format as the SD card log and the ESC-CODE receiver's `BIN/` files, so it can be decoded later with [hex2csv.py or hex2influx.py](#offline-tools-sd-card-logs), or replayed through a virtual serial port (see [Testing without hardware](#testing-without-hardware-software-in-the-loop-sil)). Each frame is written as soon as its end of frame marker arrives (a frame split by an unescaped `0x7E` once all its pieces have arrived); bytes after the last marker when the receiver stops are an unfinished frame and are not written.
 
@@ -188,7 +194,8 @@ Note that `tools/hex2csv.py` (below) writes a **different** CSV layout.
 The board writes every frame to its SD card as `YYMMDDNN.BIN`, in the same frame format as the radio link (see [../Telemetry/README.md](../Telemetry/README.md#sd-card)). The scripts in [../tools/](../tools/) decode those files after a session. They are ordinary Python scripts: run them with `python3 <path to script>` from any directory, with the virtual environment active. File names are relative to the directory you run them from. From the top of the repository:
 
 ```shell
-# decode to CSV: time,item,source,name1,value1,...,name8,value8,crc_ok,millis
+# decode to CSV, no header row: time (dd/mm/YYYY HH:MM:SS.ffffff, UTC), item, source,
+# name1, value1 ... name8, value8, CRC ok, millis (-1 if the CRC failed)
 python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a     # -m a = append (default), w = overwrite
 
 # import into InfluxDB, in batches of 5000 points (much faster than the live receiver)
@@ -207,7 +214,7 @@ python3 tools/compare_bins.py /media/$USER/SDCARD/26120607.BIN session-logs/BIN/
 
 Add `-h` to any of these scripts to see all its options.
 
-[hex2influx.py](../tools/hex2influx.py) uses the receiver's InfluxDB settings in [config.yml](config.yml) (database `DUSCiESC`). To import into a different database, e.g. to keep an old session apart from live data, add `-d <database>`. Unlike the live receiver, it skips frames with unrecognised CAN IDs.
+[hex2influx.py](../tools/hex2influx.py) uses the receiver's InfluxDB settings in [config.yml](config.yml) (database `DUSCiESC`). To import into a different database, e.g. to keep an old session apart from live data, add `-d <database>`. Unlike the live receiver, it skips frames it cannot decode (unrecognised CAN ID, DLC mismatch or decode error) instead of storing them as `ERROR/...` measurements. Like the receiver, it drops frames that fail the CRC.
 
 [batch_Read_Hex.py](../tools/batch_Read_Hex.py) runs `hex2influx.py` on each file in the directory given with `-d`, in name order. By default it picks the board's log files, named `YYMMDDNN.BIN` (in upper or lower case). To choose other files, give a regular expression that the whole file name must match with `-p`; for example, `-p "231018[0-9]{2}\.BIN"` picks only the files from 18 October 2023. At the end it reports how many files were imported, and lists any that failed.
 

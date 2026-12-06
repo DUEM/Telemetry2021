@@ -1,6 +1,6 @@
 # Tools
 
-Standalone Python scripts for working with the telemetry system outside the live receiver. Run them with `python3 tools/<script>.py` from the top of the repository (or `python3 <path to script>` from any directory), with the virtual environment active. File names you give them are relative to the directory you run them from. Every script prints its options with `-h`.
+Standalone Python scripts for working with the telemetry system outside the live receiver. Run them with `python3 tools/<script>.py` from the top of the repository (or `python3 <path to script>` from any directory), with the virtual environment active. File names you give them are relative to the directory you run them from. Every script except `dbc_to_markdown.py` prints its options with `-h`; `dbc_to_markdown.py` takes no options and always rewrites `dbc/SIGNALS.md`.
 
 | Script | What it does | Documented in |
 |---|---|---|
@@ -56,7 +56,7 @@ Radio loss overall: 0 of 45984 frames (0.00%)
 **Reading the report:**
 
 * **Bad pieces** are bytes that do not make a complete frame. One at the start of the radio log is normal: the receiver started in the middle of a frame. More in the radio log are frames damaged on the radio link; any in the car log mean the SD card log itself is damaged.
-* **MISSING from radio** are frames the car sent while the receiver was running that it never got. They are listed by CAN ID and grouped into clusters (missing frames less than 200 ms apart are one cluster), with their time in the car's `millis`. Many short clusters point at the radio link; one long cluster is a dropout, e.g. out of range or the receiver's USB disconnected.
+* **MISSING from radio** are frames the car sent while the receiver was running that it never got. They are listed by CAN ID and grouped into clusters (missing frames 200 ms or less apart are one cluster), with their time in the car's `millis`. Many short clusters point at the radio link; one long cluster is a dropout, e.g. out of range or the receiver's USB disconnected.
 * **Radio-only frames** are received frames that are not in the car log. There should be none: if there are, the two files are probably not from the same session, or a damaged frame passed the CRC check by chance.
 * **Same order as the car** is `no` if any frame is missing or extra, or if the receiver got frames in a different order (which the radio link should never do).
 * **Exact duplicate frames** should be 0 in both logs: duplicates in the radio log only mean the radio sent a frame twice.
