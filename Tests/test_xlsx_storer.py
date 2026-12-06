@@ -134,3 +134,22 @@ def test_xlsx_save_interval_from_config(monkeypatch, mock_xlsx_workbook):
     # Assert
     excel_storers = [p for p in plugins if isinstance(p, ExcelStorer)]
     assert [s.save_interval for s in excel_storers] == [2.5]
+
+
+def test_appending_session_leaves_three_empty_rows(tmp_path):
+    """A second session in the same file starts after three empty rows."""
+    from Receiver.storer_extension import ExcelStorer
+    from openpyxl import load_workbook
+
+    path = tmp_path / "session.xlsx"
+    msg_time = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+    for soc in (10, 20):  # two sessions, one row each
+        storer = ExcelStorer(path)
+        storer.store_data("PackParameters", "Orion", {"PackSoc": soc}, msg_time, True)
+        storer.close()
+
+    sheet = load_workbook(path)["Translated Messages"]
+    rows = [[cell.value for cell in row] for row in sheet.iter_rows(min_row=2)]
+    assert len(rows) == 5  # first session, 3 empty rows, second session
+    assert all(v is None for row in rows[1:4] for v in row)
+    assert rows[0] != rows[4] and None not in (rows[0][0], rows[4][0])

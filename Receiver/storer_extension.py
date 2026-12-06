@@ -96,9 +96,10 @@ class ExcelStorer(StorerExtension):
             )
             if "Translated Messages" in self.xlsx_out_workbook.sheetnames:
                 self.xlsx_out_worksheet = self.xlsx_out_workbook["Translated Messages"]
-                self.xlsx_out_row_pointer = self.xlsx_out_worksheet.max_row + 3
-                # leave gap in between sessions. Just to make reader aware
-                # that more than one session continued with the same file
+                # leave a gap of three empty rows between sessions, to make
+                # the reader aware that more than one session continued with
+                # the same file: the new session starts 4 rows after the last
+                self.xlsx_out_row_pointer = self.xlsx_out_worksheet.max_row + 4
             else:
                 self.create_new_sheet()
         else:
