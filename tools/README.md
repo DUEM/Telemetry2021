@@ -9,11 +9,61 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [batch_Read_Hex.py](batch_Read_Hex.py) | Runs `hex2influx.py` on every SD card log in a directory | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
 | [dbc_to_markdown.py](dbc_to_markdown.py) | Regenerates [dbc/SIGNALS.md](../dbc/SIGNALS.md) from the DBC files | [dbc/README.md](../dbc/README.md#how-the-documentation-is-kept-up-to-date) |
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
+| [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
 
 ## Requirements
 
-* `hex2csv.py`, `hex2influx.py`, `batch_Read_Hex.py` and `dbc_to_markdown.py` use the receiver's packages: `pip install -r Receiver/requirements.txt` (see [Receiver/README.md](../Receiver/README.md)).
+* `hex2csv.py`, `hex2influx.py`, `batch_Read_Hex.py`, `dbc_to_markdown.py` and `compare_bins.py` use the receiver's packages: `pip install -r Receiver/requirements.txt` (see [Receiver/README.md](../Receiver/README.md)).
 * `check_xbee_settings.py` only needs pyserial, which is in the receiver's requirements too. To use it on its own: `pip install -r tools/requirements.txt`.
+
+## compare_bins.py
+
+Compares the car's SD card log with the receiver's BIN output for the same session, frame by frame, to show exactly which frames the radio lost. The telemetry board writes every frame to its SD card (`YYMMDDNN.BIN`) and sends the same bytes over the radio; with `binEnabled: true` in [Receiver/config.yml](../Receiver/config.yml), the receiver saves what it gets in `session-logs/BIN/<sessionLogName>-YYYY-MM-DD-HHMMSS.BIN`. The frames carry no sequence number, so comparing the two files is the only way to count radio losses exactly.
+
+```shell
+python3 tools/compare_bins.py CAR_BIN RADIO_BIN
+python3 tools/compare_bins.py /media/$USER/SDCARD/26120607.BIN session-logs/BIN/telem-received-2026-12-06-150835.BIN
+python3 tools/compare_bins.py CAR_BIN RADIO_BIN --gaps         # also estimate frames lost on the car itself
+```
+
+| Option | Meaning |
+|---|---|
+| `CAR_BIN` | The SD card log from the car (`YYMMDDNN.BIN`). The file with the session's frames is the one whose `NN` matches "Loaded Config" in the session's status messages: `100 + NN` (e.g. 107 for `…07.BIN`) |
+| `RADIO_BIN` | The receiver's BIN output for the same session |
+| `--gaps` | Also estimate the frames lost on the car before they were logged (see below) |
+| `--clusters N` | List at most `N` clusters of missing frames (default 15) |
+
+**How frames are matched.** A frame is identified by its content: the board's `millis` timestamp, CAN ID and data. Only complete frames (right length, CRC correct) are compared; the rest are counted as "bad pieces". The receiver usually runs for only part of the car's session, so frames are compared only between the first and last frame the receiver got, by the car's `millis`. Car frames before and after that window were sent while the receiver was not running: they are reported, but not as radio losses. If the board restarted during a log (its `millis` went back by more than 1 s), each log is split into one part per run of the board, and each part of the radio log is compared with the part of the car log it shares most frames with.
+
+Example (from a session in December 2026):
+
+```text
+Car SD log  00000000.BIN: 70861 good frames, 0 bad pieces, millis 0.8 s .. 1160.2 s
+Radio log   production-2026-12-06-2026-12-06-113629.BIN: 45984 good frames, 1 bad pieces, millis 310.1 s .. 1060.7 s
+Exact duplicate frames: car 0, radio 0
+
+While the receiver was running: car millis 310.1 s .. 1060.7 s (750.6 s)
+  car frames sent:       45984
+  received by radio:     45984
+  MISSING from radio:    0 (0.00%)
+  radio-only frames:     0
+  same order as the car: yes
+  car frames sent before the receiver started: 18777, after it stopped: 6100 (not radio losses)
+
+Radio loss overall: 0 of 45984 frames (0.00%)
+```
+
+**Reading the report:**
+
+* **Bad pieces** are bytes that do not make a complete frame. One at the start of the radio log is normal: the receiver started in the middle of a frame. More in the radio log are frames damaged on the radio link; any in the car log mean the SD card log itself is damaged.
+* **MISSING from radio** are frames the car sent while the receiver was running that it never got. They are listed by CAN ID and grouped into clusters (missing frames less than 200 ms apart are one cluster), with their time in the car's `millis`. Many short clusters point at the radio link; one long cluster is a dropout, e.g. out of range or the receiver's USB disconnected.
+* **Radio-only frames** are received frames that are not in the car log. There should be none: if there are, the two files are probably not from the same session, or a damaged frame passed the CRC check by chance.
+* **Same order as the car** is `no` if any frame is missing or extra, or if the receiver got frames in a different order (which the radio link should never do).
+* **Exact duplicate frames** should be 0 in both logs: duplicates in the radio log only mean the radio sent a frame twice.
+
+**`--gaps`: frames lost on the car.** A frame the board never read from the CAN bus is in neither log, so the comparison above cannot see it. With `--gaps`, the tool estimates those losses from the car log alone: for each CAN ID with at least 20 frames, the usual interval is the median gap between its frames, and a gap of about *n* intervals counts as *n* − 1 missing frames. It lists the IDs with missing frames and the total, then adds up the board's own counts from its status messages (0x111, see [Telemetry/README.md](../Telemetry/README.md#system-status-message-can-id-0x111)): CAN Overflows (frames the CAN controller dropped, at least one per count), Radio Drops (frames left out of the radio stream because its send queue was full) and the longest loop. Firmware from before December 2026 always reports 0 for those. The gap estimate is only a guide: an ID that is sent only some of the time shows gaps that are not losses (e.g. the GPS messages, which wait for the GPS, and the slower WaveSculptor messages), and if most of an ID's frames were lost, its usual interval looks longer than it is and the loss is underestimated.
+
+**If it says "Cannot read":** check the paths. File names are relative to the directory you run it from; the SD card is usually under `/run/media/$USER/` or `/media/$USER/`.
 
 ## check_xbee_settings.py
 
@@ -57,7 +107,7 @@ Worth checking
 
 Values are shown as the XBee sends them (hexadecimal), with their meaning in brackets where the tool knows it. XBee families (802.15.4, Zigbee, DigiMesh, 900 MHz, 868 MHz) support different settings; the ones a module does not have are listed as `not supported`. Some settings mean different things on different families: look them up in the module's Digi user guide, using the firmware version (`VR`) and device type (`DD`) to find the right one. For example, the RF data rate `BR` on an XBee-PRO 900HP is 0 = 10 kbps and 1 = 200 kbps.
 
-The "Worth checking" list flags settings that do not match what the telemetry link needs: transparent mode (`AP` = 0), 115200 baud (`BD`), no sleep (`SM` = 0), and CTS flow control (`D7`), which matters because the radio link loses most frames on the car (see Known limitations in the top-level [README](../README.md#known-limitations)).
+The "Worth checking" list flags settings that do not match what the telemetry link needs: transparent mode (`AP` = 0), 115200 baud (`BD`), no sleep (`SM` = 0), and CTS flow control (`D7`). Without flow control, if the board sends faster than the radio can transmit, the XBee's buffer overflows and frames are lost without the board knowing. To check whether the radio is losing frames, compare a session's SD card log with the receiver's BIN output using [compare_bins.py](#compare_binspy).
 
 **Before running it:**
 
