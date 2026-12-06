@@ -88,6 +88,7 @@ void loop() {
 
   powerStatus();  // Check power status
   flagStatus();   // Check flag
+  serviceXBee();  // Send queued radio bytes, without waiting
   readCAN();      // Read all waiting CAN messages and treat accordingly
   //pollSensor();   // Poll additional sensors
 
@@ -111,9 +112,11 @@ void loop() {
     setCanOverflowsStatus(canOverflows > 255 ? 255 : canOverflows);
     uint32_t maxLoopMs = (maxLoopMicros + 999) / 1000; // rounded up, so any loop over 0 ms shows as at least 1
     setMaxLoopTimeStatus(maxLoopMs > 255 ? 255 : maxLoopMs);
+    setRadioDropsStatus(xbeeDrops > 255 ? 255 : xbeeDrops);
     updateStatus();
     canOverflows = 0;
     maxLoopMicros = 0;
+    xbeeDrops = 0;
     status_timer = millis();
   }
 

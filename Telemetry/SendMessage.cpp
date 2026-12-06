@@ -29,6 +29,53 @@ extern File dataFile;
 #define MAX_FRAME_BYTES (FRAME_HEADER_BYTES + MAX_DATA_BYTES + 3)  // + CRC (2) + 0x7E
 #define END_OF_FRAME 0x7E
 
+// Radio send queue. HardwareSerial's own send buffer is only 64 bytes, and at
+// 115200 baud each 18-byte frame takes 1.6 ms to send, so when a burst of CAN
+// frames arrived (about 1 ms apart) XBeeSerial.write() used to wait for room,
+// and while it waited the MCP2515's two receive buffers overflowed: about 20%
+// of some motor controller messages were lost on the car. Now sendMessage()
+// only copies the frame into this queue, and serviceXBee() moves as much as
+// the serial send buffer has room for, without waiting. 512 bytes holds about
+// 28 frames, plenty for a burst; the average rate (about 60 frames/s, 1.1 kB/s)
+// is about a tenth of what the link can send, so the queue empties between
+// bursts. If it is ever full, the whole new frame is left out of the radio
+// stream (never part of one) and counted in xbeeDrops; it is still written
+// to the SD card.
+#define XBEE_QUEUE_BYTES 512
+static uint8_t xbeeQueue[XBEE_QUEUE_BYTES];
+static uint16_t xbeeHead = 0;   // next byte to send
+static uint16_t xbeeCount = 0;  // bytes waiting
+uint16_t xbeeDrops = 0;         // frames left out of the radio stream since the last status message
+
+void serviceXBee() {
+    /* Send queued radio bytes, only as many as fit in the serial send buffer
+     * right now, so this never waits. Called from sendMessage() and from every
+     * pass of loop(). */
+    int room = XBeeSerial.availableForWrite();
+    while (room > 0 && xbeeCount > 0) {
+        uint16_t chunk = XBEE_QUEUE_BYTES - xbeeHead;  // up to the end of the queue array
+        if (chunk > xbeeCount) chunk = xbeeCount;
+        if (chunk > (uint16_t)room) chunk = room;
+        XBeeSerial.write(xbeeQueue + xbeeHead, chunk);
+        xbeeHead = (xbeeHead + chunk) % XBEE_QUEUE_BYTES;
+        xbeeCount -= chunk;
+        room -= chunk;
+    }
+}
+
+static void queueForXBee(const uint8_t* frame, uint8_t len) {
+    if (xbeeCount + len > XBEE_QUEUE_BYTES) {
+        xbeeDrops++;  // no room for the whole frame: leave it out
+        return;
+    }
+    uint16_t tail = (xbeeHead + xbeeCount) % XBEE_QUEUE_BYTES;
+    for (uint8_t i = 0; i < len; i++) {
+        xbeeQueue[tail] = frame[i];
+        tail = (tail + 1) % XBEE_QUEUE_BYTES;
+    }
+    xbeeCount += len;
+}
+
 void setupSending()
 {
   //Serial.begin(230400);
@@ -41,10 +88,9 @@ void sendMessage(CANHelper::Messages::CANMsg& msg) {
      * By having it in one function we can be sure everything is robust to
      * lack of SD card, for example.
      *
-     * The whole frame is built in one buffer and then written with a single
-     * call to the radio and a single call to the SD card. (It used to be
-     * written one byte at a time, 17 or so calls to each, and each SD card
-     * write call has a fixed overhead.) The bytes sent are exactly as before.
+     * The whole frame is built in one buffer, then queued for the radio
+     * (sent without waiting, see serviceXBee above) and written to the SD card
+     * with a single call. The bytes sent are exactly as before.
      */
     uint8_t frame[MAX_FRAME_BYTES];
     can_frame& castMsg = (can_frame&)msg;
@@ -77,7 +123,8 @@ void sendMessage(CANHelper::Messages::CANMsg& msg) {
     frame[len++] = crc & 0xFF;
     frame[len++] = END_OF_FRAME;
 
-    XBeeSerial.write(frame, len);  // radio
+    queueForXBee(frame, len);  // radio
+    serviceXBee();
     if (dataFile) {
         dataFile.write(frame, len);  // SD card log
     }

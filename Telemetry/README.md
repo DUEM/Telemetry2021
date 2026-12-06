@@ -10,7 +10,7 @@ It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](U
 
 ### CAN reception
 
-In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and normal mode again ([Telemetry.ino](Telemetry.ino)). The reset turns on rollover from receive buffer 0 to receive buffer 1 and clears the acceptance masks and filters, so the controller can hold two frames while the board is busy. Each pass of `loop()`, `readCAN()` reads every frame waiting in the two buffers, up to 8, so that a long burst cannot hold up the GPS, SD card and status work. Each frame is built in one buffer and written with a single call to the radio and a single call to the SD card (`sendMessage` in [SendMessage.cpp](SendMessage.cpp)). `CANHandler` (CANApi) keeps its MCP2515 object private, so the firmware uses a second handle on the same chip, `canController`, for the reset and for checking for waiting frames.
+In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and normal mode again ([Telemetry.ino](Telemetry.ino)). The reset turns on rollover from receive buffer 0 to receive buffer 1 and clears the acceptance masks and filters, so the controller can hold two frames while the board is busy. Each pass of `loop()`, `readCAN()` reads every frame waiting in the two buffers, up to 8, so that a long burst cannot hold up the GPS, SD card and status work. Each frame is built in one buffer, written to the SD card with a single call, and put in a 512-byte radio send queue (`sendMessage` in [SendMessage.cpp](SendMessage.cpp)). `serviceXBee()`, called by `sendMessage()` and on every pass of `loop()`, moves queued bytes to the XBee serial port only as fast as its 64-byte send buffer has room, so the board never waits for the radio. Before the queue, each 18-byte frame took 1.6 ms to send at 115200 baud, and during a burst of CAN frames (about 1 ms apart) the board waited for the serial port while the MCP2515 dropped frames: about 20% of some WaveSculptor messages were missing from both the SD card log and the radio. The queue holds about 28 frames. If it is ever full, the new frame is left out of the radio stream (it is still on the SD card) and counted in the status message. `CANHandler` (CANApi) keeps its MCP2515 object private, so the firmware uses a second handle on the same chip, `canController`, for the reset and for checking for waiting frames.
 
 ## Hardware
 
@@ -124,7 +124,7 @@ The CRC is AVR `_crc16_update` with initial value `0xFFFF`, calculated over the 
 
 ## System status message (CAN ID 0x111)
 
-The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag, CAN Overflows, Max Loop Time, and a spare byte (always 0). The first five use these values:
+The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag, CAN Overflows, Max Loop Time and Radio Drops. The first five use these values:
 
 * `0xFF`: good
 * `0xAA`: bad
@@ -133,9 +133,10 @@ The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config,
 
 "Loaded Config" is overwritten with `100 + NN` once the SD log file is opened, or with `90` if the file could not be opened (see [SD.cpp](SD.cpp)).
 
-The next two bytes measure whether the board is keeping up with the CAN bus. Both cover the time since the previous status message, are reset after each one, and are capped at 255:
+The last three bytes measure whether the board is keeping up with the CAN bus and the radio. Both cover the time since the previous status message, are reset after each one, and are capped at 255:
 
 * **CAN Overflows** (byte 5): the number of times the MCP2515 had to drop a CAN message because both its receive buffers were full (its RX0OVR / RX1OVR error flags, checked on every pass of `loop()`). Each one is at least one message lost on the car, before it reached the SD card or the radio, so this should be 0.
 * **Max Loop Time** (byte 6): the longest pass of `loop()`, in ms, rounded up. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so loops much longer than 2 ms are when messages can be lost.
+* **Radio Drops** (byte 7): the number of messages left out of the radio stream because the radio send queue was full. They are still written to the SD card. This should be 0; if it is not, the board has more to send than the radio link can carry (see [CAN reception](#can-reception)).
 
-In CANApi these bytes are still called `Spare1` and `Spare2` (set by `setCanOverflowsStatus()` and `setMaxLoopTimeStatus()` in [StatusMsg.cpp](StatusMsg.cpp)). The receiver decodes them as `CanOverflows` and `MaxLoopTime` (in InfluxDB measurement `Telemetry/SystemStatusMessages`), so they can be plotted in Grafana. Firmware from before December 2026 always sent 0 in both.
+In CANApi these bytes are still called `Spare1`, `Spare2` and `Spare3` (set by `setCanOverflowsStatus()`, `setMaxLoopTimeStatus()` and `setRadioDropsStatus()` in [StatusMsg.cpp](StatusMsg.cpp)). The receiver decodes them as `CanOverflows`, `MaxLoopTime` and `RadioDrops` (in InfluxDB measurement `Telemetry/SystemStatusMessages`), so they can be plotted in Grafana. Firmware from before December 2026 always sent 0 in all three.

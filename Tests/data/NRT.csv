@@ -5,7 +5,7 @@
 01/01/1970 03:22:23.054000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1343054
 01/01/1970 03:22:23.066000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1343066
 01/01/1970 03:22:23.068000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1343068
-01/01/1970 03:22:23.071000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1343071
+01/01/1970 03:22:23.071000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1343071
 01/01/1970 03:22:23.074000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1343074
 01/01/1970 03:22:23.077000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,1343077
 01/01/1970 03:22:23.166000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1343166
@@ -30,7 +30,7 @@
 01/01/1970 03:22:23.565000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1343565
 01/01/1970 03:22:23.568000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1343568
 01/01/1970 03:22:23.571000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1343571
-01/01/1970 03:22:23.575000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1343575
+01/01/1970 03:22:23.575000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1343575
 01/01/1970 03:22:23.666000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1343666
 01/01/1970 03:22:23.668000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1343668
 01/01/1970 03:22:23.671000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1343671
@@ -50,7 +50,7 @@
 01/01/1970 03:22:24.066000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1344066
 01/01/1970 03:22:24.073000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1344073
 01/01/1970 03:22:24.076000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,1344076
-01/01/1970 03:22:24.079000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1344079
+01/01/1970 03:22:24.079000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1344079
 18/09/2026 10:37:20.000000,TimeAndFix,Telemetry,GpsHour,10,GpsMinute,37,GpsSeconds,20,GpsDay,18,GpsMonth,9,GpsYear,26,GpsFix,1,GpsFixquality,1,True,1344111
 18/09/2026 10:37:20.002000,SpeedAndAngle,Telemetry,GpsSpeed,2.2300000190734863,GpsAngle,219.61000061035156,,,,,,,,,,,,,True,1344113
 18/09/2026 10:37:20.005000,Latitude,Telemetry,GpsLatitude,5059.33349609375,GpsLat,N,,,,,,,,,,,,,True,1344116
@@ -77,7 +77,7 @@
 18/09/2026 10:37:20.456000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1344567
 18/09/2026 10:37:20.458000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1344569
 18/09/2026 10:37:20.461000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1344572
-18/09/2026 10:37:20.472000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1344583
+18/09/2026 10:37:20.472000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1344583
 18/09/2026 10:37:20.555000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1344666
 18/09/2026 10:37:20.563000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1344674
 18/09/2026 10:37:20.566000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,1344677
@@ -96,7 +96,7 @@
 18/09/2026 10:37:20.960000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1345071
 18/09/2026 10:37:20.962000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1345073
 18/09/2026 10:37:20.965000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,1345076
-18/09/2026 10:37:20.975000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1345086
+18/09/2026 10:37:20.975000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1345086
 18/09/2026 10:37:21.055000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1345166
 18/09/2026 10:37:21.057000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1345168
 18/09/2026 10:37:21.060000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1345171
@@ -116,7 +116,7 @@
 18/09/2026 10:37:21.457000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1345568
 18/09/2026 10:37:21.460000,CellVoltages,Orion,LowCellVoltage,3.9001,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,148,,,,,True,1345571
 18/09/2026 10:37:21.463000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1345574
-18/09/2026 10:37:21.478000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1345589
+18/09/2026 10:37:21.478000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1345589
 18/09/2026 10:37:21.855000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1345966
 18/09/2026 10:37:21.858000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1345969
 18/09/2026 10:37:21.861000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1345972
@@ -124,7 +124,7 @@
 18/09/2026 10:37:21.961000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1346072
 18/09/2026 10:37:21.964000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1346075
 18/09/2026 10:37:21.967000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1346078
-18/09/2026 10:37:21.981000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1346092
+18/09/2026 10:37:21.981000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1346092
 18/09/2026 10:37:22.000000,TimeAndFix,Telemetry,GpsHour,10,GpsMinute,37,GpsSeconds,22,GpsDay,18,GpsMonth,9,GpsYear,26,GpsFix,1,GpsFixquality,1,True,1346112
 18/09/2026 10:37:22.002000,SpeedAndAngle,Telemetry,GpsSpeed,1.7599999904632568,GpsAngle,220.89999389648438,,,,,,,,,,,,,True,1346114
 18/09/2026 10:37:22.005000,Latitude,Telemetry,GpsLatitude,5059.3291015625,GpsLat,N,,,,,,,,,,,,,True,1346117
@@ -152,7 +152,7 @@
 18/09/2026 10:37:22.465000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1346577
 18/09/2026 10:37:22.467000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,149,,,,,True,1346579
 18/09/2026 10:37:22.470000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1346582
-18/09/2026 10:37:22.483000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1346595
+18/09/2026 10:37:22.483000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1346595
 18/09/2026 10:37:22.554000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1346666
 18/09/2026 10:37:22.556000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1346668
 18/09/2026 10:37:22.559000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1346671
@@ -173,7 +173,7 @@
 18/09/2026 10:37:22.969000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1347081
 18/09/2026 10:37:22.972000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1347084
 18/09/2026 10:37:22.975000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1347087
-18/09/2026 10:37:22.986000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1347098
+18/09/2026 10:37:22.986000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1347098
 18/09/2026 10:37:23.054000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1347166
 18/09/2026 10:37:23.057000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1347169
 18/09/2026 10:37:23.060000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1347172
@@ -196,7 +196,7 @@
 18/09/2026 10:37:23.473000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1347585
 18/09/2026 10:37:23.476000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9410000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,151,,,,,True,1347588
 18/09/2026 10:37:23.479000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1347591
-18/09/2026 10:37:23.489000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1347601
+18/09/2026 10:37:23.489000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1347601
 18/09/2026 10:37:23.554000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1347666
 18/09/2026 10:37:23.556000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1347668
 18/09/2026 10:37:23.560000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1347672
@@ -217,7 +217,7 @@
 18/09/2026 10:37:23.976000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1348088
 18/09/2026 10:37:23.979000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1348091
 18/09/2026 10:37:23.982000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1348094
-18/09/2026 10:37:23.992000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1348104
+18/09/2026 10:37:23.992000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1348104
 18/09/2026 10:37:24.000000,TimeAndFix,Telemetry,GpsHour,10,GpsMinute,37,GpsSeconds,24,GpsDay,18,GpsMonth,9,GpsYear,26,GpsFix,1,GpsFixquality,1,True,1348113
 18/09/2026 10:37:24.003000,SpeedAndAngle,Telemetry,GpsSpeed,1.25,GpsAngle,217.47999572753906,,,,,,,,,,,,,True,1348116
 18/09/2026 10:37:24.006000,Latitude,Telemetry,GpsLatitude,5059.32666015625,GpsLat,N,,,,,,,,,,,,,True,1348119
@@ -245,7 +245,7 @@
 18/09/2026 10:37:24.480000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1348593
 18/09/2026 10:37:24.482000,CellVoltages,Orion,LowCellVoltage,3.9004000000000003,HighCellVoltage,3.9410000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,152,,,,,True,1348595
 18/09/2026 10:37:24.485000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1348598
-18/09/2026 10:37:24.495000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1348608
+18/09/2026 10:37:24.495000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1348608
 18/09/2026 10:37:24.553000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1348666
 18/09/2026 10:37:24.555000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1348668
 18/09/2026 10:37:24.558000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1348671
@@ -267,7 +267,7 @@
 18/09/2026 10:37:24.984000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1349097
 18/09/2026 10:37:24.987000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,149,,,,,True,1349100
 18/09/2026 10:37:24.990000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1349103
-18/09/2026 10:37:24.998000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1349111
+18/09/2026 10:37:24.998000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1349111
 18/09/2026 10:37:25.054000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1349167
 18/09/2026 10:37:25.056000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1349169
 18/09/2026 10:37:25.059000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1349172
@@ -291,7 +291,7 @@
 18/09/2026 10:37:25.488000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1349601
 18/09/2026 10:37:25.491000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1349604
 18/09/2026 10:37:25.494000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1349607
-18/09/2026 10:37:25.501000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1349614
+18/09/2026 10:37:25.501000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1349614
 18/09/2026 10:37:25.553000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1349666
 18/09/2026 10:37:25.555000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1349668
 18/09/2026 10:37:25.558000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1349671
@@ -311,7 +311,7 @@
 18/09/2026 10:37:47.665000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1371779
 18/09/2026 10:37:47.667000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9411,InternalTemperature,25,Blank5,0,Blank,0,Checksum,152,,,,,True,1371781
 18/09/2026 10:37:47.670000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1371784
-18/09/2026 10:37:47.673000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1371787
+18/09/2026 10:37:47.673000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1371787
 18/09/2026 10:37:47.754000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1371868
 18/09/2026 10:37:47.756000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1371870
 18/09/2026 10:37:47.759000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1371873
@@ -336,7 +336,7 @@
 18/09/2026 10:37:47.154000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,1372280
 18/09/2026 10:37:47.157000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1372283
 18/09/2026 10:37:47.160000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1372286
-18/09/2026 10:37:47.164000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1372290
+18/09/2026 10:37:47.164000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1372290
 18/09/2026 10:37:47.198000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,1372324
 18/09/2026 10:37:47.199000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,1372325
 18/09/2026 10:37:47.241000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1372367
@@ -359,7 +359,7 @@
 18/09/2026 10:37:47.660000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1372786
 18/09/2026 10:37:47.663000,CellVoltages,Orion,LowCellVoltage,3.9004000000000003,HighCellVoltage,3.9408000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1372789
 18/09/2026 10:37:47.666000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1372792
-18/09/2026 10:37:47.668000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1372794
+18/09/2026 10:37:47.668000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1372794
 18/09/2026 10:37:47.742000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1372868
 18/09/2026 10:37:47.744000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1372870
 18/09/2026 10:37:47.747000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1372873
@@ -389,7 +389,7 @@
 18/09/2026 10:37:48.668000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1373794
 18/09/2026 10:37:48.671000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9410000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,151,,,,,True,1373797
 18/09/2026 10:37:48.674000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1373800
-18/09/2026 10:37:48.677000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1373803
+18/09/2026 10:37:48.677000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1373803
 18/09/2026 10:37:48.742000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1373868
 18/09/2026 10:37:48.745000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1373871
 18/09/2026 10:37:48.747000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1373873
@@ -415,7 +415,7 @@
 18/09/2026 10:37:49.172000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1374299
 18/09/2026 10:37:49.174000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,149,,,,,True,1374301
 18/09/2026 10:37:49.177000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1374304
-18/09/2026 10:37:49.180000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1374307
+18/09/2026 10:37:49.180000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1374307
 18/09/2026 10:37:49.205000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,1374332
 18/09/2026 10:37:49.206000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,1374333
 18/09/2026 10:37:49.242000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1374369
@@ -438,7 +438,7 @@
 18/09/2026 10:37:49.675000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1374802
 18/09/2026 10:37:49.679000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,149,,,,,True,1374806
 18/09/2026 10:37:49.682000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1374809
-18/09/2026 10:37:49.684000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1374811
+18/09/2026 10:37:49.684000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1374811
 18/09/2026 10:37:49.741000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1374868
 18/09/2026 10:37:49.743000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1374870
 18/09/2026 10:37:49.746000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1374873
@@ -460,7 +460,7 @@
 18/09/2026 10:37:50.179000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1375306
 18/09/2026 10:37:50.182000,CellVoltages,Orion,LowCellVoltage,3.9001,HighCellVoltage,3.9408000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,147,,,,,True,1375309
 18/09/2026 10:37:50.185000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1375312
-18/09/2026 10:37:50.188000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1375315
+18/09/2026 10:37:50.188000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1375315
 18/09/2026 10:37:50.210000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,1375337
 18/09/2026 10:37:50.211000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,1375338
 18/09/2026 10:37:50.241000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1375368
@@ -483,7 +483,7 @@
 18/09/2026 10:37:50.683000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1375810
 18/09/2026 10:37:50.686000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9411,InternalTemperature,25,Blank5,0,Blank,0,Checksum,152,,,,,True,1375813
 18/09/2026 10:37:50.689000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1375816
-18/09/2026 10:37:50.692000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1375819
+18/09/2026 10:37:50.692000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1375819
 18/09/2026 10:37:50.741000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1375868
 18/09/2026 10:37:50.743000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1375870
 18/09/2026 10:37:50.747000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1375874
@@ -509,7 +509,7 @@
 18/09/2026 10:37:51.187000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1376315
 18/09/2026 10:37:51.189000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,149,,,,,True,1376317
 18/09/2026 10:37:51.192000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1376320
-18/09/2026 10:37:51.195000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1376323
+18/09/2026 10:37:51.195000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1376323
 18/09/2026 10:37:51.217000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,1376345
 18/09/2026 10:37:51.218000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,1376346
 18/09/2026 10:37:51.240000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1376368
@@ -532,7 +532,7 @@
 18/09/2026 10:37:51.691000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1376819
 18/09/2026 10:37:51.694000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9410000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1376822
 18/09/2026 10:37:51.696000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1376824
-18/09/2026 10:37:51.699000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1376827
+18/09/2026 10:37:51.699000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1376827
 18/09/2026 10:37:51.740000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1376868
 18/09/2026 10:37:51.743000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1376871
 18/09/2026 10:37:51.745000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1376873
@@ -554,7 +554,7 @@
 18/09/2026 10:37:52.195000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1377323
 18/09/2026 10:37:52.198000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1377326
 18/09/2026 10:37:52.201000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1377329
-18/09/2026 10:37:52.207000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1377335
+18/09/2026 10:37:52.207000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1377335
 18/09/2026 10:37:52.221000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,1377349
 18/09/2026 10:37:52.222000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,1377350
 18/09/2026 10:37:52.241000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1377369
@@ -598,7 +598,7 @@
 18/09/2026 10:38:17.899000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1403028
 18/09/2026 10:38:17.902000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9409,InternalTemperature,25,Blank5,0,Blank,0,Checksum,149,,,,,True,1403031
 18/09/2026 10:38:17.905000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1403034
-18/09/2026 10:38:17.913000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1403042
+18/09/2026 10:38:17.913000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1403042
 18/09/2026 10:38:17.941000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1403070
 18/09/2026 10:38:17.943000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1403072
 18/09/2026 10:38:17.946000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1403075
@@ -622,7 +622,7 @@
 18/09/2026 10:38:18.403000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1403532
 18/09/2026 10:38:18.406000,CellVoltages,Orion,LowCellVoltage,3.9003,HighCellVoltage,3.9410000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,151,,,,,True,1403535
 18/09/2026 10:38:18.409000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1403538
-18/09/2026 10:38:18.416000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1403545
+18/09/2026 10:38:18.416000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1403545
 18/09/2026 10:38:18.441000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1403570
 18/09/2026 10:38:18.444000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1403573
 18/09/2026 10:38:18.447000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1403576
@@ -642,7 +642,7 @@
 18/09/2026 10:38:18.846000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1403975
 18/09/2026 10:38:18.907000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1404036
 18/09/2026 10:38:18.916000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9410000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1404045
-18/09/2026 10:38:18.919000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1404048
+18/09/2026 10:38:18.919000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1404048
 18/09/2026 10:38:18.921000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1404050
 18/09/2026 10:38:18.951000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1404080
 18/09/2026 10:38:18.957000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1404086
@@ -671,7 +671,7 @@
 18/09/2026 10:38:19.397000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,1404540
 18/09/2026 10:38:19.399000,CellVoltages,Orion,LowCellVoltage,3.9002000000000003,HighCellVoltage,3.9410000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,150,,,,,True,1404542
 18/09/2026 10:38:19.403000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,32,LowTemperatureSensors,13,Blank,0,Checksum,214,,,,,True,1404546
-18/09/2026 10:38:19.408000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,1404551
+18/09/2026 10:38:19.408000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,1404551
 18/09/2026 10:38:19.427000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,1404570
 18/09/2026 10:38:19.429000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1404572
 18/09/2026 10:38:19.432000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,1404575
@@ -688,7 +688,7 @@
 18/09/2026 11:26:21.439000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4286582
 18/09/2026 11:26:21.442000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,52,,,,,,,True,4286585
 18/09/2026 11:26:21.445000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4286588
-18/09/2026 11:26:21.451000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4286594
+18/09/2026 11:26:21.451000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4286594
 18/09/2026 11:26:21.463000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4286606
 18/09/2026 10:38:19.000000,CRCFail,,Data,b'b668410003030880bd233d55a96e41c430',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:26:21.754000,DspBoardTemperature,Tritium,DspBoardTemp,23.871009826660156,Reserved,0.0,,,,,,,,,,,,,True,4286897
@@ -708,7 +708,7 @@
 18/09/2026 11:26:21.953000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4287096
 18/09/2026 11:26:21.956000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4287099
 18/09/2026 11:26:21.959000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4287102
-18/09/2026 11:26:21.962000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4287105
+18/09/2026 11:26:21.962000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4287105
 18/09/2026 11:26:21.983000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4287126
 18/09/2026 11:26:22.023000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4287166
 18/09/2026 11:26:22.037000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4287180
@@ -803,7 +803,7 @@
 18/09/2026 11:27:13.594000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4338497
 18/09/2026 11:27:13.597000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4338500
 18/09/2026 11:27:13.600000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,52,,,,,,,True,4338503
-18/09/2026 11:27:13.607000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4338510
+18/09/2026 11:27:13.607000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4338510
 18/09/2026 11:27:13.624000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4338527
 18/09/2026 11:27:13.000000,CRCFail,,Data,b'873342000303080000000000',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:27:13.732000,SpeedValCurrVal,DriverControls,DriverSetSpeed,0.0,DriverSetCurrent,0.0,,,,,,,,,,,,,True,4338635
@@ -891,7 +891,7 @@
 18/09/2026 11:27:15.108000,PackParameters,Orion,PackCurrent,0.0,PackInstVoltage,117.9,PackSoc,74.0,RelayState,75,Checksum,54,,,,,,,True,4340011
 18/09/2026 11:27:15.111000,CellVoltages,Orion,LowCellVoltage,3.8985000000000003,HighCellVoltage,3.9389000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,112,,,,,True,4340014
 18/09/2026 11:27:15.114000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4340017
-18/09/2026 11:27:15.117000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4340020
+18/09/2026 11:27:15.117000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4340020
 18/09/2026 11:27:15.143000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4340046
 18/09/2026 11:27:15.181000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4340084
 18/09/2026 11:27:15.183000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4340086
@@ -929,7 +929,7 @@
 18/09/2026 11:27:13.000000,CRCFail,,Data,b'a43c4200031708ff33390c',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:27:16.118000,CellVoltages,Orion,LowCellVoltage,3.8983000000000003,HighCellVoltage,3.9386,InternalTemperature,25,Blank5,0,Blank,0,Checksum,107,,,,,True,4341021
 18/09/2026 11:27:16.121000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4341024
-18/09/2026 11:27:16.124000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4341027
+18/09/2026 11:27:16.124000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4341027
 18/09/2026 11:27:16.144000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4341047
 18/09/2026 11:27:16.181000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4341084
 18/09/2026 11:27:16.183000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4341086
@@ -1028,7 +1028,7 @@
 18/09/2026 11:28:00.940000,Velocity,Tritium,MotorVelocity,24.221330642700195,VehicleVelocity,0.7076701521873474,,,,,,,,,,,,,True,4385849
 18/09/2026 11:28:00.969000,PackParameters,Orion,PackCurrent,-1.6,PackInstVoltage,117.7,PackSoc,74.0,RelayState,75,Checksum,35,,,,,,,True,4385878
 18/09/2026 11:28:00.971000,CellVoltages,Orion,LowCellVoltage,3.8988,HighCellVoltage,3.9423000000000004,InternalTemperature,25,Blank5,0,Blank,0,Checksum,149,,,,,True,4385880
-18/09/2026 11:28:00.978000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4385887
+18/09/2026 11:28:00.978000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4385887
 18/09/2026 11:28:00.981000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4385890
 18/09/2026 11:28:00.984000,MotorCurrentVector,Tritium,VectCurrImag,29.31411361694336,VectCurrReal,0.0,,,,,,,,,,,,,True,4385893
 18/09/2026 11:28:00.987000,Rail_3_3VAnd1_9V,Tritium,OneNineVSupply,1.8581503629684448,ThreeThreeVSupply,3.321963310241699,,,,,,,,,,,,,True,4385896
@@ -1209,7 +1209,7 @@
 18/09/2026 11:28:04.496000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,4389405
 18/09/2026 11:28:04.497000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,4389406
 18/09/2026 11:28:04.499000,PackParameters,Orion,PackCurrent,-2.8000000000000003,PackInstVoltage,117.7,PackSoc,74.0,RelayState,75,Checksum,23,,,,,,,True,4389408
-18/09/2026 11:28:04.516000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4389425
+18/09/2026 11:28:04.516000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4389425
 18/09/2026 11:28:04.538000,Velocity,Tritium,MotorVelocity,71.85199737548828,VehicleVelocity,2.0992865562438965,,,,,,,,,,,,,True,4389447
 18/09/2026 11:28:04.576000,StatusInformation,Tritium,LimitFlags,2,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4389485
 18/09/2026 11:28:04.579000,BusMeasurement,Tritium,BusVoltage,117.39447784423828,BusCurrent,2.4305999279022217,,,,,,,,,,,,,True,4389488
@@ -1298,7 +1298,7 @@
 18/09/2026 11:28:29.698000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.80000000000001,PackSoc,74.5,RelayState,75,Checksum,52,,,,,,,True,4414607
 18/09/2026 11:28:29.701000,Velocity,Tritium,MotorVelocity,150.43624877929688,VehicleVelocity,4.395267963409424,,,,,,,,,,,,,True,4414610
 18/09/2026 11:28:29.704000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4414613
-18/09/2026 11:28:29.717000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4414626
+18/09/2026 11:28:29.717000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4414626
 18/09/2026 11:28:29.739000,Velocity,Tritium,MotorVelocity,150.05233764648438,VehicleVelocity,4.384051322937012,,,,,,,,,,,,,True,4414648
 18/09/2026 11:28:29.777000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4414686
 18/09/2026 11:28:29.780000,BusMeasurement,Tritium,BusVoltage,117.74527740478516,BusCurrent,0.0,,,,,,,,,,,,,True,4414689
@@ -1367,7 +1367,7 @@
 18/09/2026 11:28:41.791000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4426700
 18/09/2026 11:28:41.794000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4426703
 18/09/2026 11:28:41.797000,PackParameters,Orion,PackCurrent,-0.2,PackInstVoltage,117.80000000000001,PackSoc,74.5,RelayState,75,Checksum,51,,,,,,,True,4426706
-18/09/2026 11:28:41.806000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4426715
+18/09/2026 11:28:41.806000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4426715
 18/09/2026 11:28:41.822000,SpeedValCurrVal,DriverControls,DriverSetSpeed,292.6483459472656,DriverSetCurrent,0.0,,,,,,,,,,,,,True,4426731
 18/09/2026 11:27:17.000000,CRCFail,,Data,b'108c430003030800',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:28:41.976000,IdentificationInfo,Tritium,TritiumId,16387,SerialNumber,3315,,,,,,,,,,,,,True,4426885
@@ -1436,7 +1436,7 @@
 18/09/2026 11:28:43.798000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4428707
 18/09/2026 11:27:17.000000,CRCFail,,Data,b'',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:28:43.811000,PackParameters,Orion,PackCurrent,-0.2,PackInstVoltage,117.80000000000001,PackSoc,74.5,RelayState,75,Checksum,51,,,,,,,True,4428720
-18/09/2026 11:28:43.819000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4428728
+18/09/2026 11:28:43.819000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4428728
 18/09/2026 11:28:43.859000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4428768
 18/09/2026 11:28:44.177000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4429086
 18/09/2026 11:28:44.187000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4429096
@@ -1497,7 +1497,7 @@
 18/09/2026 11:28:45.740000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4430697
 18/09/2026 11:28:45.742000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4430699
 18/09/2026 11:28:45.779000,PackParameters,Orion,PackCurrent,-0.2,PackInstVoltage,117.80000000000001,PackSoc,74.5,RelayState,75,Checksum,51,,,,,,,True,4430736
-18/09/2026 11:28:45.788000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4430745
+18/09/2026 11:28:45.788000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4430745
 18/09/2026 11:28:45.791000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4430748
 18/09/2026 11:28:45.948000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4430905
 18/09/2026 11:28:45.950000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4430907
@@ -1588,7 +1588,7 @@
 18/09/2026 11:28:45.000000,CRCFail,,Data,b'140d0d',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:29:02.091000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4447048
 18/09/2026 11:29:02.129000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4447086
-18/09/2026 11:29:02.420000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4447377
+18/09/2026 11:29:02.420000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4447377
 18/09/2026 11:29:02.434000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4447391
 18/09/2026 11:29:02.437000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4447394
 18/09/2026 11:29:02.440000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4447397
@@ -1608,7 +1608,7 @@
 18/09/2026 11:28:45.000000,CRCFail,,Data,b'40de43000303080000000000',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:28:45.000000,CRCFail,,Data,b'68de00010800000000803f6aee',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:28:45.000000,CRCFail,,Data,b'6ade43000303080000000081de4300070008ff049a95004b33cc0b',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:29:02.938000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4447895
+18/09/2026 11:29:02.938000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4447895
 18/09/2026 11:29:02.945000,IdentificationInfo,Tritium,TritiumId,16387,SerialNumber,3315,,,,,,,,,,,,,True,4447902
 18/09/2026 11:29:02.950000,DialCurrent,DriverControls,DriverSetDialCurrent,0.5087500214576721,TotalAcMotorCurrent,0.0,,,,,,,,,,,,,True,4447907
 18/09/2026 11:29:03.135000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4448092
@@ -1621,7 +1621,7 @@
 18/09/2026 11:29:03.435000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4448392
 18/09/2026 11:29:03.437000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4448394
 18/09/2026 11:29:03.440000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4448397
-18/09/2026 11:29:03.445000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4448402
+18/09/2026 11:29:03.445000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4448402
 18/09/2026 11:29:03.451000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4448408
 18/09/2026 11:29:03.491000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4448448
 18/09/2026 11:29:03.531000,Maxbuscurrent,DriverControls,Zero,0.0,MaxBusCurrent,1.0,,,,,,,,,,,,,True,4448488
@@ -1705,7 +1705,7 @@
 18/09/2026 11:29:28.626000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4473593
 18/09/2026 11:29:28.628000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4473595
 18/09/2026 11:29:28.631000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4473598
-18/09/2026 11:29:28.635000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4473602
+18/09/2026 11:29:28.635000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4473602
 18/09/2026 11:29:28.642000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4473609
 18/09/2026 11:29:28.682000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4473649
 18/09/2026 11:29:28.725000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4473692
@@ -1773,7 +1773,7 @@
 18/09/2026 11:29:31.106000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4476087
 18/09/2026 11:29:31.120000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,0.0,BackEmfD,0.0,,,,,,,,,,,,,True,4476101
 18/09/2026 11:29:31.125000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4476106
-18/09/2026 11:29:31.139000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4476120
+18/09/2026 11:29:31.139000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4476120
 18/09/2026 11:29:31.188000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4476169
 18/09/2026 11:29:31.309000,BusMeasurement,Tritium,BusVoltage,117.75022888183594,BusCurrent,0.0,,,,,,,,,,,,,True,4476290
 18/09/2026 11:29:29.000000,CRCFail,,Data,b'3ff35b',,,,,,,,,,,,,,,False,-1
@@ -1789,7 +1789,7 @@
 18/09/2026 11:29:31.618000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4476599
 18/09/2026 11:29:31.622000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.80000000000001,PackSoc,74.5,RelayState,75,Checksum,52,,,,,,,True,4476603
 18/09/2026 11:29:31.627000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4476608
-18/09/2026 11:29:31.642000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4476623
+18/09/2026 11:29:31.642000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4476623
 18/09/2026 11:29:31.708000,BusMeasurement,Tritium,BusVoltage,117.7605972290039,BusCurrent,0.0,,,,,,,,,,,,,True,4476689
 18/09/2026 11:29:31.714000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,0.0,BackEmfD,0.0,,,,,,,,,,,,,True,4476695
 18/09/2026 11:29:31.908000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4476889
@@ -1951,7 +1951,7 @@
 18/09/2026 11:29:29.000000,CRCFail,,Data,b'14b744000700080000000000000000776c',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:29:58.748000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4503729
 18/09/2026 11:29:29.000000,CRCFail,,Data,b'f3b84400008004061600a069',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:29:58.861000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4503842
+18/09/2026 11:29:58.861000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4503842
 18/09/2026 11:29:58.868000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4503849
 18/09/2026 11:29:58.908000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4503889
 18/09/2026 11:29:58.919000,DspBoardTemperature,Tritium,DspBoardTemp,25.321014404296875,Reserved,0.0,,,,,,,,,,,,,True,4503900
@@ -2058,7 +2058,7 @@
 18/09/2026 11:30:22.819000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4527800
 18/09/2026 11:30:22.822000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4527803
 18/09/2026 11:29:29.000000,CRCFail,,Data,b'c11645000303080b1e1712091a0000d1d2',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:30:23.044000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4528025
+18/09/2026 11:30:23.044000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4528025
 18/09/2026 11:30:23.069000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4528050
 18/09/2026 11:30:23.107000,Maxbuscurrent,DriverControls,Zero,0.0,MaxBusCurrent,1.0,,,,,,,,,,,,,True,4528088
 18/09/2026 11:29:29.000000,CRCFail,,Data,b'db174500039f18000308000000004da208fa8eeb420000000072cf',,,,,,,,,,,,,,,False,-1
@@ -2142,7 +2142,7 @@
 18/09/2026 11:30:41.126000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4546107
 18/09/2026 11:30:41.148000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4546129
 18/09/2026 11:30:41.186000,CellVoltages,Orion,LowCellVoltage,3.8976,HighCellVoltage,3.9377,InternalTemperature,25,Blank5,0,Blank,0,Checksum,91,,,,,True,4546167
-18/09/2026 11:30:41.192000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4546173
+18/09/2026 11:30:41.192000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4546173
 18/09/2026 11:30:41.507000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4546488
 18/09/2026 11:30:41.521000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4546502
 18/09/2026 11:30:41.524000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4546505
@@ -2211,7 +2211,7 @@
 18/09/2026 11:30:44.064000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4549093
 18/09/2026 11:30:44.166000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,4549195
 18/09/2026 11:30:44.167000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,4549196
-18/09/2026 11:30:44.169000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4549198
+18/09/2026 11:30:44.169000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4549198
 18/09/2026 11:30:44.221000,Velocity,Tritium,MotorVelocity,0.0,VehicleVelocity,0.0,,,,,,,,,,,,,True,4549250
 18/09/2026 11:30:44.262000,BusMeasurement,Tritium,BusVoltage,117.74840545654297,BusCurrent,0.0,,,,,,,,,,,,,True,4549291
 18/09/2026 11:30:44.265000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4549294
@@ -2228,7 +2228,7 @@
 18/09/2026 11:30:44.666000,MotorVoltageVector,Tritium,VectVoltImag,-0.1074969694018364,VectVoltReal,0.0004470348358154297,,,,,,,,,,,,,True,4549695
 18/09/2026 11:30:43.000000,CRCFail,,Data,b'00d7fab3',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:30:43.000000,CRCFail,,Data,b'456c000080050d9670',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:30:44.674000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4549703
+18/09/2026 11:30:44.674000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4549703
 18/09/2026 11:30:44.677000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4549706
 18/09/2026 11:30:44.740000,SpeedValCurrVal,DriverControls,DriverSetSpeed,292.6483459472656,DriverSetCurrent,0.0,,,,,,,,,,,,,True,4549769
 18/09/2026 11:30:44.743000,Maxbuscurrent,DriverControls,Zero,0.0,MaxBusCurrent,1.0,,,,,,,,,,,,,True,4549772
@@ -2245,7 +2245,7 @@
 18/09/2026 11:30:45.171000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,4550201
 18/09/2026 11:30:45.173000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4550203
 18/09/2026 11:30:45.175000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4550205
-18/09/2026 11:30:45.178000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4550208
+18/09/2026 11:30:45.178000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4550208
 18/09/2026 11:30:45.258000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4550288
 18/09/2026 11:30:45.266000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,0.0,BackEmfD,0.0,,,,,,,,,,,,,True,4550296
 18/09/2026 11:30:45.461000,BusMeasurement,Tritium,BusVoltage,117.750732421875,BusCurrent,0.0,,,,,,,,,,,,,True,4550491
@@ -2361,7 +2361,7 @@
 18/09/2026 11:31:05.277000,MpptPollWoof,Telemetry,,,,,,,,,,,,,,,,,True,4570317
 18/09/2026 11:31:05.290000,Velocity,Tritium,MotorVelocity,21.182477951049805,VehicleVelocity,0.6188845038414001,,,,,,,,,,,,,True,4570330
 18/09/2026 11:31:05.315000,CellVoltages,Orion,LowCellVoltage,3.8977000000000004,HighCellVoltage,3.9461000000000004,InternalTemperature,25,Blank5,0,Blank,0,Checksum,177,,,,,True,4570355
-18/09/2026 11:31:05.321000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4570361
+18/09/2026 11:31:05.321000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4570361
 18/09/2026 11:31:05.470000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4570510
 18/09/2026 11:31:05.472000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4570512
 18/09/2026 11:31:05.475000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4570515
@@ -2390,7 +2390,7 @@
 18/09/2026 11:31:06.262000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4571302
 18/09/2026 11:31:06.290000,Velocity,Tritium,MotorVelocity,34.11859130859375,VehicleVelocity,0.9968366026878357,,,,,,,,,,,,,True,4571330
 18/09/2026 11:31:06.323000,CellVoltages,Orion,LowCellVoltage,3.8933,HighCellVoltage,3.9337,InternalTemperature,25,Blank5,0,Blank,0,Checksum,8,,,,,True,4571363
-18/09/2026 11:31:06.329000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4571369
+18/09/2026 11:31:06.329000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4571369
 18/09/2026 11:31:06.361000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4571401
 18/09/2026 11:31:06.363000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4571403
 18/09/2026 11:31:05.000000,CRCFail,,Data,b'0ec14500f38008001114110d1612070c',,,,,,,,,,,,,,,False,-1
@@ -2405,7 +2405,7 @@
 18/09/2026 11:31:06.669000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4571709
 18/09/2026 11:31:05.000000,CRCFail,,Data,b'52c245000303088a951c427f00010208000000000000803f203a',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:31:06.827000,CellVoltages,Orion,LowCellVoltage,3.8935000000000004,HighCellVoltage,3.934,InternalTemperature,25,Blank5,0,Blank,0,Checksum,13,,,,,True,4571867
-18/09/2026 11:31:06.833000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4571873
+18/09/2026 11:31:06.833000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4571873
 18/09/2026 11:31:06.847000,IdentificationInfo,Tritium,TritiumId,16387,SerialNumber,3315,,,,,,,,,,,,,True,4571887
 18/09/2026 11:31:06.853000,Velocity,Tritium,MotorVelocity,40.686336517333984,VehicleVelocity,1.188725233078003,,,,,,,,,,,,,True,4571893
 18/09/2026 11:31:06.856000,MotorCurrentVector,Tritium,VectCurrImag,29.248397827148438,VectCurrReal,0.0,,,,,,,,,,,,,True,4571896
@@ -2418,7 +2418,7 @@
 18/09/2026 11:31:07.254000,PhaseCurrent,Tritium,PhaseBCurrent,21.648609161376953,PhaseCCurrent,20.4770565032959,,,,,,,,,,,,,True,4572294
 18/09/2026 11:31:07.257000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,2.7837753295898438,BackEmfD,0.0,,,,,,,,,,,,,True,4572297
 18/09/2026 11:31:07.335000,Velocity,Tritium,MotorVelocity,45.21748352050781,VehicleVelocity,1.3211108446121216,,,,,,,,,,,,,True,4572375
-18/09/2026 11:31:07.337000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4572377
+18/09/2026 11:31:07.337000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4572377
 18/09/2026 11:31:07.410000,Velocity,Tritium,MotorVelocity,46.159297943115234,VehicleVelocity,1.3486275672912598,,,,,,,,,,,,,True,4572450
 18/09/2026 11:31:07.432000,Maxbuscurrent,DriverControls,Zero,0.0,MaxBusCurrent,1.0,,,,,,,,,,,,,True,4572472
 18/09/2026 11:31:07.451000,BusMeasurement,Tritium,BusVoltage,117.4679946899414,BusCurrent,1.7703115940093994,,,,,,,,,,,,,True,4572491
@@ -2438,7 +2438,7 @@
 18/09/2026 11:31:05.000000,CRCFail,,Data,b'88c645',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:31:07.811000,Velocity,Tritium,MotorVelocity,50.26638412475586,VehicleVelocity,1.4686236381530762,,,,,,,,,,,,,True,4572851
 18/09/2026 11:31:05.000000,CRCFail,,Data,b'00070008ffea049995004b1e3843',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:31:07.841000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4572881
+18/09/2026 11:31:07.841000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4572881
 18/09/2026 11:31:07.848000,IdentificationInfo,Tritium,TritiumId,16387,SerialNumber,3315,,,,,,,,,,,,,True,4572888
 18/09/2026 11:31:07.853000,PhaseCurrent,Tritium,PhaseBCurrent,21.008634567260742,PhaseCCurrent,21.307056427001953,,,,,,,,,,,,,True,4572893
 18/09/2026 11:31:07.856000,MotorCurrentVector,Tritium,VectCurrImag,29.325897216796875,VectCurrReal,0.0,,,,,,,,,,,,,True,4572896
@@ -2498,7 +2498,7 @@
 18/09/2026 11:31:18.262000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4583302
 18/09/2026 11:31:18.410000,Velocity,Tritium,MotorVelocity,164.5258026123047,VehicleVelocity,4.806920051574707,,,,,,,,,,,,,True,4583450
 18/09/2026 11:31:18.419000,CellVoltages,Orion,LowCellVoltage,3.8957,HighCellVoltage,3.9359,InternalTemperature,25,Blank5,0,Blank,0,Checksum,54,,,,,True,4583459
-18/09/2026 11:31:18.425000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4583465
+18/09/2026 11:31:18.425000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4583465
 18/09/2026 11:31:18.448000,StatusInformation,Tritium,LimitFlags,48,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4583488
 18/09/2026 11:31:18.664000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4583704
 18/09/2026 11:31:18.667000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4583707
@@ -2544,7 +2544,7 @@
 18/09/2026 11:31:20.379000,SpeedValCurrVal,DriverControls,DriverSetSpeed,480.04595947265625,DriverSetCurrent,0.5087500214576721,,,,,,,,,,,,,True,4585419
 18/09/2026 11:31:20.410000,Velocity,Tritium,MotorVelocity,194.04673767089844,VehicleVelocity,5.669427394866943,,,,,,,,,,,,,True,4585450
 18/09/2026 11:31:20.436000,CellVoltages,Orion,LowCellVoltage,3.8762000000000003,HighCellVoltage,3.9156,InternalTemperature,25,Blank5,0,Blank,0,Checksum,166,,,,,True,4585476
-18/09/2026 11:31:20.443000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4585483
+18/09/2026 11:31:20.443000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4585483
 18/09/2026 11:31:20.451000,BusMeasurement,Tritium,BusVoltage,116.41377258300781,BusCurrent,9.421384811401367,,,,,,,,,,,,,True,4585491
 18/09/2026 11:31:20.454000,PhaseCurrent,Tritium,PhaseBCurrent,30.789344787597656,PhaseCCurrent,29.807228088378906,,,,,,,,,,,,,True,4585494
 18/09/2026 11:31:05.000000,CRCFail,,Data,b'19f8450003070837',,,,,,,,,,,,,,,False,-1
@@ -2559,7 +2559,7 @@
 18/09/2026 11:31:20.764000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4585804
 18/09/2026 11:31:05.000000,CRCFail,,Data,b'4ff94500f38008000111010d',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:31:20.930000,Velocity,Tritium,MotorVelocity,200.66070556640625,VehicleVelocity,5.862666606903076,,,,,,,,,,,,,True,4585970
-18/09/2026 11:31:20.950000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4585990
+18/09/2026 11:31:20.950000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4585990
 18/09/2026 11:31:20.959000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4585999
 18/09/2026 11:31:21.010000,Velocity,Tritium,MotorVelocity,201.56175231933594,VehicleVelocity,5.8889923095703125,,,,,,,,,,,,,True,4586050
 18/09/2026 11:31:21.038000,SpeedValCurrVal,DriverControls,DriverSetSpeed,480.04595947265625,DriverSetCurrent,0.5087500214576721,,,,,,,,,,,,,True,4586078
@@ -2766,7 +2766,7 @@
 18/09/2026 11:31:40.067000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4605107
 18/09/2026 11:31:40.070000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4605110
 18/09/2026 11:31:40.090000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.80000000000001,PackSoc,74.5,RelayState,75,Checksum,52,,,,,,,True,4605130
-18/09/2026 11:31:40.104000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4605144
+18/09/2026 11:31:40.104000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4605144
 18/09/2026 11:31:40.174000,SpeedValCurrVal,DriverControls,DriverSetSpeed,485.1801452636719,DriverSetCurrent,0.0,,,,,,,,,,,,,True,4605214
 18/09/2026 11:31:40.363000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4605403
 18/09/2026 11:31:40.366000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4605406
@@ -3097,7 +3097,7 @@
 18/09/2026 11:31:43.000000,CRCFail,,Data,b'9af74600030c08a8',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:25.936000,PackParameters,Orion,PackCurrent,-0.2,PackInstVoltage,117.7,PackSoc,74.5,RelayState,75,Checksum,50,,,,,,,True,4650997
 18/09/2026 11:32:25.941000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4651002
-18/09/2026 11:32:25.945000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4651006
+18/09/2026 11:32:25.945000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4651006
 18/09/2026 11:32:26.031000,BusMeasurement,Tritium,BusVoltage,117.6004409790039,BusCurrent,0.0,,,,,,,,,,,,,True,4651092
 18/09/2026 11:32:26.034000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4651095
 18/09/2026 11:32:26.037000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,25.66340446472168,BackEmfD,0.0,,,,,,,,,,,,,True,4651098
@@ -3151,7 +3151,7 @@
 18/09/2026 11:32:27.000000,CRCFail,,Data,b'08000d281207b867c5',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:27.932000,PackParameters,Orion,PackCurrent,-0.2,PackInstVoltage,117.7,PackSoc,74.5,RelayState,75,Checksum,50,,,,,,,True,4653015
 18/09/2026 11:32:27.938000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4653021
-18/09/2026 11:32:27.962000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4653045
+18/09/2026 11:32:27.962000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4653045
 18/09/2026 11:32:28.334000,Velocity,Tritium,MotorVelocity,306.7212219238281,VehicleVelocity,8.961417198181152,,,,,,,,,,,,,True,4653417
 18/09/2026 11:32:27.000000,CRCFail,,Data,b'9d014700050008713d023f00270d161207437a',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:28.606000,StatusInformation,Tritium,LimitFlags,0,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4653689
@@ -3194,7 +3194,7 @@
 18/09/2026 11:32:27.000000,CRCFail,,Data,b'53154700ff8008f30080f300',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:33.474000,PackParameters,Orion,PackCurrent,-14.5,PackInstVoltage,116.60000000000001,PackSoc,74.5,RelayState,75,Checksum,152,,,,,,,True,4658557
 18/09/2026 11:32:33.478000,CellVoltages,Orion,LowCellVoltage,3.8576,HighCellVoltage,3.8981000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,60,,,,,True,4658561
-18/09/2026 11:32:33.498000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4658581
+18/09/2026 11:32:33.498000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4658581
 18/09/2026 11:32:34.229000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4659312
 18/09/2026 11:32:34.232000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4659315
 18/09/2026 11:32:34.249000,Velocity,Tritium,MotorVelocity,357.0506591796875,VehicleVelocity,10.431882858276367,,,,,,,,,,,,,True,4659332
@@ -3204,7 +3204,7 @@
 18/09/2026 11:32:27.000000,CRCFail,,Data,b'000303080f35b243dd9c26411165',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:34.482000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.60000000000001,PackSoc,74.5,RelayState,75,Checksum,50,,,,,,,True,4659565
 18/09/2026 11:32:34.491000,Velocity,Tritium,MotorVelocity,356.24090576171875,VehicleVelocity,10.408224105834961,,,,,,,,,,,,,True,4659574
-18/09/2026 11:32:34.504000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4659587
+18/09/2026 11:32:34.504000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4659587
 18/09/2026 11:32:34.624000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4659707
 18/09/2026 11:32:27.000000,CRCFail,,Data,b'fd194700f38008000d1613281207b8dd08001414140d16120791ca',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:27.000000,CRCFail,,Data,b'044700ff8008f30080f300401e9042a5',,,,,,,,,,,,,,,False,-1
@@ -3222,12 +3222,12 @@
 18/09/2026 11:32:35.432000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4660515
 18/09/2026 11:32:35.449000,Velocity,Tritium,MotorVelocity,353.49761962890625,VehicleVelocity,10.32807445526123,,,,,,,,,,,,,True,4660532
 18/09/2026 11:32:35.492000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.60000000000001,PackSoc,74.5,RelayState,75,Checksum,50,,,,,,,True,4660575
-18/09/2026 11:32:35.511000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4660594
+18/09/2026 11:32:35.511000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4660594
 18/09/2026 11:32:35.732000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4660815
 18/09/2026 11:32:27.000000,CRCFail,,Data,b'731e47000397ff998d190000d5335e',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:36.001000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4661084
 18/09/2026 11:32:36.009000,BusMeasurement,Tritium,BusVoltage,117.54759979248047,BusCurrent,0.0,,,,,,,,,,,,,True,4661092
-18/09/2026 11:32:36.015000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4661098
+18/09/2026 11:32:36.015000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4661098
 18/09/2026 11:32:36.133000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4661216
 18/09/2026 11:32:36.169000,Velocity,Tritium,MotorVelocity,350.8685302734375,VehicleVelocity,10.251260757446289,,,,,,,,,,,,,True,4661252
 18/09/2026 11:32:36.210000,BusMeasurement,Tritium,BusVoltage,117.54938507080078,BusCurrent,0.0,,,,,,,,,,,,,True,4661293
@@ -3281,7 +3281,7 @@
 18/09/2026 11:32:39.019000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4664111
 18/09/2026 11:32:39.022000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4664114
 18/09/2026 11:32:39.030000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4664122
-18/09/2026 11:32:39.034000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4664126
+18/09/2026 11:32:39.034000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4664126
 18/09/2026 11:32:39.516000,CellVoltages,Orion,LowCellVoltage,3.8922000000000003,HighCellVoltage,3.9320000000000004,InternalTemperature,25,Blank5,0,Blank,0,Checksum,236,,,,,True,4664608
 18/09/2026 11:32:39.616000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4664708
 18/09/2026 11:32:39.618000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4664710
@@ -3315,7 +3315,7 @@
 18/09/2026 11:32:41.000000,TimeAndFix,Telemetry,GpsHour,11,GpsMinute,32,GpsSeconds,41,GpsDay,18,GpsMonth,9,GpsYear,26,GpsFix,0,GpsFixquality,0,True,4666093
 18/09/2026 11:32:41.014000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4666107
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'32008000161312b8270104334700ff8008f30080f300',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:32:41.045000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4666138
+18/09/2026 11:32:41.045000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4666138
 18/09/2026 11:32:41.115000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4666208
 18/09/2026 11:32:41.117000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4666210
 18/09/2026 11:32:41.120000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4666213
@@ -3349,7 +3349,7 @@
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'008004061600a0f6cb',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'12384700f380080000000000001ff4',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:42.541000,CellVoltages,Orion,LowCellVoltage,3.8926000000000003,HighCellVoltage,3.9322000000000004,InternalTemperature,25,Blank5,0,Blank,0,Checksum,242,,,,,True,4667634
-18/09/2026 11:32:42.555000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4667648
+18/09/2026 11:32:42.555000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4667648
 18/09/2026 11:32:42.670000,MpptPollJaved,Telemetry,,,,,,,,,,,,,,,,,True,4667763
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'47000712000023',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'00030308aa47a44371971941755f',,,,,,,,,,,,,,,False,-1
@@ -3369,7 +3369,7 @@
 18/09/2026 11:32:56.622000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4681715
 18/09/2026 11:32:56.650000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.60000000000001,PackSoc,74.5,RelayState,75,Checksum,50,,,,,,,True,4681743
 18/09/2026 11:32:56.656000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4681749
-18/09/2026 11:32:56.665000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4681758
+18/09/2026 11:32:56.665000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4681758
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'2d41f1e9',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:56.814000,Velocity,Tritium,MotorVelocity,370.3797912597656,VehicleVelocity,10.821317672729492,,,,,,,,,,,,,True,4681907
 18/09/2026 11:32:56.817000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4681910
@@ -3379,7 +3379,7 @@
 18/09/2026 11:32:56.894000,Velocity,Tritium,MotorVelocity,369.9237365722656,VehicleVelocity,10.807992935180664,,,,,,,,,,,,,True,4681987
 18/09/2026 11:32:57.144000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4682237
 18/09/2026 11:32:57.157000,CellVoltages,Orion,LowCellVoltage,3.8908,HighCellVoltage,3.9306,InternalTemperature,25,Blank5,0,Blank,0,Checksum,207,,,,,True,4682250
-18/09/2026 11:32:57.168000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4682261
+18/09/2026 11:32:57.168000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4682261
 18/09/2026 11:32:57.417000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4682510
 18/09/2026 11:32:57.425000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4682518
 18/09/2026 11:32:57.428000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4682521
@@ -3392,7 +3392,7 @@
 18/09/2026 11:32:57.623000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4682716
 18/09/2026 11:32:57.653000,Velocity,Tritium,MotorVelocity,365.0797424316406,VehicleVelocity,10.666467666625977,,,,,,,,,,,,,True,4682746
 18/09/2026 11:32:57.661000,CellVoltages,Orion,LowCellVoltage,3.8911000000000002,HighCellVoltage,3.9307000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,211,,,,,True,4682754
-18/09/2026 11:32:57.671000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4682764
+18/09/2026 11:32:57.671000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4682764
 18/09/2026 11:32:57.676000,Maxbuscurrent,DriverControls,Zero,0.0,MaxBusCurrent,1.0,,,,,,,,,,,,,True,4682769
 18/09/2026 11:32:57.694000,Velocity,Tritium,MotorVelocity,365.0069885253906,VehicleVelocity,10.66434097290039,,,,,,,,,,,,,True,4682787
 18/09/2026 11:32:57.716000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4682809
@@ -3431,7 +3431,7 @@
 18/09/2026 11:32:59.140000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,24.440229415893555,BackEmfD,0.0,,,,,,,,,,,,,True,4684233
 18/09/2026 11:32:59.170000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.60000000000001,PackSoc,74.5,RelayState,75,Checksum,50,,,,,,,True,4684263
 18/09/2026 11:32:59.176000,Velocity,Tritium,MotorVelocity,355.35711669921875,VehicleVelocity,10.382402420043945,,,,,,,,,,,,,True,4684269
-18/09/2026 11:32:59.181000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4684274
+18/09/2026 11:32:59.181000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4684274
 18/09/2026 11:32:59.414000,Velocity,Tritium,MotorVelocity,353.7239074707031,VehicleVelocity,10.334685325622559,,,,,,,,,,,,,True,4684507
 18/09/2026 11:32:59.417000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4684510
 18/09/2026 11:32:59.420000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4684513
@@ -3457,7 +3457,7 @@
 18/09/2026 11:32:59.939000,BusMeasurement,Tritium,BusVoltage,117.56071472167969,BusCurrent,0.0,,,,,,,,,,,,,True,4685032
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'eb7c4700030708049895004b341c18',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:33:00.181000,CellVoltages,Orion,LowCellVoltage,3.8915,HighCellVoltage,3.9312,InternalTemperature,25,Blank5,0,Blank,0,Checksum,221,,,,,True,4685274
-18/09/2026 11:33:00.187000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4685280
+18/09/2026 11:33:00.187000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4685280
 18/09/2026 11:33:00.217000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4685310
 18/09/2026 11:33:00.220000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4685313
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'04',,,,,,,,,,,,,,,False,-1
@@ -3495,7 +3495,7 @@
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'84814700f38008000d1613281207b8',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:33:01.174000,Velocity,Tritium,MotorVelocity,345.34619140625,VehicleVelocity,10.089916229248047,,,,,,,,,,,,,True,4686267
 18/09/2026 11:33:01.186000,PackParameters,Orion,PackCurrent,-13.100000000000001,PackInstVoltage,116.80000000000001,PackSoc,74.5,RelayState,75,Checksum,168,,,,,,,True,4686279
-18/09/2026 11:33:01.197000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4686290
+18/09/2026 11:33:01.197000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4686290
 18/09/2026 11:33:01.214000,Velocity,Tritium,MotorVelocity,345.681396484375,VehicleVelocity,10.099709510803223,,,,,,,,,,,,,True,4686307
 18/09/2026 11:33:01.217000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4686310
 18/09/2026 11:33:01.220000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4686313
@@ -3606,7 +3606,7 @@
 18/09/2026 11:33:20.323000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4705416
 18/09/2026 11:33:20.332000,StatusInformation,Tritium,LimitFlags,2,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4705425
 18/09/2026 11:33:20.344000,PackParameters,Orion,PackCurrent,-20.6,PackInstVoltage,115.9,PackSoc,75.0,RelayState,75,Checksum,85,,,,,,,True,4705437
-18/09/2026 11:33:20.361000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4705454
+18/09/2026 11:33:20.361000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4705454
 18/09/2026 11:33:20.415000,Velocity,Tritium,MotorVelocity,521.9454345703125,VehicleVelocity,15.24958324432373,,,,,,,,,,,,,True,4705508
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'e7cc470000800405',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:33:20.615000,Velocity,Tritium,MotorVelocity,523.9378662109375,VehicleVelocity,15.307795524597168,,,,,,,,,,,,,True,4705708
@@ -3620,7 +3620,7 @@
 18/09/2026 11:33:20.723000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4705816
 18/09/2026 11:33:20.732000,StatusInformation,Tritium,LimitFlags,2,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4705825
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'2dce4700030608e99b2c420000030308a4e3024424bf7441588a',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:33:20.864000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4705957
+18/09/2026 11:33:20.864000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4705957
 18/09/2026 11:33:20.935000,BusMeasurement,Tritium,BusVoltage,117.19780731201172,BusCurrent,0.4480719566345215,,,,,,,,,,,,,True,4706028
 18/09/2026 11:33:20.941000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,35.84342956542969,BackEmfD,0.0,,,,,,,,,,,,,True,4706034
 18/09/2026 11:33:20.945000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4706038
@@ -3721,7 +3721,7 @@
 18/09/2026 11:33:41.495000,Velocity,Tritium,MotorVelocity,417.3597717285156,VehicleVelocity,12.193922996520996,,,,,,,,,,,,,True,4726588
 18/09/2026 11:33:41.511000,CellVoltages,Orion,LowCellVoltage,3.8857000000000004,HighCellVoltage,3.9253,InternalTemperature,25,Blank5,0,Blank,0,Checksum,103,,,,,True,4726604
 18/09/2026 11:33:41.518000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4726611
-18/09/2026 11:33:41.522000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4726615
+18/09/2026 11:33:41.522000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4726615
 18/09/2026 11:33:41.736000,BusMeasurement,Tritium,BusVoltage,117.38761901855469,BusCurrent,0.0,,,,,,,,,,,,,True,4726829
 18/09/2026 11:33:41.738000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4726831
 18/09/2026 11:33:42.029000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4727122
@@ -3777,7 +3777,7 @@
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'2bec0003ba43f341d814294800030308ecb5c0432a2c34a42900040d96001a294800f3800800162807',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'20294800f380',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:33:44.033000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4729126
-18/09/2026 11:33:44.043000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4729136
+18/09/2026 11:33:44.043000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4729136
 18/09/2026 11:33:44.295000,Velocity,Tritium,MotorVelocity,385.725341796875,VehicleVelocity,11.269665718078613,,,,,,,,,,,,,True,4729388
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'12074efa',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'512a4800030000001823',,,,,,,,,,,,,,,False,-1
@@ -3807,7 +3807,7 @@
 18/09/2026 11:33:45.027000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4730120
 18/09/2026 11:33:45.037000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.5,PackSoc,75.0,RelayState,75,Checksum,50,,,,,,,True,4730130
 18/09/2026 11:33:45.042000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4730135
-18/09/2026 11:33:45.049000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4730142
+18/09/2026 11:33:45.049000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4730142
 18/09/2026 11:33:45.338000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4730431
 18/09/2026 11:33:45.345000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4730438
 18/09/2026 11:33:45.415000,Velocity,Tritium,MotorVelocity,374.6354675292969,VehicleVelocity,10.945655822753906,,,,,,,,,,,,,True,4730508
@@ -3844,7 +3844,7 @@
 18/09/2026 11:33:46.542000,Rail_3_3VAnd1_9V,Tritium,OneNineVSupply,1.8575584888458252,ThreeThreeVSupply,3.3199238777160645,,,,,,,,,,,,,True,4731635
 18/09/2026 11:33:46.548000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4731641
 18/09/2026 11:33:46.558000,PackParameters,Orion,PackCurrent,-0.1,PackInstVoltage,117.5,PackSoc,75.0,RelayState,75,Checksum,50,,,,,,,True,4731651
-18/09/2026 11:33:46.565000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4731658
+18/09/2026 11:33:46.565000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4731658
 18/09/2026 11:33:46.736000,BusMeasurement,Tritium,BusVoltage,117.43083190917969,BusCurrent,0.0,,,,,,,,,,,,,True,4731829
 18/09/2026 11:33:46.738000,PhaseCurrent,Tritium,PhaseBCurrent,0.0,PhaseCCurrent,0.0,,,,,,,,,,,,,True,4731831
 18/09/2026 11:33:46.746000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4731839
@@ -3871,7 +3871,7 @@
 18/09/2026 11:33:53.070000,Velocity,Tritium,MotorVelocity,353.5055847167969,VehicleVelocity,10.328307151794434,,,,,,,,,,,,,True,4738163
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'4c0000000098964b',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:33:53.107000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4738200
-18/09/2026 11:33:53.109000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4738202
+18/09/2026 11:33:53.109000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4738202
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'a04c48000306',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:33:53.270000,Velocity,Tritium,MotorVelocity,352.26397705078125,VehicleVelocity,10.292031288146973,,,,,,,,,,,,,True,4738363
 18/09/2026 11:33:53.307000,IdentificationInfo,Tritium,TritiumId,16387,SerialNumber,3315,,,,,,,,,,,,,True,4738400
@@ -3883,7 +3883,7 @@
 18/09/2026 11:33:53.420000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4738513
 18/09/2026 11:33:53.590000,Velocity,Tritium,MotorVelocity,349.7946472167969,VehicleVelocity,10.21988582611084,,,,,,,,,,,,,True,4738683
 18/09/2026 11:33:53.608000,CellVoltages,Orion,LowCellVoltage,3.8888000000000003,HighCellVoltage,3.9284000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,165,,,,,True,4738701
-18/09/2026 11:33:53.614000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4738707
+18/09/2026 11:33:53.614000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4738707
 18/09/2026 11:33:53.620000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4738713
 18/09/2026 11:33:53.622000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4738715
 18/09/2026 11:33:53.625000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4738718
@@ -3967,7 +3967,7 @@
 18/09/2026 11:33:56.626000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4741719
 18/09/2026 11:33:56.629000,ID UNRECOGNISED,ERROR,ID,65408,,,,,,,,,,,,,,,True,4741722
 18/09/2026 11:33:56.638000,PackParameters,Orion,PackCurrent,-13.100000000000001,PackInstVoltage,116.60000000000001,PackSoc,75.0,RelayState,75,Checksum,167,,,,,,,True,4741731
-18/09/2026 11:33:56.643000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4741736
+18/09/2026 11:33:56.643000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4741736
 18/09/2026 11:33:56.950000,Velocity,Tritium,MotorVelocity,315.5044860839844,VehicleVelocity,9.218035697937012,,,,,,,,,,,,,True,4742043
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'416968',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'3f5c4800030408a494f7419d1cf441ba',,,,,,,,,,,,,,,False,-1
@@ -4019,7 +4019,7 @@
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'048e96004ba88cdc',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:33:58.148000,CellVoltages,Orion,LowCellVoltage,3.8554000000000004,HighCellVoltage,3.8982,InternalTemperature,25,Blank5,0,Blank,0,Checksum,39,,,,,True,4743241
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'4c6048000700010800780078210d00d7bf22',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:33:58.154000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4743247
+18/09/2026 11:33:58.154000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4743247
 18/09/2026 11:33:58.511000,BusMeasurement,Tritium,BusVoltage,115.71776580810547,BusCurrent,13.38658332824707,,,,,,,,,,,,,True,4743604
 18/09/2026 11:33:58.514000,PhaseCurrent,Tritium,PhaseBCurrent,30.723506927490234,PhaseCCurrent,30.337392807006836,,,,,,,,,,,,,True,4743607
 18/09/2026 11:33:58.517000,MotorBackemfVector,Tritium,PeakBackEmfPhaseToNeutral,19.798635482788086,BackEmfD,0.0,,,,,,,,,,,,,True,4743610
@@ -4061,7 +4061,7 @@
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'14',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:04.694000,PackParameters,Orion,PackCurrent,-13.3,PackInstVoltage,116.5,PackSoc,75.0,RelayState,75,Checksum,164,,,,,,,True,4749787
 18/09/2026 11:34:04.700000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4749793
-18/09/2026 11:34:04.706000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4749799
+18/09/2026 11:34:04.706000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4749799
 18/09/2026 11:34:04.711000,BusMeasurement,Tritium,BusVoltage,115.55924987792969,BusCurrent,14.329827308654785,,,,,,,,,,,,,True,4749804
 18/09/2026 11:32:41.000000,CRCFail,,Data,b'f27948',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:04.790000,Velocity,Tritium,MotorVelocity,319.5851135253906,VehicleVelocity,9.337259292602539,,,,,,,,,,,,,True,4749883
@@ -4132,7 +4132,7 @@
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'411c1683480000f6080b220712090038',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:07.060000,Maxbuscurrent,DriverControls,Zero,0.0,MaxBusCurrent,1.0,,,,,,,,,,,,,True,4752209
 18/09/2026 11:34:07.161000,CellVoltages,Orion,LowCellVoltage,3.8412,HighCellVoltage,3.8893,InternalTemperature,25,Blank5,0,Blank,0,Checksum,63,,,,,True,4752310
-18/09/2026 11:34:07.167000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4752316
+18/09/2026 11:34:07.167000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4752316
 18/09/2026 11:34:07.254000,StatusInformation,Tritium,LimitFlags,2,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4752403
 18/09/2026 11:34:07.263000,Rail_3_3VAnd1_9V,Tritium,OneNineVSupply,1.8575432300567627,ThreeThreeVSupply,3.3206257820129395,,,,,,,,,,,,,True,4752412
 18/09/2026 11:34:07.381000,Velocity,Tritium,MotorVelocity,381.34423828125,VehicleVelocity,11.141663551330566,,,,,,,,,,,,,True,4752530
@@ -4160,7 +4160,7 @@
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'3e87480000a24800008004050d00960e10',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:08.167000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4753316
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'87480007020895e997d7190000058303',,,,,,,,,,,,,,,False,-1
-18/09/2026 11:34:08.174000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4753323
+18/09/2026 11:34:08.174000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4753323
 18/09/2026 11:34:08.534000,Velocity,Tritium,MotorVelocity,422.6329040527344,VehicleVelocity,12.347987174987793,,,,,,,,,,,,,True,4753683
 18/09/2026 11:34:08.852000,StatusInformation,Tritium,LimitFlags,32,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4754001
 18/09/2026 11:34:08.865000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4754014
@@ -4185,7 +4185,7 @@
 18/09/2026 11:34:09.468000,SlipSpeedMeasurement,Tritium,Reserved,99.99999237060547,SlipSpeed,0.0,,,,,,,,,,,,,True,4754617
 18/09/2026 11:34:09.652000,StatusInformation,Tritium,LimitFlags,2,ErrorFlags,0,ActiveMotor,2,TransmitErrorCount,0,ReceiveErrorCount,0,,,,,,,True,4754801
 18/09/2026 11:34:09.681000,CellVoltages,Orion,LowCellVoltage,3.8215000000000003,HighCellVoltage,3.8827000000000003,InternalTemperature,25,Blank5,0,Blank,0,Checksum,55,,,,,True,4754830
-18/09/2026 11:34:09.687000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4754836
+18/09/2026 11:34:09.687000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4754836
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'0017ffff420000ff',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'4148008006006c0844a04800f38008000d132812b8d9',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'5d1b4407911c',,,,,,,,,,,,,,,False,-1
@@ -4242,7 +4242,7 @@
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'a80007d642000089d7a84800031708ffffc7420000006fda48000416a051dc4800f3800800161312b87b',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:16.691000,SpeedValCurrVal,DriverControls,DriverSetSpeed,762.4259643554688,DriverSetCurrent,0.0,,,,,,,,,,,,,True,4761840
 18/09/2026 11:34:16.696000,Velocity,Tritium,MotorVelocity,637.2426147460938,VehicleVelocity,18.61819839477539,,,,,,,,,,,,,True,4761845
-18/09/2026 11:34:16.745000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4761894
+18/09/2026 11:34:16.745000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4761894
 18/09/2026 11:34:17.015000,Velocity,Tritium,MotorVelocity,636.1967163085938,VehicleVelocity,18.5876407623291,,,,,,,,,,,,,True,4762164
 18/09/2026 11:34:17.024000,Maxbuscurrent,DriverControls,Zero,0.0,MaxBusCurrent,1.0,,,,,,,,,,,,,True,4762173
 18/09/2026 11:34:17.055000,BusMeasurement,Tritium,BusVoltage,117.15909576416016,BusCurrent,0.44011473655700684,,,,,,,,,,,,,True,4762204
@@ -4298,7 +4298,7 @@
 18/09/2026 11:34:19.764000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4764913
 18/09/2026 11:34:19.767000,ID UNRECOGNISED,ERROR,ID,128,,,,,,,,,,,,,,,True,4764916
 18/09/2026 11:34:19.769000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4764918
-18/09/2026 11:34:19.772000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4764921
+18/09/2026 11:34:19.772000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4764921
 18/09/2026 11:34:20.134000,Velocity,Tritium,MotorVelocity,637.4609985351562,VehicleVelocity,18.62458038330078,,,,,,,,,,,,,True,4765283
 18/09/2026 11:34:20.271000,SpeedValCurrVal,DriverControls,DriverSetSpeed,764.9930419921875,DriverSetCurrent,0.0,,,,,,,,,,,,,True,4765420
 18/09/2026 11:34:20.279000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4765428
@@ -4377,7 +4377,7 @@
 18/09/2026 11:34:05.000000,CRCFail,,Data,b'bfd74800010108439b3e44713d023fd4d70002000000008097d7',,,,,,,,,,,,,,,False,-1
 18/09/2026 11:34:28.734000,Velocity,Tritium,MotorVelocity,436.8104248046875,VehicleVelocity,12.76220989227295,,,,,,,,,,,,,True,4773883
 18/09/2026 11:34:28.837000,CellTempsDCL,Orion,PackDcl,120,Unknown,120,HighTemperatureSensor,33,LowTemperatureSensors,13,Blank,0,Checksum,215,,,,,True,4773986
-18/09/2026 11:34:28.858000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,Spare3,0,True,4774007
+18/09/2026 11:34:28.858000,SystemStatusMessages,Telemetry,Power,1,WritingToSd,255,GpsTimeObtained,0,LoadedConfig,125,Flag,1,CanOverflows,0,MaxLoopTime,0,RadioDrops,0,True,4774007
 18/09/2026 11:34:28.870000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4774019
 18/09/2026 11:34:28.873000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4774022
 18/09/2026 11:34:28.894000,Velocity,Tritium,MotorVelocity,435.8187255859375,VehicleVelocity,12.733235359191895,,,,,,,,,,,,,True,4774043

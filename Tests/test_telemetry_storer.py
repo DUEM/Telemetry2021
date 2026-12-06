@@ -69,7 +69,7 @@ def test_store_data_nrt(monkeypatch, tmp_path, run_in_receiver, nrt_bytes):
             "Flag": 1,
             "CanOverflows": 0,
             "MaxLoopTime": 0,
-            "Spare3": 0,
+            "RadioDrops": 0,
         },
         datetime(1970, 1, 1, 3, 22, 23, 575000, tzinfo=timezone.utc),
         True,

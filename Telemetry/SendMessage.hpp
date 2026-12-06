@@ -13,5 +13,7 @@ struct GPSData {
 void setupSending();
 void sendMessage(CANHelper::Messages::CANMsg& msg);
 void sendMessage(can_frame& msg);
+void serviceXBee();          // send queued radio bytes without waiting; call every loop()
+extern uint16_t xbeeDrops;   // frames left out of the radio stream (queue full) since the last status message
 
 #endif
