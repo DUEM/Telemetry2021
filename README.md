@@ -54,7 +54,7 @@ Both branches run the **same firmware** on the vehicle (same [Telemetry/](Teleme
 | Unknown CAN IDs | Stored as `ERROR/ID UNRECOGNISED` | Flagged with sentinel row `99` |
 | Settings | [Receiver/config.yml](Receiver/config.yml): serial port, outputs, InfluxDB, DBC files | Prompted for port and file names on each run; InfluxDB settings hardwired in the script |
 | Live output files | Optional Excel, CSV and/or raw `.BIN` (same format as the SD card log), each switched on or off when the receiver starts (defaults in `config.yml`: CSV and BIN on, Excel off); a new date-and-time-named file in `session-logs/` every session | Raw `.BIN` and decoded `.csv` every session (overwritten) |
-| Offline tools | [`tools/hex2csv.py`, `tools/hex2influx.py`](Receiver/README.md#offline-tools-sd-card-logs) for SD card logs | None |
+| Offline tools | [`tools/hex2csv.py`, `tools/hex2influx.py`](Receiver/README.md#offline-tools-sd-card-logs) for SD card logs; [`tools/compare_bins.py`](tools/README.md#compare_binspy) to find radio losses | None |
 | Extra calculations | [live_calculations](Receiver/live_calculations/README.md), [SolarSim upload](Client/README.md) | None |
 | Tests | pytest suite in [Tests/](Tests/), run by GitHub Actions | None |
 
@@ -179,6 +179,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   ├── batch_Read_Hex.py          (offline: hex2influx.py for a folder of .BIN files)
 │   ├── dbc_to_markdown.py         (generates dbc/SIGNALS.md from the DBC files)
 │   ├── check_xbee_settings.py     (reads and reports all the settings of an XBee radio)
+│   ├── compare_bins.py            (offline: car SD card log vs receiver BIN output, finds radio losses)
 │   └── requirements.txt           (for check_xbee_settings.py on its own)
 ├── Receiver                       (Python receiver software, see Receiver/README.md)
 │   ├── LiveTelemetry.py           (live receiver: start-up questions, serial → decode → storage plugins)
@@ -235,7 +236,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 * If the serial port is lost (e.g. the XBee's USB is unplugged, or a [software-in-the-loop replay](Receiver/README.md#testing-without-hardware-software-in-the-loop-sil) ends), the receiver logs "Serial port lost" and stops as if Ctrl-C had been pressed, saving and closing its outputs. It does not reconnect: plug the XBee back in and start the receiver again.
 
 **Timestamps**
-* Until the first valid GPS time message arrives, timestamps are based on the laptop's clock when the first frame arrived, so they are only as accurate as the laptop's clock.
+* Until the first valid GPS time message arrives, timestamps are based on the laptop's clock when the first frame arrived, so they are only as accurate as the laptop's clock. The board sends the GPS time as soon as the GPS module has it, without waiting for a position fix, including in its first message after start-up; with a working backup battery in the GPS module that is within a few seconds of power-up. Without one, the module can take a minute or more to get the time from the satellites.
 
 **Usability**
 * InfluxDB details (host, port, user `admin`, password) are stored in plain text, in [Receiver/config.yml](Receiver/config.yml) (also used by `tools/hex2influx.py`), and separately in `Receiver/live_calculations/config.py` and `Client/upload_solarsim.py`. All use the database `DUSCiESC`; keep them in step if you change it.

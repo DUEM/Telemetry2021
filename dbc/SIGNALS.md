@@ -515,7 +515,7 @@ SELECT "GpsHour" FROM "Telemetry/TimeAndFix" WHERE time > now() - 1h
 
 ### SpeedAndAngle (0x0F7)
 
-Speed and direction of travel from the GPS. Sent every gps_update ms.
+Speed and direction of travel from the GPS. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
@@ -570,7 +570,7 @@ SELECT "GpsSpeed" FROM "Telemetry/SpeedAndAngle" WHERE time > now() - 1h
 
 ### Latitude (0x0F8)
 
-GPS latitude. Sent every gps_update ms.
+GPS latitude. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
@@ -619,7 +619,7 @@ SELECT "GpsLatitude" FROM "Telemetry/Latitude" WHERE time > now() - 1h
 
 ### Longitude (0x0F9)
 
-GPS longitude. Sent every gps_update ms.
+GPS longitude. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
@@ -668,7 +668,7 @@ SELECT "GpsLongitude" FROM "Telemetry/Longitude" WHERE time > now() - 1h
 
 ### AltitudeAndSatellites (0x0FA)
 
-GPS altitude and the number of satellites in use. Sent every gps_update ms.
+GPS altitude and the number of satellites in use. Sent every gps_update ms while the GPS has a position fix.
 
 | | |
 |---|---|
