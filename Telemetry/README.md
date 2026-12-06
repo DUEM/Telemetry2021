@@ -130,7 +130,7 @@ The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config,
 * `0xBB`: using defaults
 * `0x00`: unknown
 
-"GPS Time Obtained" is not set by the current firmware, which no longer waits for a GPS time fix at start-up, so it is always `0x00`.
+"GPS Time Obtained" is `0x00` (unknown) until the first GPS sentence is parsed, then `0xFF` (good) while the GPS module knows the date and time and `0xAA` (bad) while it does not (it reports year 0 or its default date, 5 January 1980). It is updated from every parsed sentence. The module keeps the time without a position fix, so this can be good before the GPS messages (sent only with a fix) start. The board does not wait for the GPS time at start-up: if the GPS does not have it yet, the log files are named `000000NN`.
 
 "Loaded Config" is overwritten with `100 + NN` once the SD log file is opened, or with `90` if the file could not be opened (see [SD.cpp](SD.cpp)).
 

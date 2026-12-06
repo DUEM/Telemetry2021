@@ -103,11 +103,29 @@ void setupSensorInputs() {
   //gpsData.longitude.data.GpsLon = 'U'; //Will become either N or S when GPS gets location
   //DEBUG_PRINTLN("Set GpsLat and GpsLon to U to stop excel complaining");
 
-  /* Start-up does not wait for a GPS time fix (the wait loop, and the
-   * time_fix setting in config.txt that was its timeout, were disabled and
-   * have been removed; see git history). If the GPS already has the time (its RTC is set) this makes no
-   * difference; otherwise the receiver uses its own clock until the GPS sends
-   * a time fix. */
+  /* Start-up does not wait for the GPS to have the time (the wait loop, and
+   * the time_fix setting in config.txt that was its timeout, were disabled and
+   * have been removed; see git history). If the GPS already has the time (its
+   * RTC is set) this makes no difference; otherwise the receiver uses its own
+   * clock until the GPS sends a time. The status message's "GPS Time
+   * Obtained" byte shows whether the GPS has the time (updateGPSTimeStatus). */
+}
+
+bool gpsHasTime() {
+  /* Whether the GPS module knows the date and time. Until it does, it reports
+   * year 0, or its default date of 5 January 1980 (year 80), as seen at the
+   * start of the NMEA logs (e.g. $GPRMC,...,050180). The date comes from RMC
+   * sentences and is kept by the GPS object between them. */
+  return GPS.year != 0 && GPS.year != 80;
+}
+
+void updateGPSTimeStatus() {
+  /* "GPS Time Obtained" in the status message: 0x00 (unknown) until the first
+   * GPS sentence is parsed, then 0xFF (good) while the GPS knows the date and
+   * time, or 0xAA (bad) while it does not. Updated from every parsed sentence,
+   * so it follows the GPS module: the module keeps the time without a position
+   * fix, and keeps it over a restart of the board if its backup battery holds. */
+  setGPSObtainedStatus(gpsHasTime() ? STAT_GOOD : STAT_BAD);
 }
 
 void readGPS() {
@@ -126,6 +144,7 @@ void readGPS() {
       DEBUG_PRINTLN("New NMEA received");
       if (GPS.parse(GPS.lastNMEA())) {
         DEBUG_PRINTLN("New NMEA parsed");
+        updateGPSTimeStatus();
       } else {
         DEBUG_PRINTLN("Could not parse new NMEA");
       }
