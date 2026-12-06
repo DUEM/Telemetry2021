@@ -14,6 +14,7 @@ from os.path import exists as fileExists
 
 from influxdb import InfluxDBClient
 from influxdb.exceptions import InfluxDBClientError
+from requests.exceptions import RequestException
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
@@ -182,9 +183,20 @@ class Influx1Storer(StorerExtension):
 
     Storer for Influx db 1.x utilising the python-influxdb library.
     This storer does not support Influx 2 or 3.
+
+    If InfluxDB cannot be reached (not running, or the network is down), the
+    messages are dropped, not stored, and the receiver carries on: the error
+    is logged once, writes are not tried again for RETRY_AFTER seconds (so a
+    connection attempt per message does not slow the receiver down), and a
+    message is logged when InfluxDB can be reached again.
     """
 
+    RETRY_AFTER = 5.0  # seconds without trying to write after a connection error
+    TIMEOUT = 2.0  # seconds to wait for InfluxDB to answer a write
+
     def __init__(self, if_credentials):
+        self._unreachable_until = None  # time.monotonic() before which writes are skipped
+        self._unreachable = False
         # if false, do not initialise or enable influx output
         if if_credentials.enabled:
             self.influx_client = InfluxDBClient(
@@ -193,6 +205,7 @@ class Influx1Storer(StorerExtension):
                 username=if_credentials.username,
                 password=if_credentials.password,
                 database=if_credentials.db,
+                timeout=self.TIMEOUT,
             )
         else:
             logger.error("Influx credentials not enable.")
@@ -232,10 +245,24 @@ class Influx1Storer(StorerExtension):
                 "fields": msg_body,
             }
         ]
+        if self._unreachable_until is not None and time.monotonic() < self._unreachable_until:
+            return  # InfluxDB was unreachable a moment ago: drop this message
         try:
             influx_success = self.influx_client.write_points(
                 body, time_precision="ms", protocol="json"
             )
+        except RequestException as e:
+            # InfluxDB not running, or the network is down. Drop the message
+            # rather than letting it stop the receiver, and wait a while
+            # before trying again.
+            if not self._unreachable:
+                logger.error(
+                    "InfluxDB cannot be reached (%s): messages are not stored in InfluxDB "
+                    "until it can be; trying again every %.0f s", e, self.RETRY_AFTER,
+                )
+            self._unreachable = True
+            self._unreachable_until = time.monotonic() + self.RETRY_AFTER
+            return
         except InfluxDBClientError as e:
             # e.g. database missing or bad credentials. Log and drop this
             # message rather than letting it stop the receiver.
@@ -243,6 +270,10 @@ class Influx1Storer(StorerExtension):
                 "Influx rejected write for %s/%s: %s", msg_source, msg_item, e
             )
             return
+        if self._unreachable:
+            logger.info("InfluxDB can be reached again: storing messages")
+            self._unreachable = False
+            self._unreachable_until = None
         if influx_success is False:
             logger.warning(
                 "Error writing to Influx for %s/%s (%s)", msg_source, msg_item, msg_body
