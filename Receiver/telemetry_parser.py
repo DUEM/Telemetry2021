@@ -65,7 +65,7 @@ class TelemetryParser:
             return (
                 "CRCFail",
                 "",
-                {"Data": hexlify(msg_bytes_and_time)},
+                {"Data": hexlify(msg_bytes_and_time).decode("ascii")},
                 self.last_gps_time,
                 False,
             )
