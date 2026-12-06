@@ -105,10 +105,8 @@ Copy [config.txt](config.txt) to the **root** of the SD card. It is JSON, and al
 | `mppt_update` | Interval between MPPT polls | 1000 |
 | `time_fix` | Maximum time to wait for a GPS time fix at start-up | 20000 |
 | `gps_nmea_log` | `1`: record the raw GPS NMEA stream in `YYMMDDNN.gps` (see below); `0`: don't | 1 |
-| `serialCanMsg` | Read but currently unused | 1 |
-| `spare` | Array of two spare values, read but unused | -1, -1 |
 
-If the file is present, any key missing from it is read as **0**, except `gps_nmea_log`, which is **1** (on) if missing. The current `config.txt` has no `serialCanMsg` or `spare` keys, and its `speedtype`, `mode` and `somevalues` keys are ignored. The firmware reads `config.txt` into a 384-byte buffer that must hold every key and value in it: if you add many keys and the file no longer fits, the whole file is ignored and the defaults are used ("Loaded Config" in the status message is then `0xBB`, using defaults).
+If the file is present, any key missing from it is read as **0**, except `gps_nmea_log`, which is **1** (on) if missing. The firmware reads `config.txt` into a 384-byte buffer that must hold every key and value in it: if you add many keys (any other key is ignored) and the file no longer fits, the whole file is ignored and the defaults are used ("Loaded Config" in the status message is then `0xBB`, using defaults).
 
 Each power-up creates a new log file `YYMMDDNN.bin` (GPS date, plus a counter `NN` from 00 to 99). It uses the same binary frame format as the radio link.
 

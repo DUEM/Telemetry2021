@@ -7,10 +7,7 @@ struct conf {
     unsigned int status_update;
     unsigned int mppt_update;
     long time_fix;
-    int serialCanMsg;
     int gps_nmea_log;  // 1: record the raw GPS NMEA stream in YYMMDDNN.gps (default), 0: don't
-    double value0; 
-    double value1;
 };
 
 void setupSD();

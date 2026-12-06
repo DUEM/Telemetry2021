@@ -2,10 +2,7 @@
     "gps_update":2000,
     "sd_update":10000,
     "time_fix":60000,
-    "speedtype":"kmh",
-    "mode":1,
     "mppt_update":1000,
     "status_update":500,
-    "gps_nmea_log":1,
-    "somevalues":[1.1,1.23456]
+    "gps_nmea_log":1
 }

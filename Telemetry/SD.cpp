@@ -64,10 +64,7 @@ void set_defaults() {
     config.status_update = 500;
     config.time_fix = 20000; //
     config.mppt_update = 1000;
-    config.serialCanMsg = 1;    // Default send CAN messages on serial
     config.gps_nmea_log = 1;    // record the raw GPS NMEA stream
-    config.value0 = -1;
-    config.value1 = -1;
     DEBUG_PRINTLN("Using defaults");
 
     /// Actually probably better to set these at the start and overwrite IF we can. ie if we can't we just use the original value
@@ -79,7 +76,6 @@ void load_config() {
     File configFile = SD.open(CONFIG_FILENAME);
     DEBUG_PRINT("Opening: ");
     DEBUG_PRINTLN(CONFIG_FILENAME);
-    //char configFile[] = "{\"speedtype\":\"kmh\",\"mode\":1,\"somevalues\":[1.1,1.23456]}";
 
     // Size of the stuff. Keys read from a file are copied into the document, so
     // this must hold every key and value in config.txt; if it is too small,
@@ -109,10 +105,7 @@ void load_config() {
     config.sd_update = doc["sd_update"];    DEBUG_PRINT("SD UPDATE:\t");    DEBUG_PRINTLN(config.sd_update);
     config.status_update = doc["status_update"];    DEBUG_PRINT("STATUS UPDATE:\t");    DEBUG_PRINTLN(config.status_update);
     config.mppt_update = doc["mppt_update"]; DEBUG_PRINT("MPPT UPDATE:\t");  DEBUG_PRINTLN(config.mppt_update);
-    config.serialCanMsg = doc["serialCanMsg"];      DEBUG_PRINT("SERIAL CAN:\t");       DEBUG_PRINTLN(config.serialCanMsg);
     config.gps_nmea_log = doc["gps_nmea_log"] | 1;  DEBUG_PRINT("GPS NMEA LOG:\t");    DEBUG_PRINTLN(config.gps_nmea_log);  // on (1) if not in config.txt
-    config.value0 = doc["spare"][0];   DEBUG_PRINT("VAL0:\t");   DEBUG_PRINTLN(config.value0);
-    config.value1 = doc["spare"][1];   DEBUG_PRINT("VAL1:\t");   DEBUG_PRINTLN(config.value1);
 
     DEBUG_PRINTLN("Configuration set from SD, closing file");
     // Close the file; we can only have one open at a time
