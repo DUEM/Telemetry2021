@@ -11,6 +11,8 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 | [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
 
+The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry XBees' settings: readouts, what was changed and why, results, and how to undo it.
+
 ## Requirements
 
 * `hex2csv.py`, `hex2influx.py`, `batch_Read_Hex.py`, `dbc_to_markdown.py` and `compare_bins.py` use the receiver's packages: `pip install -r Receiver/requirements.txt` (see [Receiver/README.md](../Receiver/README.md)).
