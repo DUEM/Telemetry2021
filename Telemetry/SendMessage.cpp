@@ -6,6 +6,7 @@
 #include "StatusMsg.hpp"
 #include "src/CANApi/CanApiv04.hpp"
 #include "SensorInputs.hpp"
+#include "SD.hpp"
 
 // copy of SD stream and radio stream will be logged to serial output.
 // only use for debugging purposes. If you want to log to serial, 
@@ -18,7 +19,6 @@ extern CANHelper::Messages::Telemetry::_SystemStatusMessages sysStatus; //refere
 
 #define XBeeSerial Serial2
 extern CANHelper::CanMsgHandler CANHandler;
-extern File dataFile;
 
 // Radio / SD card frame format (unchanged, see Telemetry/README.md):
 //   [millis 4B, little-endian][CAN ID 2B, big-endian][DLC 1B][data, DLC bytes]
@@ -89,8 +89,9 @@ void sendMessage(CANHelper::Messages::CANMsg& msg) {
      * lack of SD card, for example.
      *
      * The whole frame is built in one buffer, then queued for the radio
-     * (sent without waiting, see serviceXBee above) and written to the SD card
-     * with a single call. The bytes sent are exactly as before.
+     * (sent without waiting, see serviceXBee above) and for the SD card
+     * (written in whole blocks between CAN bursts, see SD.cpp). The bytes
+     * sent are exactly as before.
      */
     uint8_t frame[MAX_FRAME_BYTES];
     can_frame& castMsg = (can_frame&)msg;
@@ -125,9 +126,7 @@ void sendMessage(CANHelper::Messages::CANMsg& msg) {
 
     queueForXBee(frame, len);  // radio
     serviceXBee();
-    if (dataFile) {
-        dataFile.write(frame, len);  // SD card log
-    }
+    logCANFrame(frame, len);  // SD card log: buffered, written between CAN bursts (SD.cpp)
 
 #ifdef LOG_TO_SERIAL
     for (uint8_t i = 0; i < len; i++) {

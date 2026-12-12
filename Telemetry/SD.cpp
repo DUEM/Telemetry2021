@@ -14,20 +14,87 @@ extern CANHelper::Messages::Telemetry::_TimeAndFix time;
 File dataFile;
 File nmeaFile; // raw GPS NMEA stream, same YYMMDDNN name as dataFile with .gps extension (SD library allows 3-letter extensions only)
 
+// SD card writes, kept out of the way of CAN reads.
+//
+// The MCP2515 CAN controller holds only two received frames, and its
+// interrupt pin is not wired, so loop() must call readCAN() at least every
+// 2 ms or so while a burst of CAN frames is arriving (at 125 kbit/s a frame
+// takes about 1 ms). A write to the SD card can take several ms, so writing
+// each frame to the card as it arrived lost about 3% of frames on the car
+// (WaveSculptor bursts: 4 to 16% of some messages, 12 Dec 2026).
+//
+// So both log files are collected in RAM and written to the card in whole
+// 512-byte blocks by serviceSDLogs(), called from loop(), and only:
+//   * when the CAN bus has been quiet for CAN_QUIET_MICROS (Telemetry.ino):
+//     a WaveSculptor burst has finished, and the next is tens of ms away;
+//     a single frame arriving during a write fits in the MCP2515; and
+//   * when the card is not still busy storing the previous block
+//     (File::availableForWrite() is 0 while it is). availableForWrite() also
+//     puts the file in the SD library's non-blocking mode, so a block write
+//     sends the 512 bytes (about 1 ms) and returns without waiting for the
+//     card to store them; the board reads CAN frames meanwhile.
+// One block is written per pass of loop(), so readCAN() runs between writes.
+//
 // The SD library has a single 512-byte block cache, shared by all open files.
 // A write of less than a whole block goes through that cache: if the cache
 // holds the other file's block, that block is first written to the card and
-// this file's block read in, a few ms each, during which CAN frames are not
-// read. A write of exactly one whole, block-aligned 512 bytes is sent straight
-// to the card instead, without using the cache (SdFile::write in the SD
-// library). So the NMEA stream is collected into whole blocks and written only
-// when a block is full: dataFile's CAN frames keep the cache to themselves.
-// The file's length is then always a multiple of 512, so every write stays
-// aligned. Cost: up to 511 bytes (about 3.5 s at the GPS's 1 Hz RMC + GGA) of
-// NMEA are lost if the power goes before the block is full.
+// this file's block read in, a few ms each. A write of exactly one whole,
+// block-aligned 512 bytes is sent straight to the card instead, without using
+// the cache (SdFile::write in the SD library). Every write here is a whole
+// block, so the files' lengths are always multiples of 512 and stay aligned.
+//
+// If a buffer fills before a quiet moment comes (it holds about 1 s of CAN
+// frames), a block is written straight away, as before this change, and
+// counted in sdForcedWrites. Cost: the frames still in RAM (up to about 1 s
+// of CAN frames, and up to about 7 s of NMEA) are lost if the power goes.
 #define SD_BLOCK_SIZE 512
-static uint8_t nmeaBuf[SD_BLOCK_SIZE];
-static uint16_t nmeaBufLen = 0;
+#define CAN_LOG_BLOCKS 3    // 1.5 kB: about 1 s of CAN frames at 1.4 kB/s
+#define NMEA_LOG_BLOCKS 2   // 1 kB: about 7 s of NMEA at 140 B/s
+#define SD_FLUSH_MAX_WAIT_MS 2000  // flush anyway if no quiet moment comes for this long
+
+struct BlockLog {
+    File* file;
+    uint8_t* buf;
+    uint16_t size;   // bytes, a whole number of blocks
+    uint16_t head;   // oldest byte not yet written: always the start of a block
+    uint16_t count;  // bytes waiting
+};
+static uint8_t canLogBuf[CAN_LOG_BLOCKS * SD_BLOCK_SIZE];
+static uint8_t nmeaLogBuf[NMEA_LOG_BLOCKS * SD_BLOCK_SIZE];
+static BlockLog canLog = {&dataFile, canLogBuf, sizeof(canLogBuf), 0, 0};
+static BlockLog nmeaLog = {&nmeaFile, nmeaLogBuf, sizeof(nmeaLogBuf), 0, 0};
+uint16_t sdForcedWrites = 0;        // blocks written without waiting for a quiet moment
+static bool sdFlushDue = false;
+static uint32_t sdFlushDueSince = 0;
+
+static void writeBlock(BlockLog& log) {
+    /* Write the oldest whole block. head is always the start of a block and
+     * the buffer is a whole number of blocks, so the block is contiguous. */
+    log.file->write(log.buf + log.head, SD_BLOCK_SIZE);
+    log.head += SD_BLOCK_SIZE;
+    if (log.head >= log.size) log.head = 0;
+    log.count -= SD_BLOCK_SIZE;
+}
+
+static void append(BlockLog& log, const uint8_t* data, uint8_t len) {
+    if (!*log.file) return;  // no card, or the file did not open
+    if (log.count + len > log.size) {
+        writeBlock(log);  // full: no quiet moment came in time
+        sdForcedWrites++;
+    }
+    uint16_t tail = log.head + log.count;
+    if (tail >= log.size) tail -= log.size;
+    for (uint8_t i = 0; i < len; i++) {
+        log.buf[tail] = data[i];
+        if (++tail == log.size) tail = 0;
+    }
+    log.count += len;
+}
+
+void logCANFrame(const uint8_t* frame, uint8_t len) {
+    /* Add one frame, exactly as sent to the radio, to the CAN log (.BIN). */
+    append(canLog, frame, len);
+}
 
 void logNMEAChar(char c) {
     /* Record one raw byte from the GPS module, before any parsing, so the file
@@ -35,21 +102,48 @@ void logNMEAChar(char c) {
      * checksum). Standard NMEA, so it opens in any GPS tool. Nothing is
      * recorded if gps_nmea_log is 0 in config.txt (nmeaFile is not opened).
      */
-    if (!nmeaFile) return;
-    nmeaBuf[nmeaBufLen++] = c;
-    if (nmeaBufLen >= SD_BLOCK_SIZE) {
-        nmeaFile.write(nmeaBuf, SD_BLOCK_SIZE);  // one whole block: bypasses the cache
-        nmeaBufLen = 0;
-    }
+    uint8_t b = c;
+    append(nmeaLog, &b, 1);
 }
 
-void flushSDLogs() {
-    /* Save both files' sizes in the card's directory. The partly filled NMEA
-     * block is not written here: writing it would break the block alignment
-     * (see above). */
+static void flushSDLogs() {
+    /* Save both files' sizes in the card's directory. Partly filled blocks
+     * stay in RAM: writing them would break the block alignment (see above). */
     dataFile.flush();
     if (nmeaFile) {
         nmeaFile.flush();
+    }
+}
+
+void requestSDFlush() {
+    /* Called every sd_update ms: flush at the next quiet moment. */
+    if (!sdFlushDue) {
+        sdFlushDue = true;
+        sdFlushDueSince = millis();
+    }
+}
+
+void serviceSDLogs(bool canBusQuiet) {
+    /* Called on every pass of loop(), after readCAN(). Does at most one SD
+     * card operation, and only when the CAN bus is quiet and the card is not
+     * busy, except a flush that has waited SD_FLUSH_MAX_WAIT_MS. */
+    bool flushOverdue = sdFlushDue && (millis() - sdFlushDueSince) > SD_FLUSH_MAX_WAIT_MS;
+    if (!canBusQuiet && !flushOverdue) return;
+
+    // A buffer only holds data if its file is open (see append)
+    BlockLog* log = canLog.count >= SD_BLOCK_SIZE ? &canLog
+                  : nmeaLog.count >= SD_BLOCK_SIZE ? &nmeaLog : NULL;
+    if (log) {
+        // 0 while the card is busy. Also sets this file's non-blocking write
+        // mode (it is kept per file), so the write does not wait for the card.
+        if (log->file->availableForWrite() == 0) return;
+        writeBlock(*log);
+    } else if (sdFlushDue) {
+        if (dataFile) {
+            if (!flushOverdue && dataFile.availableForWrite() == 0) return;  // card busy
+            flushSDLogs();
+        }
+        sdFlushDue = false;
     }
 }
 
