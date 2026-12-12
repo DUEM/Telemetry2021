@@ -45,7 +45,7 @@ Both branches' firmware uses the same CANApi submodule commit and the same radio
 
 | | This branch | [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE) |
 |---|---|---|
-| Receiver | Python package, run as `python3 -m Receiver.LiveTelemetry` | Single script, [`Live-Telem-05-09-2024-WIP.py`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/Live-Telem-05-09-2024-WIP.py), started by `RunTelemetry.sh` |
+| Receiver | Python package, run as `python3 -m Receiver.LiveTelemetry` (or `./RunTelem.sh`) | Single script, [`Live-Telem-05-09-2024-WIP.py`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/Live-Telem-05-09-2024-WIP.py), started by `RunTelemetry.sh` |
 | CAN definitions | Standard `.dbc` files in [dbc/](dbc/), decoded with cantools | [`CAN-decode-sheet.csv`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/CAN-decode-sheet.csv) |
 | CRC check | **Yes**: corrupted frames are not written to InfluxDB | No |
 | Timestamps | Vehicle GPS time plus the board's `millis()` | Laptop receive time |
@@ -102,6 +102,10 @@ The [live calculations](Receiver/live_calculations/README.md) and the [SolarSim 
    cd Telemetry2021
    source ~/virtualenvs/telemetry/bin/activate
    python3 -m Receiver.LiveTelemetry
+   ```
+   or, doing the same in one step (it stops with a warning if `~/virtualenvs/telemetry` does not exist):
+   ```shell
+   ./RunTelem.sh
    ```
    It first asks for the serial port, the session name (used in the output file names), which outputs to turn on (Excel, BIN, CSV, InfluxDB) and, if InfluxDB is on, its database name, username and password. The session name cannot contain spaces. If the InfluxDB database does not exist, it offers to create it or use the default (see [Receiver/README.md](Receiver/README.md#running)). Each question shows its default from [Receiver/config.yml](Receiver/config.yml), e.g. `Serial port [ default: /dev/ttyUSB0 ]:`; press Enter to use it. The answers are saved in `.env` in the directory you started it from, and from then on each question also shows the last used value, e.g. `[ default: /dev/ttyUSB0, last used: /dev/ttyUSB1 ]`: type `l` to use it, or `d` (or Enter) for the default.
    Every decoded message is then printed to the terminal, with `CRC OK` or `CRC FAIL`.
@@ -165,6 +169,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 
 ```
 ├── README.md
+├── RunTelem.sh                    (starts the receiver: activates ~/virtualenvs/telemetry, runs python3 -m Receiver.LiveTelemetry)
 ├── assets/                        (telemetry-architecture.png and its .drawio source, used above)
 ├── SETUP.md                       (building a telemetry laptop: Ubuntu / VirtualBox, InfluxDB, Grafana, VS Code)
 ├── dbc/                           (CAN database files used to decode messages, by the receiver and the tests)
