@@ -16,12 +16,12 @@ All the scripts read their settings from [config.py](config.py):
 
 | Setting | Used by | Meaning |
 |---|---|---|
-| `influxCredentials` | all | InfluxDB host, port, user, password and database |
+| `influxCredentials` | all | InfluxDB host, port, user, password and database: read from `ifCredentials` in [Receiver/config.yml](../config.yml), so they are always the receiver's |
 | `ROAD_FILE_PATH` | `road_lookup.py` | SolarSim road file, relative to the directory the script is run from |
 | `TDELTA`, `NPOINTS` | `live_power.py` | How far back to query (e.g. `"2h"`) and the maximum number of points |
 | `VEHICLE_MASS`, `MOTOR_EFF`, `CRR`, `CDA`, `RHO`, `G` | `live_power.py` | Vehicle and physical constants for the power model |
 
-`config.py` points at database `DUSCiESC`, the one the receiver writes to (set in [Receiver/config.yml](../config.yml)). If you change one, change the other.
+The InfluxDB settings are not in `config.py`: it reads them from the receiver's [Receiver/config.yml](../config.yml), so the live calculations always use the database the receiver writes to. Change them there.
 
 ## Running
 
@@ -67,4 +67,4 @@ The results are written to the measurement `live_power`.
 ## Known limitations
 
 * `live_power.py` needs all of its inputs. If there is no data in the last `TDELTA` for the velocity, the incline or either MPPT (e.g. one MPPT is not sending), it logs which inputs are missing and writes nothing.
-* The default `config.py` sets `ROAD_FILE_PATH` twice. The second value (`Road-Top-Gear-Foo-V1.dat`) is the one used, and neither road file is in this repository.
+* The default `ROAD_FILE_PATH` is `Road-Top-Gear-Foo-V1.dat` (`RoadFile-LatLon-2021.dat` is the other known road file). Neither road file is in this repository.

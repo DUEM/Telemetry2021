@@ -69,6 +69,7 @@ Request from the telemetry board asking the Javed MPPT to send its status (messa
 | CAN ID | 0x711 (1809) |
 | Length | 0 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Telemetry/MpptPollJaved"` |
 
 This message carries no data.
@@ -85,6 +86,7 @@ Request from the telemetry board asking the Woof MPPT to send its status (messag
 | CAN ID | 0x712 (1810) |
 | Length | 0 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Telemetry/MpptPollWoof"` |
 
 This message carries no data.
@@ -101,6 +103,7 @@ Status of the MPPT named Javed, sent in reply to each MpptPollJaved request from
 | CAN ID | 0x771 (1905) |
 | Length | 7 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Mppt/Javed"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -169,6 +172,7 @@ Status of the MPPT named Woof, sent in reply to each MpptPollWoof request from t
 | CAN ID | 0x772 (1906) |
 | Length | 7 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Mppt/Woof"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -245,6 +249,7 @@ Battery pack summary: current, voltage, state of charge and relay states.
 | CAN ID | 0x700 (1792) |
 | Length | 8 bytes |
 | Sent every | 500 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Orion/PackParameters"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -309,6 +314,7 @@ Discharge current limit and pack temperatures.
 | CAN ID | 0x701 (1793) |
 | Length | 8 bytes |
 | Sent every | 500 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Orion/CellTempsDCL"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -376,6 +382,7 @@ Lowest and highest cell voltages in the pack, and the temperature inside the BMS
 | CAN ID | 0x702 (1794) |
 | Length | 8 bytes |
 | Sent every | 500 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Orion/CellVoltages"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -437,7 +444,7 @@ SELECT "LowCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
 
 | Device (Source) | Description |
 |---|---|
-| `Telemetry` | The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the CAN bus, and polls the MPPTs. |
+| `Telemetry` | The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the data it logs and sends to the radio, but does not send them on the CAN bus. The only messages it sends on the CAN bus are its MPPT polls (MpptPollJaved and MpptPollWoof, in MPPT.dbc). |
 
 <a id="timeandfix-0x0f6"></a>
 
@@ -451,6 +458,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | CAN ID | 0x0F6 (246) |
 | Length | 8 bytes |
 | Sent every | 2000 ms |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/TimeAndFix"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -460,7 +468,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | `GpsSeconds` | Second of the GPS time. | s | none | 0 to 59 |  |
 | `GpsDay` | Day of the month of the GPS date. 0 until the GPS has obtained the time. |  | none | 0 to 31 |  |
 | `GpsMonth` | Month of the GPS date (1 to 12). 0 until the GPS has obtained the time. |  | none | 0 to 12 |  |
-| `GpsYear` | Year of the GPS date, last two digits only (e.g. 26 for 2026). |  | none | 0 to 99 |  |
+| `GpsYear` | Year of the GPS date, last two digits only (e.g. 26 for 2026). The range 20 to 79 (2020 to 2079) is used by the receiver: it only sets its clock from a TimeAndFix message with a year in this range, because before the GPS module has the date it can report a default date (e.g. in 2080). |  | none | 20 to 79 |  |
 | `GpsFix` | Whether the GPS has a position fix. |  | none | 0 to 1 | 0 = No fix, 1 = Fix |
 | `GpsFixquality` | How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix. |  | none | 0 to 8 | 0 = Invalid, 1 = GPS, 2 = Differential GPS, 3 = PPS, 4 = RTK fixed, 5 = RTK float, 6 = Estimated (dead reckoning), 7 = Manual input, 8 = Simulation |
 
@@ -524,6 +532,7 @@ Speed and direction of travel from the GPS. Sent every gps_update ms while the G
 | CAN ID | 0x0F7 (247) |
 | Length | 8 bytes |
 | Sent every | 2000 ms |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/SpeedAndAngle"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -579,6 +588,7 @@ GPS latitude. No longer sent: replaced by GpsPosition (0x0FB) in November 2026, 
 | CAN ID | 0x0F8 (248) |
 | Length | 5 bytes |
 | Sent every | not known |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/Latitude"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -628,6 +638,7 @@ GPS longitude. No longer sent: replaced by GpsPosition (0x0FB) in November 2026,
 | CAN ID | 0x0F9 (249) |
 | Length | 5 bytes |
 | Sent every | not known |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/Longitude"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -677,6 +688,7 @@ GPS altitude and the number of satellites in use. Sent every gps_update ms while
 | CAN ID | 0x0FA (250) |
 | Length | 5 bytes |
 | Sent every | 2000 ms |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/AltitudeAndSatellites"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -726,6 +738,7 @@ GPS position: latitude and longitude from the same fix in one message, so they c
 | CAN ID | 0x0FB (251) |
 | Length | 8 bytes |
 | Sent every | 2000 ms |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/GpsPosition"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -781,6 +794,7 @@ Telemetry board health. Sent every status_update ms (500 ms in Telemetry/config.
 | CAN ID | 0x111 (273) |
 | Length | 8 bytes |
 | Sent every | 500 ms |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/SystemStatusMessages"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -863,6 +877,7 @@ Drive command from the driver controls to the motor controller: target speed and
 | CAN ID | 0x101 (257) |
 | Length | 8 bytes |
 | Sent every | 100 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"DriverControls/SpeedValCurrVal"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -918,6 +933,7 @@ Power command from the driver controls: limit on the current drawn from the batt
 | CAN ID | 0x102 (258) |
 | Length | 8 bytes |
 | Sent every | 500 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"DriverControls/Maxbuscurrent"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -973,6 +989,7 @@ Motor controller identification. Sent once a second.
 | CAN ID | 0x300 (768) |
 | Length | 8 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/IdentificationInfo"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1028,6 +1045,7 @@ Motor controller status: which limits are active, errors, and CAN error counts.
 | CAN ID | 0x301 (769) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/StatusInformation"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1092,6 +1110,7 @@ Battery-side (DC bus) voltage and current at the motor controller.
 | CAN ID | 0x302 (770) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/BusMeasurement"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1147,6 +1166,7 @@ Motor speed and vehicle speed.
 | CAN ID | 0x303 (771) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Velocity"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1202,6 +1222,7 @@ Current in two of the motor's three phases.
 | CAN ID | 0x304 (772) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/PhaseCurrent"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1257,6 +1278,7 @@ Voltage applied to the motor, as a vector (mainly for motor tuning).
 | CAN ID | 0x305 (773) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/MotorVoltageVector"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1312,6 +1334,7 @@ Current in the motor, as a vector (mainly for motor tuning).
 | CAN ID | 0x306 (774) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/MotorCurrentVector"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1367,6 +1390,7 @@ Back-EMF (the voltage generated by the spinning motor), as a vector.
 | CAN ID | 0x307 (775) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/MotorBackemfVector"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1422,6 +1446,7 @@ Voltage of the controller's internal 15 V supply rail.
 | CAN ID | 0x308 (776) |
 | Length | 8 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Rail_15V"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1477,6 +1502,7 @@ Voltages of the controller's internal 3.3 V and 1.9 V supply rails.
 | CAN ID | 0x309 (777) |
 | Length | 8 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Rail_3_3VAnd1_9V"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1532,6 +1558,7 @@ Cooling fan drive and speed (WaveSculptor20 layout). Marked reserved and not act
 | CAN ID | 0x30A (778) |
 | Length | 8 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Reserved1"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1587,6 +1614,7 @@ Motor and controller heatsink temperatures.
 | CAN ID | 0x30B (779) |
 | Length | 8 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/SinkMotorTemperature"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1642,6 +1670,7 @@ Temperature of the controller's processor board.
 | CAN ID | 0x30C (780) |
 | Length | 8 bytes |
 | Sent every | 5000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/DspBoardTemperature"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1697,6 +1726,7 @@ Reserved message: marked reserved and not active in the 2023 CAN bus config spre
 | CAN ID | 0x30D (781) |
 | Length | 8 bytes |
 | Sent every | 5000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Reserved"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1752,6 +1782,7 @@ Distance travelled and charge used since the controller was reset.
 | CAN ID | 0x30E (782) |
 | Length | 8 bytes |
 | Sent every | 1000 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/OdoBusAmphours"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1807,6 +1838,7 @@ Slip speed (only meaningful with an induction motor).
 | CAN ID | 0x317 (791) |
 | Length | 8 bytes |
 | Sent every | 200 ms |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/SlipSpeedMeasurement"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
@@ -1862,6 +1894,7 @@ Current dial setting from the driver controls (DriverSetCurrent in the ESC-CODE 
 | CAN ID | 0x500 (1280) |
 | Length | 8 bytes |
 | Sent every | not known |
+| On the CAN bus | yes |
 | InfluxDB measurement | `"DriverControls/DialCurrent"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |

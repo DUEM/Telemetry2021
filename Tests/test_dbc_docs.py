@@ -2,7 +2,6 @@
 
 See dbc/README.md for how the documentation is organised.
 """
-import cantools
 import pytest
 
 from tools import dbc_to_markdown

@@ -42,7 +42,7 @@ BO_ 246 TimeAndFix: 8 Telemetry
  SG_ GpsSeconds : 16|8@1+ (1,0) [0|59] "s" Vector__XXX
  SG_ GpsDay : 24|8@1+ (1,0) [0|31] "" Vector__XXX
  SG_ GpsMonth : 32|8@1+ (1,0) [0|12] "" Vector__XXX
- SG_ GpsYear : 40|8@1+ (1,0) [0|99] "" Vector__XXX
+ SG_ GpsYear : 40|8@1+ (1,0) [20|79] "" Vector__XXX
  SG_ GpsFix : 48|8@1+ (1,0) [0|1] "" Vector__XXX
  SG_ GpsFixquality : 56|8@1+ (1,0) [0|8] "" Vector__XXX
 
@@ -77,14 +77,14 @@ BO_ 273 SystemStatusMessages: 8 Telemetry
  SG_ RadioDrops : 56|8@1+ (1,0) [0|255] "" Vector__XXX
 
 
-CM_ BU_ Telemetry "The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the CAN bus, and polls the MPPTs.";
+CM_ BU_ Telemetry "The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the data it logs and sends to the radio, but does not send them on the CAN bus. The only messages it sends on the CAN bus are its MPPT polls (MpptPollJaved and MpptPollWoof, in MPPT.dbc).";
 CM_ BO_ 246 "GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_update ms (Telemetry/config.txt) once the GPS has the date and time, with or without a position fix (GpsFix says which; firmware before December 2026 sent it only with a fix), and once at start-up. The receiver uses it to set the clock for every other message.";
 CM_ SG_ 246 GpsHour "Hour of the GPS time, UTC (0 to 23).";
 CM_ SG_ 246 GpsMinute "Minute of the GPS time.";
 CM_ SG_ 246 GpsSeconds "Second of the GPS time.";
 CM_ SG_ 246 GpsDay "Day of the month of the GPS date. 0 until the GPS has obtained the time.";
 CM_ SG_ 246 GpsMonth "Month of the GPS date (1 to 12). 0 until the GPS has obtained the time.";
-CM_ SG_ 246 GpsYear "Year of the GPS date, last two digits only (e.g. 26 for 2026).";
+CM_ SG_ 246 GpsYear "Year of the GPS date, last two digits only (e.g. 26 for 2026). The range 20 to 79 (2020 to 2079) is used by the receiver: it only sets its clock from a TimeAndFix message with a year in this range, because before the GPS module has the date it can report a default date (e.g. in 2080).";
 CM_ SG_ 246 GpsFix "Whether the GPS has a position fix.";
 CM_ SG_ 246 GpsFixquality "How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix.";
 CM_ BO_ 247 "Speed and direction of travel from the GPS. Sent every gps_update ms while the GPS has a position fix.";
@@ -112,12 +112,21 @@ CM_ SG_ 273 CanOverflows "Number of times since the last status message that the
 CM_ SG_ 273 MaxLoopTime "Longest pass of the board's main loop since the last status message, in ms, rounded up and capped at 255. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (e.g. while writing to the SD card) are when messages are lost. Always 0 from firmware before December 2026, which did not measure it (the byte was a spare).";
 CM_ SG_ 273 RadioDrops "Number of messages since the last status message that the board left out of the radio stream because its 512-byte radio send queue was full, capped at 255. They are still written to the SD card. Should be 0: the queue only fills if the board has more to send than the 115200 baud radio link can carry for several seconds. Always 0 from firmware before December 2026, which had no queue (the byte was a spare).";
 BA_DEF_ BO_  "GenMsgCycleTime" INT 0 65535;
+BA_DEF_ BO_  "SentOnCanBus" INT 0 1;
 BA_DEF_DEF_  "GenMsgCycleTime" 0;
+BA_DEF_DEF_  "SentOnCanBus" 1;
 BA_ "GenMsgCycleTime" BO_ 246 2000;
 BA_ "GenMsgCycleTime" BO_ 247 2000;
 BA_ "GenMsgCycleTime" BO_ 250 2000;
 BA_ "GenMsgCycleTime" BO_ 251 2000;
 BA_ "GenMsgCycleTime" BO_ 273 500;
+BA_ "SentOnCanBus" BO_ 246 0;
+BA_ "SentOnCanBus" BO_ 247 0;
+BA_ "SentOnCanBus" BO_ 248 0;
+BA_ "SentOnCanBus" BO_ 249 0;
+BA_ "SentOnCanBus" BO_ 250 0;
+BA_ "SentOnCanBus" BO_ 251 0;
+BA_ "SentOnCanBus" BO_ 273 0;
 VAL_ 246 GpsFix 0 "No fix" 1 "Fix" ;
 VAL_ 246 GpsFixquality 0 "Invalid" 1 "GPS" 2 "Differential GPS" 3 "PPS" 4 "RTK fixed" 5 "RTK float" 6 "Estimated (dead reckoning)" 7 "Manual input" 8 "Simulation" ;
 VAL_ 273 Power 255 "Starting up" 1 "Car on" 0 "Car off" ;

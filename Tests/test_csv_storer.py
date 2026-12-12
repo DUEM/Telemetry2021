@@ -2,10 +2,6 @@ from numpy import uint32
 import csv
 import re
 from datetime import datetime, timezone
-from pathlib import Path
-
-import pytest
-
 
 
 def test_csv_storer_creates_file(tmp_path, run_in_receiver, patch_receiver_config):
@@ -48,7 +44,7 @@ def test_csv_storer_writes_data(tmp_path, run_in_receiver, patch_receiver_config
     # Assert
     with open(csv_path, 'r') as f:
         reader = csv.reader(f)
-        headers = next(reader)
+        next(reader)  # the header row
         data_row = next(reader)
 
         assert data_row[0] == "2024-01-15T12:30:45.123000+00:00"

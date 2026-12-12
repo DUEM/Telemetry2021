@@ -72,8 +72,8 @@ def hex2influx(hex_file, telemetry_parser=None, database=None) -> None:
                                   username=credentials.username,
                                   password=credentials.password,
                                   database=database or credentials.db)
-    influx_success = influxClient.write_points(data, time_precision='ms',
-                                               protocol='line', batch_size=5000)
+    # raises an error if a write fails
+    influxClient.write_points(data, time_precision='ms', protocol='line', batch_size=5000)
     print(f"Imported to in: {time() - time_start} seconds")
 
 

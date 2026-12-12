@@ -60,6 +60,33 @@ def test_receive_flushes_a_held_piece_when_stopped():
     assert stored == [b"\x01\x02\x03"]
 
 
+def test_receive_records_the_radio_bandwidth(monkeypatch, caplog):
+    """Every bandwidthLogInterval seconds the kilobytes received per second
+    (a float) are passed to store_stats (InfluxDB), not printed on the terminal."""
+    import itertools
+    import logging
+    from types import SimpleNamespace
+    from Receiver import LiveTelemetry
+
+    # a clock that moves on 1 s each time it is read, so 100 bytes arrive per second
+    clock = itertools.count()
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda seconds: None))
+    port = FakeSerial(b"\x01" * 1000, chunk=100)
+    caplog.set_level(logging.INFO)
+    stats = []
+
+    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished(),
+                          store_stats=lambda fields, when: stats.append((fields, when)))
+
+    assert stats, "bandwidth never recorded"
+    fields, when = stats[0]
+    # 100 bytes/s, 1 kB = 1024 bytes; the bytes are not frames, so no CAN bus load
+    assert fields == {"KilobytesPerSecond": 100 / 1024, "CanBusEstimatedKilobitsPerSecond": 0.0}
+    assert all(isinstance(value, float) for value in fields.values())
+    assert when.tzinfo is not None  # UTC, like the message times
+    assert "bandwidth" not in caplog.text.lower()
+
+
 @pytest.mark.parametrize("error", [OSError(5, "Input/output error"), "SerialException"])
 def test_receive_stops_cleanly_when_the_port_is_lost(request, tmp_path, caplog, error):
     """USB unplugged or the SIL replay ended: frames received so far are kept,
@@ -492,7 +519,6 @@ def first_run_then_defaults_back(monkeypatch):
     """Answer a first run (saving .env), then put the config defaults back, as
     a new start of the receiver would."""
     from Receiver import receiver_config
-    from Receiver.LiveTelemetry import prompt_settings
 
     before = {n: getattr(receiver_config, n) for n in
               ("serialPort", "sessionLogName", "xlsxEnabled", "binEnabled", "csvEnabled", "ifCredentials")}
@@ -502,8 +528,6 @@ def first_run_then_defaults_back(monkeypatch):
 
 
 def test_settings_are_saved_in_env_in_the_run_directory(session_settings, tmp_path):
-    from Receiver.LiveTelemetry import prompt_settings
-
     start_receiver(answering("/dev/ttyUSB1", "race-day1", "yes", "", "no", "", "", "dusc", "secret"))
 
     lines = [l for l in (tmp_path / ".env").read_text().splitlines() if not l.startswith("#")]
@@ -521,8 +545,6 @@ def test_settings_are_saved_in_env_in_the_run_directory(session_settings, tmp_pa
 
 
 def test_without_env_the_prompts_show_only_the_default(session_settings, tmp_path):
-    from Receiver.LiveTelemetry import prompt_settings
-
     ask = answering(*ALL_DEFAULTS)
     start_receiver(ask)
 
@@ -579,7 +601,7 @@ def test_d_and_l_are_ordinary_answers_without_a_last_used_value(session_settings
 
 
 def test_influx_settings_are_kept_when_influx_is_off(session_settings, tmp_path):
-    from Receiver.LiveTelemetry import prompt_settings, read_last_used
+    from Receiver.LiveTelemetry import read_last_used
 
     start_receiver(answering("", "", "", "", "", "", "", "dusc", "secret"))
     start_receiver(answering("", "", "", "", "", "false"))  # not asked this time
@@ -758,3 +780,56 @@ def test_no_baud_rate_warning_at_115200(session_settings, capsys):
     start_receiver(answering(*ALL_DEFAULTS))
 
     assert "Warning: serialBaud" not in capsys.readouterr().out
+
+
+def test_receive_records_the_can_bus_load(monkeypatch):
+    """CanBusEstimatedKilobitsPerSecond counts each frame on the car's CAN bus at its exact
+    length, plus a full-length frame per CAN overflow, in kbit/s (1024 bits)."""
+    import itertools
+    from types import SimpleNamespace
+    from Receiver import LiveTelemetry
+    from Receiver import receiver_config
+    from Receiver.can_bus_load import OVERFLOW_FRAME_BITS, frame_bits
+    from Tests.test_can_bus_load import radio_frame
+
+    clock = itertools.count()  # 1 s each time it is read
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda seconds: None))
+    frames = [radio_frame(0x303, bytes(8))] * 10 + [radio_frame(0x111, [1, 255, 255, 103, 1, 2, 20, 0])]
+    data = b"".join(frame + END_OF_FRAME_MARKER for frame in frames) + b"\x00" * 400
+    port = FakeSerial(data, chunk=100)
+    stats = []
+
+    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished(),
+                          store_stats=lambda fields, when: stats.append(fields))
+
+    bits = sum(s["CanBusEstimatedKilobitsPerSecond"] for s in stats) * 1024 * receiver_config.bandwidthLogInterval
+    assert round(bits) == 10 * frame_bits(0x303, bytes(8)) + 2 * OVERFLOW_FRAME_BITS
+
+
+def test_receive_sleeps_when_nothing_is_waiting(monkeypatch):
+    """With no bytes waiting the loop sleeps IDLE_SLEEP instead of spinning;
+    while data keeps arriving it does not sleep."""
+    from types import SimpleNamespace
+    import time as real_time
+    from Receiver import LiveTelemetry
+
+    sleeps = []
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=real_time.monotonic, sleep=sleeps.append))
+
+    class IdlePort:
+        in_waiting = 0
+
+        def read(self, size):
+            raise AssertionError("nothing to read")
+
+    passes = iter(range(3))
+    LiveTelemetry.receive(IdlePort(), store=lambda frame: None,
+                          keep_running=lambda: next(passes, None) is not None,
+                          store_stats=lambda fields, when: None)
+    assert sleeps == [LiveTelemetry.IDLE_SLEEP] * 3
+
+    sleeps.clear()
+    port = FakeSerial(b"\x01" * 100, chunk=10)
+    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished(),
+                          store_stats=lambda fields, when: None)
+    assert sleeps == []

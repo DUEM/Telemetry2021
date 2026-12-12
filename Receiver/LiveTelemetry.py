@@ -3,15 +3,18 @@ from influxdb import InfluxDBClient
 from influxdb.exceptions import InfluxDBClientError, InfluxDBServerError
 from requests.exceptions import RequestException
 from Receiver import receiver_config
+from Receiver.can_bus_load import CanBusLoad
 from Receiver.frame_reader import END_OF_FRAME_MARKER, FrameAssembler
 from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports, suggest_port
-from Receiver.telemetry_storer import store_data, end_session
+from Receiver.telemetry_storer import store_data, store_receiver_stats, end_session
 import atexit
 import errno
 import logging
 import re
 import signal
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -31,7 +34,16 @@ def sigintHandler(sig, frame):
     onProgramExit()
 
 
-def receive(connection, store=store_data, keep_running=lambda: keepLooping):
+# With no bytes waiting, sleep this long (seconds) before checking the port
+# again, instead of looping straight away and keeping a CPU core at 100 %. The
+# operating system buffers the serial port meanwhile (4096 bytes on Linux,
+# about 3 s of radio traffic), so no data is lost. (From Ben Jennery's
+# receiver-buffering branch.)
+IDLE_SLEEP = 0.005
+
+
+def receive(connection, store=store_data, keep_running=lambda: keepLooping,
+            store_stats=store_receiver_stats):
     """Radio listen loop: split the byte stream on the end of frame marker and
     pass each frame to `store`.
 
@@ -42,9 +54,23 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping):
     that cannot be completed (frames run together after radio losses) are
     split off and stored; the bytes left are stored and reported as a CRC
     failure, as before. Returns the FrameAssembler, for its counts.
+
+    Every bandwidthLogInterval seconds (Receiver/config.yml) it passes to
+    `store_stats`, which
+    records them in InfluxDB (measurement Receiver/RadioLink, laptop time)
+    once the first frame has arrived, both as floats with 1 k = 1024:
+    * KilobytesPerSecond: the radio bandwidth, kilobytes received per second;
+    * CanBusEstimatedKilobitsPerSecond: the estimated CAN bus load on the car, kilobits
+      per second, from the exact bus length of each frame received plus one
+      full-length frame per CAN overflow the board reports (see
+      can_bus_load.py).
+    They are not printed on the terminal.
     """
     assembler = FrameAssembler()
     frameBuffer = bytearray()
+    bytes_received = 0  # since the last bandwidth log line
+    can_load = CanBusLoad()  # CAN bus bits since the last bandwidth log line
+    last_bandwidth_log = time.monotonic()
     while keep_running():
         try:
             waiting = connection.in_waiting  # number of bytes ready to be processed
@@ -52,13 +78,26 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping):
         except OSError as e:  # port gone: USB unplugged, or the SIL replay ended (serial.SerialException is an OSError)
             logging.error("Serial port lost (%s): stopping the receiver", e)
             break
+        if not data:
+            time.sleep(IDLE_SLEEP)  # nothing waiting: do not spin
         for byte in data:
             if byte == END_OF_FRAME_MARKER[0]:
                 for frame in assembler.push(frameBuffer):
+                    can_load.add_frame(frame)
                     store(frame)
                 frameBuffer = bytearray()  # reset buffer
             else:
                 frameBuffer.append(byte)
+        # radio bandwidth (kilobytes/s) and CAN bus load (kilobits/s), recorded every few seconds
+        bytes_received += len(data)
+        elapsed = time.monotonic() - last_bandwidth_log
+        if elapsed >= receiver_config.bandwidthLogInterval:
+            kilobytes_per_second = bytes_received / elapsed / 1024.0  # kB/s (1 kB = 1024 bytes), always a float
+            can_kilobits_per_second = can_load.take_bits() / elapsed / 1024.0  # kbit/s (1 kbit = 1024 bits)
+            store_stats({"KilobytesPerSecond": kilobytes_per_second,
+                         "CanBusEstimatedKilobitsPerSecond": can_kilobits_per_second}, datetime.now(timezone.utc))
+            bytes_received = 0
+            last_bandwidth_log = time.monotonic()
     for frame in assembler.flush():  # pieces held back when the loop stopped
         store(frame)
     return assembler  # its counts: rejoined, split

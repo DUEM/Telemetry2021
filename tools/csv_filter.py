@@ -228,8 +228,8 @@ def parse_args(argv=None):
     )
     parser.add_argument(
         "-c", "--column", type=int,
-        help=f"column holding the IDs to filter on, counting from 1: 2 = message "
-        f"name (default), 3 = source device (asked for if neither -c nor -m is given)",
+        help="column holding the IDs to filter on, counting from 1: 2 = message "
+        "name (default), 3 = source device (asked for if neither -c nor -m is given)",
     )
     parser.add_argument("-m", "--message", help="ID to keep, e.g. PackParameters")
     parser.add_argument("-f", "--field", help="field to plot, e.g. PackSoc")

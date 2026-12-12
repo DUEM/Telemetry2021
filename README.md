@@ -195,6 +195,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   ├── serial_port.py             (lists the serial ports and suggests which is the XBee)
 │   ├── config.yml                 (receiver settings: serial port, output on/off switches and folders, InfluxDB credentials, DBC file list)
 │   ├── receiver_config.py         (reads and checks config.yml)
+│   ├── can_bus_load.py            (estimates the car's CAN bus load in bits from the frames received, for InfluxDB)
 │   ├── frame_reader.py            (splits a capture into frames on 0x7E, re-joining split frames and splitting frames run together)
 │   ├── telemetry_parser.py        (CRC check, timestamps, decoding)
 │   ├── can_dbc_decoder.py         (DBC lookup with cantools)

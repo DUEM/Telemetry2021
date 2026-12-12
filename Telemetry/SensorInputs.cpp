@@ -205,12 +205,19 @@ long whenTimeFix() {
 
 void powerStatus() {
     /* Check status.
-     * Update and send if there has been a change.
+     * Update and send if there has been a change, and always on the first
+     * call (the first loop after setup), so that Power is set from the input
+     * even if the car is already off at start-up: without this, car_on starts
+     * false, an input already at 0 never counts as a change, and Power stayed
+     * 0xFF ("starting up") until the input first changed.
      * Flush SD to ensure event recorded
      * Code proceeds as normal; BMS messages can still be received when safestate.
      */
-    if (car_on != digitalRead(SLEEP_INT)) {
-        car_on = !car_on;
+    static bool powerKnown = false;  // false until the input has been read once
+    bool sleepInput = digitalRead(SLEEP_INT);  // read once, so the test and the value agree
+    if (!powerKnown || car_on != sleepInput) {
+        powerKnown = true;
+        car_on = sleepInput;
         //updateStatus(0, car_on);
         setPowerStatus(car_on);
         //sendMessage(sysStatus);

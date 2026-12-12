@@ -25,6 +25,9 @@ def test_shipped_settings():
     # the on/off switches are changed in config.yml as needed: only check their type
     assert all(type(settings[n]) is bool for n in ("xlsxEnabled", "csvEnabled", "binEnabled"))
     assert settings["xlsxSaveInterval"] == 10.0
+    assert settings["bandwidthLogInterval"] == 5.0
+    assert (settings["influxBatchSeconds"], settings["influxBatchPoints"]) == (0.5, 500)
+    assert (settings["influxTimeout"], settings["influxRetryAfter"]) == (2.0, 5.0)
     # relative folders are under the repository root, whatever the working directory
     assert settings["sessionLogsFolder"] == REPO_ROOT / "session-logs"
     assert settings["xlsxOutputFolder"] == REPO_ROOT / "session-logs" / "excel"
@@ -43,7 +46,8 @@ def test_module_values_come_from_config_yml():
     settings = load_config()
     # the outputs and InfluxDB settings are replaced for every test by conftest
     for name in ("serialPort", "serialBaud", "sessionLogsFolder", "sessionLogName",
-                 "xlsxSaveInterval", "dbc_folder", "dbc_files"):
+                 "xlsxSaveInterval", "bandwidthLogInterval", "influxBatchSeconds",
+                 "influxBatchPoints", "influxTimeout", "influxRetryAfter", "dbc_folder", "dbc_files"):
         assert getattr(receiver_config, name) == settings[name], name
 
 
@@ -94,6 +98,11 @@ def test_whole_number_is_accepted_as_a_number(write_config):
         ({"serialBaud": "fast"}, "serialBaud must be a whole number, not 'fast'"),
         ({"serialBaud": True}, "serialBaud must be a whole number, not True"),
         ({"xlsxSaveInterval": "10s"}, "xlsxSaveInterval must be a number, not '10s'"),
+        ({"bandwidthLogInterval": "5s"}, "bandwidthLogInterval must be a number, not '5s'"),
+        ({"bandwidthLogInterval": 0}, "bandwidthLogInterval must be more than 0, not 0"),
+        ({"influxBatchPoints": 0}, "influxBatchPoints must be more than 0, not 0"),
+        ({"influxBatchPoints": 0.5}, "influxBatchPoints must be a whole number, not 0.5"),
+        ({"influxTimeout": -1}, "influxTimeout must be more than 0, not -1"),
         ({"dbc_files": "Orion.dbc"}, "dbc_files must be a list of file names"),
         ({"csvOutputFolder": "/tmp/csv"}, "csvOutputFolder must be a folder name inside sessionLogsFolder (e.g. csv), not '/tmp/csv'"),
         ({"binOutputFolder": "~/BIN"}, "binOutputFolder must be a folder name inside sessionLogsFolder (e.g. csv), not '~/BIN'"),

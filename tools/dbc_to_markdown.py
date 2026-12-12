@@ -29,6 +29,15 @@ OUTPUT = DBC_DIR / "SIGNALS.md"
 VECTOR_INDEPENDENT_SIGNALS_ID = 0xC0000000
 
 
+
+def on_can_bus(m):
+    """The SentOnCanBus attribute: "no" for messages the telemetry board only
+    logs and sends to the radio, else "yes" (the default)."""
+    attribute = (m.dbc.attributes if m.dbc else {}).get("SentOnCanBus")
+    if attribute is not None and not attribute.value:
+        return "no: the telemetry board only logs it and sends it to the radio"
+    return "yes"
+
 def load(dbc_file: Path) -> cantools.database.Database:
     return cantools.database.load_file(dbc_file, strict=True)
 
@@ -150,6 +159,7 @@ def render() -> str:
                 f"| CAN ID | 0x{m.frame_id:03X} ({m.frame_id}) |",
                 f"| Length | {m.length} bytes |",
                 f"| Sent every | {f'{m.cycle_time} ms' if m.cycle_time else 'not known'} |",
+                f"| On the CAN bus | {on_can_bus(m)} |",
                 f'| InfluxDB measurement | `"{measurement(m)}"` |',
                 "",
             ]

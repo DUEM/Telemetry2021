@@ -1,7 +1,6 @@
 """Unit tests for TelemetryParser core functionality."""
 
 from datetime import datetime, timedelta, timezone
-from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -423,3 +422,34 @@ class TestTimeBeforeGps:
 
         assert name == "TimeAndFix"
         assert msg_time == datetime(2026, 9, 12, 15, 15, 0, tzinfo=timezone.utc)
+
+
+def test_gps_time_id_and_years_come_from_the_dbc_files(run_in_receiver, patch_receiver_config, monkeypatch, tmp_path):
+    """The parser finds the GPS time message by its name in the DBC files: its
+    CAN ID and the years accepted (GpsYear's range) are not set in the code."""
+    from Receiver import receiver_config
+    from Receiver.telemetry_parser import TelemetryParser
+
+    # the shipped DBC files: TimeAndFix is 0x0F6, years 20 to 79
+    parser = TelemetryParser()
+    assert (parser.gps_time_id, parser.gps_year_min, parser.gps_year_max) == (0x0F6, 20, 79)
+
+    # a copy of Telemetry.dbc with TimeAndFix moved to 0x0E0 and years 25 to 30
+    dbc = (receiver_config.dbc_folder / "Telemetry.dbc").read_text()
+    dbc = dbc.replace("BO_ 246 TimeAndFix", "BO_ 224 TimeAndFix").replace(" 246 ", " 224 ")
+    dbc = dbc.replace("SG_ GpsYear : 40|8@1+ (1,0) [20|79]", "SG_ GpsYear : 40|8@1+ (1,0) [25|30]")
+    (tmp_path / "Telemetry.dbc").write_text(dbc)
+    monkeypatch.setattr(receiver_config, "dbc_files", [tmp_path / "Telemetry.dbc"])
+
+    parser = TelemetryParser()
+    assert (parser.gps_time_id, parser.gps_year_min, parser.gps_year_max) == (0x0E0, 25, 30)
+    # a valid 2026 date at the new ID sets the clock; 2024 is now out of range
+    fix_2026 = TestTelemetryParserGpsDate.frame(TestTelemetryParserGpsDate.FIX_2026)
+    fix_2026[4:6] = b"\x00\xe0"
+    from crccheck.crc import Crc16Modbus
+    fix_2026[-2:] = Crc16Modbus.calc(fix_2026[:-2]).to_bytes(2, "big")
+    _, _, _, msg_time, _ = parser.translate_msg(fix_2026)
+    assert msg_time == datetime(2026, 9, 12, 15, 15, 0, tzinfo=timezone.utc)
+    assert parser.update_last_gps_time(
+        {"GpsHour": 1, "GpsMinute": 0, "GpsSeconds": 0, "GpsDay": 1, "GpsMonth": 1, "GpsYear": 24}, 0
+    ) is None and parser.last_gps_time.year == 2026
