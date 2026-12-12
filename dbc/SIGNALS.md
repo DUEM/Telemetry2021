@@ -467,7 +467,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | `GpsSeconds` | Second of the GPS time. | s | none | 0 to 59 |  |
 | `GpsDay` | Day of the month of the GPS date. 0 until the GPS has obtained the time. |  | none | 0 to 31 |  |
 | `GpsMonth` | Month of the GPS date (1 to 12). 0 until the GPS has obtained the time. |  | none | 0 to 12 |  |
-| `GpsYear` | Year of the GPS date, last two digits only (e.g. 26 for 2026). |  | none | 0 to 99 |  |
+| `GpsYear` | Year of the GPS date, last two digits only (e.g. 26 for 2026). The range 20 to 79 (2020 to 2079) is used by the receiver: it only sets its clock from a TimeAndFix message with a year in this range, because before the GPS module has the date it can report a default date (e.g. in 2080). |  | none | 20 to 79 |  |
 | `GpsFix` | Whether the GPS has a position fix. |  | none | 0 to 1 | 0 = No fix, 1 = Fix |
 | `GpsFixquality` | How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix. |  | none | 0 to 8 | 0 = Invalid, 1 = GPS, 2 = Differential GPS, 3 = PPS, 4 = RTK fixed, 5 = RTK float, 6 = Estimated (dead reckoning), 7 = Manual input, 8 = Simulation |
 

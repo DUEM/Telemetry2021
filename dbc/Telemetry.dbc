@@ -42,7 +42,7 @@ BO_ 246 TimeAndFix: 8 Telemetry
  SG_ GpsSeconds : 16|8@1+ (1,0) [0|59] "s" Vector__XXX
  SG_ GpsDay : 24|8@1+ (1,0) [0|31] "" Vector__XXX
  SG_ GpsMonth : 32|8@1+ (1,0) [0|12] "" Vector__XXX
- SG_ GpsYear : 40|8@1+ (1,0) [0|99] "" Vector__XXX
+ SG_ GpsYear : 40|8@1+ (1,0) [20|79] "" Vector__XXX
  SG_ GpsFix : 48|8@1+ (1,0) [0|1] "" Vector__XXX
  SG_ GpsFixquality : 56|8@1+ (1,0) [0|8] "" Vector__XXX
 
@@ -80,7 +80,7 @@ CM_ SG_ 246 GpsMinute "Minute of the GPS time.";
 CM_ SG_ 246 GpsSeconds "Second of the GPS time.";
 CM_ SG_ 246 GpsDay "Day of the month of the GPS date. 0 until the GPS has obtained the time.";
 CM_ SG_ 246 GpsMonth "Month of the GPS date (1 to 12). 0 until the GPS has obtained the time.";
-CM_ SG_ 246 GpsYear "Year of the GPS date, last two digits only (e.g. 26 for 2026).";
+CM_ SG_ 246 GpsYear "Year of the GPS date, last two digits only (e.g. 26 for 2026). The range 20 to 79 (2020 to 2079) is used by the receiver: it only sets its clock from a TimeAndFix message with a year in this range, because before the GPS module has the date it can report a default date (e.g. in 2080).";
 CM_ SG_ 246 GpsFix "Whether the GPS has a position fix.";
 CM_ SG_ 246 GpsFixquality "How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix.";
 CM_ BO_ 247 "Speed and direction of travel from the GPS. Sent every gps_update ms while the GPS has a position fix.";

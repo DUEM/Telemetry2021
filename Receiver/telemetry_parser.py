@@ -12,15 +12,30 @@ from Receiver.can_dbc_decoder import DbcDecoder
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
 
-# GPS dates are accepted only for two-digit years in this range (2020 to 2079),
-# see TelemetryParser.update_last_gps_time
-GPS_YEAR_MIN = 20
-GPS_YEAR_MAX = 79
+# The DBC message the receiver sets its clock from, and its year signal. Its
+# CAN ID, and the range of years accepted (two digits, e.g. 20 to 79 for 2020
+# to 2079), come from the DBC files: see TelemetryParser.update_last_gps_time
+GPS_TIME_MESSAGE = "TimeAndFix"
+GPS_YEAR_SIGNAL = "GpsYear"
 
 
 class TelemetryParser:
     def __init__(self):
         self.decoder = DbcDecoder()
+        # The GPS time message's CAN ID (as sent over the radio: its lowest 16
+        # bits) and the years accepted, from the DBC files
+        try:
+            gps_time_message = self.decoder.database.get_message_by_name(GPS_TIME_MESSAGE)
+        except KeyError:
+            logger.error(
+                "No %s message in the DBC files: timestamps cannot follow GPS time",
+                GPS_TIME_MESSAGE,
+            )
+            gps_time_message = None
+        self.gps_time_id = None if gps_time_message is None else gps_time_message.frame_id & 0xFFFF
+        year = None if gps_time_message is None else gps_time_message.get_signal_by_name(GPS_YEAR_SIGNAL)
+        self.gps_year_min = year.minimum if year is not None and year.minimum is not None else 0
+        self.gps_year_max = year.maximum if year is not None and year.maximum is not None else 99
         # Time reference: a frame's time is last_gps_time plus the board's
         # millis since time_fetched (uint32, so the subtraction wraps around
         # correctly). Set from each valid TimeAndFix GPS message. Until the
@@ -115,7 +130,7 @@ class TelemetryParser:
             logger.warning("CAN ID %x could not be decoded: %s", can_id, error)
             return "DECODE ERROR", "ERROR", {"ID": can_id, "DLC": dlc}, msg_time, msg_crc_status
 
-        if can_id == 0x0F6 and decoded_message["GpsDay"] != 0:
+        if can_id == self.gps_time_id and decoded_message["GpsDay"] != 0:
             self.update_last_gps_time(decoded_message, received_millis_time)
             msg_time = self.__get_time(received_millis_time)  # its own GPS time
         return message_name, message_source, decoded_message, msg_time, msg_crc_status
@@ -126,7 +141,8 @@ class TelemetryParser:
         # a default date in 2080 (e.g. 2080-01-06), without a position fix.
         # Only accept plausible years. A fix is not required: the module often
         # has the correct time before it has a position.
-        if not GPS_YEAR_MIN <= gps_message["GpsYear"] <= GPS_YEAR_MAX:
+        # The years accepted are GpsYear's range in the DBC files
+        if not self.gps_year_min <= gps_message["GpsYear"] <= self.gps_year_max:
             if not self._gps_date_rejected:
                 logger.warning(
                     "Ignoring implausible GPS date (year %i) until a valid one arrives: %s",
