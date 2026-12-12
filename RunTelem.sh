@@ -4,7 +4,7 @@
 # Activates the virtual environment ~/virtualenvs/telemetry (see README.md,
 # "First-time setup") and runs the receiver from the top of the repository,
 # wherever this script is started from. Any arguments are passed on to the
-# receiver.
+# receiver. Works with bash, or with sh (dash on Ubuntu): ./RunTelem.sh or sh RunTelem.sh
 
 VENV="$HOME/virtualenvs/telemetry"
 
@@ -18,7 +18,7 @@ if [ ! -f "$VENV/bin/activate" ]; then
 fi
 
 # shellcheck source=/dev/null
-source "$VENV/bin/activate" || { echo "ERROR: could not activate $VENV" >&2; exit 1; }
+. "$VENV/bin/activate" || { echo "ERROR: could not activate $VENV" >&2; exit 1; }
 
 # Run from the repository root so the Receiver package is found
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
