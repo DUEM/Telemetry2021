@@ -64,6 +64,7 @@ BA_ "GenMsgCycleTime" BO_ 1905 1000;
 | `CM_ BU_` / `CM_ BO_` / `CM_ SG_` | A comment (description) for a device, a message or a signal |
 | `VAL_` | A value table: what particular values of a signal mean (here 1 means "Yes"). The receiver still stores the number; the table is documentation |
 | `BA_ "GenMsgCycleTime"` | How often the message is sent, in milliseconds |
+| `BA_ "SentOnCanBus"` | `0` for a message that is not on the CAN bus: the telemetry board's own GPS and status messages, which it only logs and sends to the radio (defined in [Telemetry.dbc](Telemetry.dbc), default `1`). The receiver leaves these out of its estimate of the CAN bus load ([can_bus_load.py](../Receiver/can_bus_load.py)). Give any new message the board only logs `BA_ "SentOnCanBus" BO_ <id> 0;` |
 | `SIG_VALTYPE_ ... : 1` | The signal is a 32-bit floating point (decimal) number |
 
 ## From the CAN bus to Grafana
