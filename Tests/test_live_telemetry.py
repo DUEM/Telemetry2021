@@ -70,7 +70,7 @@ def test_receive_records_the_radio_bandwidth(monkeypatch, caplog):
 
     # a clock that moves on 1 s each time it is read, so 100 bytes arrive per second
     clock = itertools.count()
-    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda seconds: None))
     port = FakeSerial(b"\x01" * 1000, chunk=100)
     caplog.set_level(logging.INFO)
     stats = []
@@ -798,7 +798,7 @@ def test_receive_records_the_can_bus_load(monkeypatch):
     from Tests.test_can_bus_load import radio_frame
 
     clock = itertools.count()  # 1 s each time it is read
-    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda seconds: None))
     frames = [radio_frame(0x303, bytes(8))] * 10 + [radio_frame(0x111, [1, 255, 255, 103, 1, 2, 20, 0])]
     data = b"".join(frame + END_OF_FRAME_MARKER for frame in frames) + b"\x00" * 400
     port = FakeSerial(data, chunk=100)
@@ -809,3 +809,32 @@ def test_receive_records_the_can_bus_load(monkeypatch):
 
     bits = sum(s["CanBusEstimatedKilobitsPerSecond"] for s in stats) * 1024 * receiver_config.bandwidthLogInterval
     assert round(bits) == 10 * frame_bits(0x303, bytes(8)) + 2 * OVERFLOW_FRAME_BITS
+
+
+def test_receive_sleeps_when_nothing_is_waiting(monkeypatch):
+    """With no bytes waiting the loop sleeps IDLE_SLEEP instead of spinning;
+    while data keeps arriving it does not sleep."""
+    from types import SimpleNamespace
+    import time as real_time
+    from Receiver import LiveTelemetry
+
+    sleeps = []
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=real_time.monotonic, sleep=sleeps.append))
+
+    class IdlePort:
+        in_waiting = 0
+
+        def read(self, size):
+            raise AssertionError("nothing to read")
+
+    passes = iter(range(3))
+    LiveTelemetry.receive(IdlePort(), store=lambda frame: None,
+                          keep_running=lambda: next(passes, None) is not None,
+                          store_stats=lambda fields, when: None)
+    assert sleeps == [LiveTelemetry.IDLE_SLEEP] * 3
+
+    sleeps.clear()
+    port = FakeSerial(b"\x01" * 100, chunk=10)
+    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished(),
+                          store_stats=lambda fields, when: None)
+    assert sleeps == []

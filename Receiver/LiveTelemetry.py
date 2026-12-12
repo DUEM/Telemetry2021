@@ -34,6 +34,14 @@ def sigintHandler(sig, frame):
     onProgramExit()
 
 
+# With no bytes waiting, sleep this long (seconds) before checking the port
+# again, instead of looping straight away and keeping a CPU core at 100 %. The
+# operating system buffers the serial port meanwhile (4096 bytes on Linux,
+# about 3 s of radio traffic), so no data is lost. (From Ben Jennery's
+# receiver-buffering branch.)
+IDLE_SLEEP = 0.005
+
+
 def receive(connection, store=store_data, keep_running=lambda: keepLooping,
             store_stats=store_receiver_stats):
     """Radio listen loop: split the byte stream on the end of frame marker and
@@ -70,6 +78,8 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
         except OSError as e:  # port gone: USB unplugged, or the SIL replay ended (serial.SerialException is an OSError)
             logging.error("Serial port lost (%s): stopping the receiver", e)
             break
+        if not data:
+            time.sleep(IDLE_SLEEP)  # nothing waiting: do not spin
         for byte in data:
             if byte == END_OF_FRAME_MARKER[0]:
                 for frame in assembler.push(frameBuffer):
