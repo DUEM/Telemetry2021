@@ -11,7 +11,9 @@
  * into CANApi at the next regeneration: once CANApi defines it (and UseMsgList
  * enables it), the guard below skips this copy.
  */
-#include "src/CANApi/CANHelper.hpp"
+// CanApiv04.hpp, not CANHelper.hpp: CANHelper.hpp has no include guard, so
+// including it directly redefines everything already included through CanApiv04.hpp
+#include "src/CANApi/CanApiv04.hpp"
 
 #ifndef USE_MSG_Telemetry_GpsPosition
 #define CAN_ID_Telemetry_GpsPosition 0x0FB
