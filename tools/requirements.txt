@@ -1,4 +1,7 @@
-# check_xbee_settings.py only needs pyserial. The other tools (hex2csv.py,
-# hex2influx.py, batch_Read_Hex.py, dbc_to_markdown.py, compare_bins.py) use the receiver's
-# packages: install ../Receiver/requirements.txt for those.
+# check_xbee_settings.py only needs pyserial, and csv_filter.py polars and
+# matplotlib. The other tools (hex2csv.py, hex2influx.py, batch_Read_Hex.py,
+# dbc_to_markdown.py, compare_bins.py) use the receiver's packages: install
+# ../Receiver/requirements.txt for those.
 pyserial ~= 3.5 # NOT "serial", an unrelated package that clashes with the serial module
+polars >= 1.0   # csv_filter.py
+matplotlib      # csv_filter.py (plotting)
