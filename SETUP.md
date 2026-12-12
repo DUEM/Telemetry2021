@@ -72,11 +72,11 @@ Download the Ubuntu Desktop LTS `.iso` file (about 6 GB) from <https://ubuntu.co
    - **ISO Image:** choose the Ubuntu `.iso` you downloaded.
    - **OS:** Linux
    - **OS Distribution:** Ubuntu.
-   - **Version:** Ubuntu ..... (64-bit).
-5. Untick **Proceed with Unattended Installation**. You will install Ubuntu yourself in a moment, which avoids problems with the automatically created user account.
-6. **Hardware:** at least **4096 MB** memory and **2** processors.
-7. **Hard disk:** create a virtual hard disk of at least **30 GB**. It only takes up space on your computer as it fills.
-8. Click **Finish**.
+   - **Version:** Ubuntu (64-bit).
+3. Untick **Proceed with Unattended Installation**. You will install Ubuntu yourself in a moment, which avoids problems with the automatically created user account.
+4. **Hardware:** at least **4096 MB** memory and **2** processors.
+5. **Hard disk:** create a virtual hard disk of at least **30 GB**. It only takes up space on your computer as it fills.
+6. Click **Finish**.
 
 ### 1.4 Adjust the VM settings
 
@@ -104,9 +104,9 @@ These make the VM window resizable, keep the VM's clock in sync, and let you cop
    sudo apt update
    sudo apt install -y build-essential bzip2 dkms linux-headers-$(uname -r)
    ```
-2. Install the VirtualBox guest additions package:
+2. Install the VirtualBox guest additions (shared clipboard, screen resizing) from Ubuntu's packages:
    ```shell
-   sudo apt install -y virtualbox-guest-additions-iso
+   sudo apt install -y virtualbox-guest-utils virtualbox-guest-x11
    ```
 3. Restart the VM with reboot
    ```shell
@@ -284,9 +284,9 @@ Grafana draws the live dashboards in a web browser. These steps follow the offic
    4. **Database:** `DUSCiESC`
    5. **User** and **Password:** leave empty, or enter the ones from Part 4 if you turned authentication on.
    6. Click **Save & test**. It should report that the data source is working.
-6. Add the telemetry dashboard. The Peri Grafana dashboard is **not** stored in this repository:
-   * If you have an exported copy (a `.json` file), go to **Dashboards → New → Import** and upload it.
-   * Otherwise, build panels with **Dashboards → New → New dashboard → Add visualization**. Choose the InfluxDB data source, switch the query editor to raw mode (the pencil icon), and enter a query such as:
+6. Add the telemetry dashboards. The Peri Grafana dashboards are **not** stored in this repository, but in a separate `peri-grafana` folder (Battery, Electrical, Race Strategy, Race Engineer and Telemetry Board), which is not a git repository: get a copy from the team.
+   * For each `Peri - *.json` file in it, go to **Dashboards → New → Import**, upload the file and choose the InfluxDB data source. The folder's `README.md` explains what each dashboard needs.
+   * To make your own panels, use with **Dashboards → New → New dashboard → Add visualization**. Choose the InfluxDB data source, switch the query editor to raw mode (the pencil icon), and enter a query such as:
      ```
      SELECT "VehicleVelocity" FROM "Tritium/Velocity" WHERE $timeFilter
      ```
@@ -376,9 +376,7 @@ These steps follow Microsoft's instructions at <https://code.visualstudio.com/do
 4. Install the extensions for Python development:
    ```shell
    code --install-extension ms-python.python      # Python: also installs Pylance (code completion) and the Python Debugger
-   code --install-extension python.vscode-pylance # Pylint: style checks, using the repository's pylintrc
-   code --install-extension ms-python.debugpy     # python debugger
-
+   code --install-extension ms-python.pylint      # Pylint: style checks, using the repository's pylintrc
    ```
 5. Open the repository in VS Code:
    ```shell
@@ -386,13 +384,13 @@ These steps follow Microsoft's instructions at <https://code.visualstudio.com/do
    ```
    When asked **Do you trust the authors of the files in this folder?**, choose **Yes, I trust the authors**. Otherwise VS Code opens it in restricted mode, with the Python features turned off.
 6. Tell VS Code to use the telemetry virtual environment from [Part 6](#part-6-install-the-telemetry-code):
-   1. Click _"Untrusted Environment / Folder"_ (blue button, bottom right) - change to Trusted in resulting dialogue and close. 
+   1. If VS Code still shows _"Restricted Mode"_ or _"Untrusted"_ (blue button, bottom left or right), click it, choose **Trust**, and close the dialogue.
    2. Press **Ctrl+Shift+P** to open the Command Palette (VS Code's search box for every command).
    3. Type `Python: Select Interpreter` and press Enter.
    4. Choose **Enter interpreter path...** and enter `~/virtualenvs/telemetry/bin/python`.
 
    VS Code's built-in terminal (**Ctrl+`**, the key above Tab) then activates the virtual environment automatically, so you don't need the `source` command there.
-8. Set up the tests panel, so you can run and debug the tests from VS Code:
+7. Set up the tests panel, so you can run and debug the tests from VS Code:
    1. Click the flask icon (**Testing**) in the bar on the left.
    2. Click **Configure Python Tests**, choose **pytest**, then choose **.** (the root directory).
 
@@ -417,7 +415,7 @@ You can send a recorded capture through a virtual serial port, and watch it arri
    ```shell
    influx -database DUSCiESC -execute 'SHOW MEASUREMENTS'
    ```
-4. In Grafana, look at a panel. Set the **time range** (top right) to include **18 September 2026, 10:30 to 11:30 UTC**: the sample capture (iESC 2026 qualifying) takes its timestamps from the GPS in the recording, not from today's date. Only the first few frames, sent before the recording's first GPS time, are stamped with the time you ran the replay.
+4. In Grafana, look at a panel. Set the **time range** (top right) to include **18 September 2026, 10:30 to 11:40 UTC**: the sample capture (iESC 2026 qualifying) takes its timestamps from the GPS in the recording, not from today's date. Only the first few frames, sent before the recording's first GPS time, are stamped with the time you ran the replay.
 
 If you want an empty database again afterwards, delete and recreate it:
 

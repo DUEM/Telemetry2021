@@ -461,7 +461,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | `GpsMonth` | Month of the GPS date (1 to 12). 0 until the GPS has obtained the time. |  | none | 0 to 12 |  |
 | `GpsYear` | Year of the GPS date, last two digits only (e.g. 26 for 2026). |  | none | 0 to 99 |  |
 | `GpsFix` | Whether the GPS has a position fix. |  | none | 0 to 1 | 0 = No fix, 1 = Fix |
-| `GpsFixquality` | How the GPS position was obtained (NMEA fix quality). |  | none | 0 to 2 | 0 = Invalid, 1 = GPS, 2 = Differential GPS |
+| `GpsFixquality` | How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix. |  | none | 0 to 8 | 0 = Invalid, 1 = GPS, 2 = Differential GPS, 3 = PPS, 4 = RTK fixed, 5 = RTK float, 6 = Estimated (dead reckoning), 7 = Manual input, 8 = Simulation |
 
 Example InfluxDB query:
 
@@ -717,7 +717,7 @@ SELECT "GpsAltitude" FROM "Telemetry/AltitudeAndSatellites" WHERE time > now() -
 
 ### SystemStatusMessages (0x111)
 
-Telemetry board health. Sent every status_update ms (500 ms in Telemetry/config.txt, as seen in every capture from the car). Most bytes use the codes 0xFF good, 0xAA bad, 0xBB using defaults, 0x00 unknown (see Telemetry/README.md).
+Telemetry board health. Sent every status_update ms (500 ms in Telemetry/config.txt, as seen in every capture from the car). WritingToSd and GpsTimeObtained use the codes 0xFF good, 0xAA bad, 0xBB using defaults, 0x00 unknown; Power and Flag are 0 or 1 from input pins; LoadedConfig is the log file number; the last three bytes are counts and a time (see each signal, and Telemetry/README.md).
 
 | | |
 |---|---|
@@ -732,7 +732,7 @@ Telemetry board health. Sent every status_update ms (500 ms in Telemetry/config.
 | `Power` | 0xFF while the board is starting up. After that, the state of the sleep input (pin 33): 1 = car on, 0 = car off. TODO: add what the sleep input (pin 33) is wired to on Peri. |  | none |  | 255 = Starting up, 1 = Car on, 0 = Car off |
 | `WritingToSd` | Whether the board is logging every message to its SD card. |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown |
 | `GpsTimeObtained` | Whether the GPS module knows the date and time: Good while it does, Bad while it does not (it reports year 0 or its default date, 5 January 1980), Unknown until the board has parsed the first GPS sentence. Updated from every parsed GPS sentence; the module keeps the time without a position fix. Firmware from before December 2026 always sent 0 (Unknown), as it set this only in a start-up check that was disabled. |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown |
-| `LoadedConfig` | Whether config.txt was loaded from the SD card (0xFF loaded, 0xBB using defaults). Once the SD log file is open this is replaced by 100 + NN, where the log file is named YYMMDDNN.BIN, or by 90 if the log file could not be opened. |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown, 90 = Log file could not be opened |
+| `LoadedConfig` | 100 + NN, where the SD card log file is named YYMMDDNN.BIN, or 90 if the log file could not be opened (e.g. no SD card). While config.txt is read it is 0xFF (loaded) or 0xBB (using defaults), but the log file is opened before the first status message, so those values are only seen if no log file name was free (00 to 99 all used). |  | none |  | 255 = Good, 170 = Bad, 187 = Using defaults, 0 = Unknown, 90 = Log file could not be opened |
 | `Flag` | State of the marker flag input (pin 22), 0 or 1, for marking a moment in the data. TODO: add what the marker flag input (pin 22) is wired to on Peri, and which state means marked. |  | none |  |  |
 | `CanOverflows` | Number of times since the last status message that the board's MCP2515 CAN controller had to drop a CAN message because both its receive buffers were full (its RX0OVR / RX1OVR error flags), capped at 255. Each one is at least one CAN message lost on the car, before it reached the SD card or the radio. Always 0 from firmware before December 2026, which did not measure it (the byte was a spare). |  | none | 0 to 255 |  |
 | `MaxLoopTime` | Longest pass of the board's main loop since the last status message, in ms, rounded up and capped at 255. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (e.g. while writing to the SD card) are when messages are lost. Always 0 from firmware before December 2026, which did not measure it (the byte was a spare). | ms | none | 0 to 255 |  |
@@ -1810,7 +1810,7 @@ Current dial setting from the driver controls (DriverSetCurrent in the ESC-CODE 
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1 |  |
+| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). The range goes up to 1.25 because values above 1 have been seen: the largest in past logs is 1.21, in NMUK_TEST_270826.BIN (27 August 2026), when the driver controls apparently did not limit the dial to 1. Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1.25 |  |
 | `TotalAcMotorCurrent` | Motor current command sent to the motor controller, as a fraction (0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 0.92, never above DriverSetDialCurrent, and in iESC2026_raceday1.BIN equal to the latest DriverSetCurrent in 87 % of messages. |  | none (sent as a decimal number) | 0 to 1 |  |
 
 Example InfluxDB query:

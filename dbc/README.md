@@ -1,6 +1,6 @@
 # CAN database (DBC) files
 
-The receiver decodes the vehicle's CAN messages using the `.dbc` files in this directory. They are the single place where the meaning of every message and signal is written down.
+The receiver decodes the vehicle's CAN messages using the `.dbc` files in this directory (those listed under `dbc_files` in [Receiver/config.yml](../Receiver/config.yml): currently all four). They are the single place where the meaning of every message and signal is written down.
 
 **Looking for what a value means, or what to query in Grafana? See the generated [CAN signal reference (SIGNALS.md)](SIGNALS.md).**
 
@@ -91,17 +91,19 @@ Following one value all the way through:
   * every device, message and signal has a comment
   * the number of `TODO` comments only ever goes down (`MAX_TODOS`)
   * value tables do not change the values the receiver stores
+  * the DBC comments about the `Tests/data/NRT.BIN` capture, and the Orion thermistor module IDs in this README, are true to that capture
 
 Where something is not known yet, the comment says so with **`TODO: add ...`**, naming what is missing and where to find it (e.g. the Orion BMS profile, or the MPPT datasheet). All of them are listed at the end of [SIGNALS.md](SIGNALS.md#still-to-be-documented).
 
 ## Changing or adding a message or signal
 
 1. Edit the `.dbc` file, either in a text editor or a DBC editor (e.g. Vector CANdb++, Kvaser Database Editor, or [cantools](https://cantools.readthedocs.io/) from Python). A new message or signal needs a `CM_` comment: describe what it means in plain English, and give the unit, scaling and range.
-2. Check the file loads: `python3 -c "import cantools; cantools.database.load_file('dbc/<file>.dbc', strict=True)"`.
-3. Regenerate the reference from the top of the repository: `python3 tools/dbc_to_markdown.py`.
-4. If you filled in a TODO, lower `MAX_TODOS` in [Tests/test_dbc_docs.py](../Tests/test_dbc_docs.py).
-5. Run `pytest`. If you changed scaling or a name that appears in a test capture, update the expected output in `Tests/data/*.csv` (calculate the new expected values from the old ones by hand rather than copying the new output).
-6. If the board should forward a new message, check [../Telemetry/UseMsgList.hpp](../Telemetry/UseMsgList.hpp). By default it forwards every message.
+2. If you added a new `.dbc` file, add it to `dbc_files` in [Receiver/config.yml](../Receiver/config.yml): the receiver only decodes the files listed there (SIGNALS.md documents every `.dbc` file in this directory).
+3. Check the file loads: `python3 -c "import cantools; cantools.database.load_file('dbc/<file>.dbc', strict=True)"`.
+4. Regenerate the reference from the top of the repository: `python3 tools/dbc_to_markdown.py`.
+5. If you filled in a TODO, lower `MAX_TODOS` in [Tests/test_dbc_docs.py](../Tests/test_dbc_docs.py).
+6. Run `pytest`. If you changed scaling or a name that appears in a test capture, update the expected output in `Tests/data/*.csv` (calculate the new expected values from the old ones by hand rather than copying the new output).
+7. If the board should forward a new message, check [../Telemetry/UseMsgList.hpp](../Telemetry/UseMsgList.hpp). By default it forwards every message.
 
 **Changes that affect InfluxDB and Grafana.** Message, sender and signal names become InfluxDB measurement and field names, so:
 
@@ -123,7 +125,7 @@ So that you can match older data:
 | Orion messages: 8 bytes, with the checksum in byte 7 | 7 bytes | 8 bytes, new `Checksum` field |
 | Orion `PackInstVoltage` and `PackSoc` scaled to V and % | raw (multiply by 0.1 V and 0.5 %) | V and % |
 | Orion `PackCurrent`: signed, scaled to A (**negative = discharging**) | unsigned raw (e.g. 65266) | A (e.g. -27.0) |
-| Orion cell voltages scaled to V; temperatures and discharge limit given units | raw (cell voltages: multiply by 0.0001 V) | V; degC and A (values unchanged) |
+| Orion cell voltages scaled to V; temperatures and discharge limit given units | raw (cell voltages: multiply by 0.0001 V) | V; C and A (values unchanged) |
 | Driver controls: `DriverSetSpeed` unit corrected; current and dial fields documented as 0 to 1 | `DriverSetSpeed` labelled m/s | rpm (values unchanged) |
 | Orion `CellVoltages` (0x702): byte 5 defined | not decoded | new `Blank5` field (unused) |
 | Motor controller `StatusInformation` (0x301) widened to the WaveSculptor22 layout | `LimitFlags`, `ErrorFlags`, `ActiveMotor` 8 bits; error counts 4 bits | 16 bits; error counts 8 bits (same field names; values only differ when they were too large for the old fields) |

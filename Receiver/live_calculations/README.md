@@ -37,11 +37,11 @@ To run them from somewhere else, add this directory to the Python path first, e.
 
 ## road_lookup.py
 
-Reads the GPS position (`Telemetry/Latitude` and `Telemetry/Longitude`) from InfluxDB and converts it from NMEA `ddmm.mmmm` format to signed decimal degrees. It then uses a SolarSim road file to map each position to the closest distance along the route. The closest road file point is found by Euclidean distance, and a position is only mapped if that point is within 100 m.
+Reads the GPS position (`Telemetry/Latitude` and `Telemetry/Longitude`) from InfluxDB and converts it from NMEA `ddmm.mmmm` format to signed decimal degrees. It then uses a SolarSim road file to map each position to the closest distance along the route. The closest road file point is found by straight-line distance in km (degrees of latitude and longitude converted to km, which is accurate over these short distances), and a position is only mapped if that point is within 100 m (`MAX_DISTANCE_FROM_ROUTE_KM` in [road_lookup.py](road_lookup.py)).
 
 The incline is calculated from the altitude in the road file, using the same central difference method as SolarSim.
 
-Only data that has not yet been processed is used. Once data has been processed, the tag `calc_grad` is added to it, and it is not processed again.
+Only data from the last 180 days (fixed in the script, not `TDELTA`) that has not yet been processed is used. Once data has been processed, the tag `calc_grad` is added to it, and it is not processed again.
 
 The results are written to the measurement `road_lookup`.
 
@@ -58,7 +58,7 @@ Estimates the theoretical power consumption. It needs:
 
 These measurement names are set at the top of [live_power.py](live_power.py). They follow the receiver's `<Source>/<Item>` naming from the DBC files (see the [InfluxDB schema](../README.md#influxdb-schema)), so update them if a message or sender is renamed in a DBC file.
 
-For each field it fetches the latest `NPOINTS` points **and** the points from the last `TDELTA` time period. The fields are then resampled to 1 s for the calculation. Because the source data are not on a common time base, this can produce many more points than were read.
+For each measurement it fetches the most recent points from the last `TDELTA` time period, at most `NPOINTS` of them. The fields are then resampled to 1 s for the calculation. Because the source data are not on a common time base, this can produce many more points than were read.
 
 **Tune `NPOINTS` and `TDELTA` to balance the amount of data processed against the speed and memory use of the script.**
 
@@ -66,5 +66,5 @@ The results are written to the measurement `live_power`.
 
 ## Known limitations
 
-* `live_power.py` needs all of its inputs. If there is no data in the last `TDELTA` for the incline or for either MPPT (e.g. one MPPT is not sending), it logs which inputs are missing and writes nothing.
+* `live_power.py` needs all of its inputs. If there is no data in the last `TDELTA` for the velocity, the incline or either MPPT (e.g. one MPPT is not sending), it logs which inputs are missing and writes nothing.
 * The default `config.py` sets `ROAD_FILE_PATH` twice. The second value (`Road-Top-Gear-Foo-V1.dat`) is the one used, and neither road file is in this repository.

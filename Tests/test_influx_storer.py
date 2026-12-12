@@ -61,6 +61,7 @@ def test_data_written_to_influx(
         username="mock",
         password="mockmockmock",
         database="mockDB",
+        timeout=2.0,
     )
 
     mock_client_instance.write_points.assert_called_once_with(
@@ -110,6 +111,7 @@ def test_influx_closed(monkeypatch, nrt_bytes, run_in_receiver, patch_receiver_c
         username="mock",
         password="mockmockmock",
         database="mockDB",
+        timeout=2.0,
     )
     mock_client_instance.close.assert_called_once_with()
 
@@ -154,3 +156,38 @@ def test_message_without_fields_not_written(mock_influxdb_client):
     storer.store_data("MpptPollJaved", "Telemetry", {}, datetime(2026, 1, 1, tzinfo=timezone.utc), True)
 
     client.write_points.assert_not_called()
+
+
+def test_influx_unreachable_does_not_stop_receiver(mock_influxdb_client, caplog, monkeypatch):
+    # InfluxDB not running: the client raises a requests ConnectionError
+    import logging
+    from requests.exceptions import ConnectionError as RequestsConnectionError
+    from Receiver.receiver_config import load_config
+    from Receiver import storer_extension
+    from Receiver.storer_extension import Influx1Storer
+
+    now = [1000.0]
+    monkeypatch.setattr(storer_extension.time, "monotonic", lambda: now[0])
+    _, client = mock_influxdb_client
+    client.write_points.side_effect = RequestsConnectionError("Connection refused")
+    storer = Influx1Storer(load_config()["ifCredentials"]._replace(db="mockDB"))
+    msg_time = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    caplog.set_level(logging.INFO)
+
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 50}, msg_time, True)  # no exception
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 51}, msg_time, True)
+    assert client.write_points.call_count == 1  # not tried again straight away
+    assert caplog.text.count("InfluxDB cannot be reached") == 1
+
+    now[0] += Influx1Storer.RETRY_AFTER + 0.1  # still down: tried again, not logged again
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 52}, msg_time, True)
+    assert client.write_points.call_count == 2
+    assert caplog.text.count("InfluxDB cannot be reached") == 1
+
+    now[0] += Influx1Storer.RETRY_AFTER + 0.1  # back up
+    client.write_points.side_effect = None
+    client.write_points.return_value = True
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 53}, msg_time, True)
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 54}, msg_time, True)
+    assert client.write_points.call_count == 4
+    assert "InfluxDB can be reached again" in caplog.text

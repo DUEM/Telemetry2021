@@ -1,14 +1,14 @@
 # Telemetry board firmware (on vehicle)
 
-This Arduino firmware runs on the vehicle telemetry board. It is the same firmware as on the [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Telemetry) branch, including the same CANApi submodule commit (`8d050b1`, the `CanApiv04` API). The old default branch [`nick-22Library`](https://github.com/DUEM/Telemetry2021/tree/nick-22Library) has newer firmware updated to CANApi v1.0-beta.3, which has **not** been merged into this branch.
+This Arduino firmware runs on the vehicle telemetry board. It started from the firmware on the [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Telemetry) branch and uses the same CANApi submodule commit (`8d050b1`, the `CanApiv04` API) and the same radio frame format, so both branches' receivers can read it. It has since gained a radio send queue, CAN reception fixes, the NMEA log, the board health status bytes and GPS time at start-up (all described below), which `ESC-CODE` does not have. The old default branch [`nick-22Library`](https://github.com/DUEM/Telemetry2021/tree/nick-22Library) has newer firmware updated to CANApi v1.0-beta.3, which has **not** been merged into this branch.
 
 It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](UseMsgList.hpp)) over the XBee radio and logs it to the SD card. It also:
 
 * adds GPS messages: time and fix (sent every `gps_update` ms once the GPS has the time, with or without a position fix; its `GpsFix` field says which), and speed and angle, latitude, longitude, altitude and satellites (sent only with a fix)
 * adds a periodic system status message
-* sends the MPPT poll requests onto the CAN bus
+* sends the MPPT poll requests (0x711, 0x712) onto the CAN bus every `mppt_update` ms, and also logs them and sends them over the radio
 
-### CAN reception
+## CAN reception
 
 In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and normal mode again ([Telemetry.ino](Telemetry.ino)). The reset turns on rollover from receive buffer 0 to receive buffer 1 and clears the acceptance masks and filters, so the controller can hold two frames while the board is busy. Each pass of `loop()`, `readCAN()` reads every frame waiting in the two buffers, up to 8, so that a long burst cannot hold up the GPS, SD card and status work. Each frame is built in one buffer, written to the SD card with a single call, and put in a 512-byte radio send queue (`sendMessage` in [SendMessage.cpp](SendMessage.cpp)). `serviceXBee()`, called by `sendMessage()` and on every pass of `loop()`, moves queued bytes to the XBee serial port only as fast as its 64-byte send buffer has room, so the board never waits for the radio. Before the queue, each 18-byte frame took 1.6 ms to send at 115200 baud, and during a burst of CAN frames (about 1 ms apart) the board waited for the serial port while the MCP2515 dropped frames: about 20% of some WaveSculptor messages were missing from both the SD card log and the radio. The queue holds about 28 frames. If it is ever full, the new frame is left out of the radio stream (it is still on the SD card) and counted in the status message. `CANHandler` (CANApi) keeps its MCP2515 object private, so the firmware uses a second handle on the same chip, `canController`, for the reset and for checking for waiting frames.
 
@@ -52,7 +52,7 @@ These steps use Arduino IDE 2. The commands are for Linux (written for openSUSE 
 
    To upload, your user must be allowed to use serial ports. On Linux, add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`), then log out and back in; check with `groups`.
 
-3. **Install the Mega 2560 board package:** **Tools → Board → Boards Manager**, search for **Arduino AVR Boards** and install it (the IDE usually offers it on first start). It includes the `SD` library.
+3. **Install the Mega 2560 board package:** **Tools → Board → Boards Manager**, search for **Arduino AVR Boards** and install it (the IDE usually offers it on first start).
 
 4. **Install the libraries:** **Tools → Manage Libraries**. If the IDE asks to install dependencies, click **Install All**.
 
@@ -97,21 +97,21 @@ arduino-cli upload  --fqbn arduino:avr:mega -p /dev/ttyACM0 Telemetry
 
 Copy [config.txt](config.txt) to the **root** of the SD card. It is JSON, and all times are in milliseconds:
 
-| Key | Meaning | Default if the file can't be read |
-|---|---|---|
-| `gps_update` | Interval between GPS CAN messages | 2000 |
-| `sd_update` | Interval between SD card flushes | 2000 |
-| `status_update` | Interval between system status messages | 500 |
-| `mppt_update` | Interval between MPPT polls | 1000 |
-| `gps_nmea_log` | `1`: record the raw GPS NMEA stream in `YYMMDDNN.gps` (see below); `0`: don't | 1 |
+| Key | Meaning | In the supplied `config.txt` | Default if the file can't be read |
+|---|---|---|---|
+| `gps_update` | Interval between GPS CAN messages | 1000 | 2000 |
+| `sd_update` | Interval between SD card flushes | 10000 | 2000 |
+| `status_update` | Interval between system status messages | 500 | 500 |
+| `mppt_update` | Interval between MPPT polls | 1000 | 1000 |
+| `gps_nmea_log` | `1`: record the raw GPS NMEA stream in `YYMMDDNN.GPS` (see below); `0`: don't | 1 | 1 |
 
-If the file is present, any key missing from it is read as **0**, except `gps_nmea_log`, which is **1** (on) if missing. The firmware reads `config.txt` into a 384-byte buffer that must hold every key and value in it: if you add many keys (any other key is ignored) and the file no longer fits, the whole file is ignored and the defaults are used ("Loaded Config" in the status message is then `0xBB`, using defaults).
+If the file is present, any key missing from it is read as **0**, except `gps_nmea_log`, which is **1** (on) if missing. The firmware reads `config.txt` into a 384-byte buffer that must hold every key and value in it: if you add many keys (any other key is ignored) and the file no longer fits, the whole file is ignored and the defaults are used. This does not show in the status message: "Loaded Config" is set to `0xBB` (using defaults) but then replaced by the log file number when the log file opens, before the first status message is sent. Wrong intervals (e.g. GPS messages every 2 s instead of 1 s) are the sign; turn on `DEBUG` to see the parse error.
 
-Each power-up creates a new log file `YYMMDDNN.bin` (GPS date, plus a counter `NN` from 00 to 99). It uses the same binary frame format as the radio link.
+Each power-up creates a new log file `YYMMDDNN.BIN` (GPS date, plus a counter `NN` from 00 to 99; the SD library stores file names in upper case). It uses the same binary frame format as the radio link. `NN` is the first number for which neither `YYMMDDNN.BIN` nor `YYMMDDNN.GPS` exists; if all 100 are taken, nothing is logged, so clear old files off the card.
 
-Alongside it, `YYMMDDNN.gps` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing, unless `gps_nmea_log` is `0` in `config.txt`. It is plain text and opens in any NMEA or GPS tool. At start-up the board waits up to 3 s (`GPS_TIME_WAIT_MS` in [SensorInputs.hpp](SensorInputs.hpp)) for the GPS to report the date, before opening the files. With a working backup battery in the GPS module it keeps the time while the car is off and reports it within about a second, without needing a fix. If it has no date by then (e.g. a flat or missing battery), both files are named `000000NN`.
+Alongside it, `YYMMDDNN.GPS` (same name) records the raw NMEA stream from the GPS module, every byte as received, before parsing, unless `gps_nmea_log` is `0` in `config.txt`. It is plain text and opens in any NMEA or GPS tool. At start-up the board waits up to 3 s (`GPS_TIME_WAIT_MS` in [SensorInputs.hpp](SensorInputs.hpp)) for the GPS to report the date, before opening the files. With a working backup battery in the GPS module it keeps the time while the car is off and reports it within about a second, without needing a fix. If it has no date by then (e.g. a flat or missing battery), both files are named `000000NN`.
 
-The NMEA stream is written to the card in whole 512-byte blocks, one about every 3.5 seconds (the GPS sends RMC and GGA sentences once a second). The SD library has a single 512-byte block cache shared by all open files, and a write of less than a whole block goes through it: switching the cache between the two files costs a block write and a block read on the card, a few ms each, during which the board cannot read CAN messages. A whole, block-aligned 512-byte write bypasses the cache, so the CAN log keeps it to itself. As a result, up to 511 bytes (about 3.5 s) of NMEA that have not filled a block yet are lost when the power goes, and the `.gps` file's size on the card lags by up to one block. Both files' sizes are saved to the card every `sd_update` ms. Set `gps_nmea_log` to `0` if you do not need the NMEA log (e.g. on race days) and want the SD card to do as little as possible.
+The NMEA stream is written to the card in whole 512-byte blocks, one about every 3.5 seconds (the GPS sends RMC and GGA sentences once a second). The SD library has a single 512-byte block cache shared by all open files, and a write of less than a whole block goes through it: switching the cache between the two files costs a block write and a block read on the card, a few ms each, during which the board cannot read CAN messages. A whole, block-aligned 512-byte write bypasses the cache, so the CAN log keeps it to itself. As a result, up to 511 bytes (about 3.5 s) of NMEA that have not filled a block yet are lost when the power goes, and the `.GPS` file's size on the card lags by up to one block. Both files' sizes are saved to the card every `sd_update` ms. Set `gps_nmea_log` to `0` if you do not need the NMEA log (e.g. on race days) and want the SD card to do as little as possible.
 
 ## Radio frame format
 
@@ -119,22 +119,28 @@ The NMEA stream is written to the card in whole 512-byte blocks, one about every
 [millis 4B, little-endian][CAN ID 2B, big-endian][DLC 1B][data, DLC bytes][CRC16 2B, big-endian][0x7E]
 ```
 
+Only the lowest 16 bits of the CAN ID are sent, so 29-bit extended IDs (e.g. from the Orion thermistor module) arrive truncated.
+
 The CRC is AVR `_crc16_update` with initial value `0xFFFF`, calculated over the millis, CAN ID, DLC and data bytes. `0x7E` is not escaped inside frames. See [SendMessage.cpp](SendMessage.cpp) and [Receiver/README.md](../Receiver/README.md).
 
 ## System status message (CAN ID 0x111)
 
-The bytes are, in order: Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag, CAN Overflows, Max Loop Time and Radio Drops. The first five use these values:
+The bytes are, in order (counting from 0): Power, Writing to SD, GPS Time Obtained, Loaded Config, Flag, CAN Overflows, Max Loop Time and Radio Drops.
+
+"Writing to SD" and "GPS Time Obtained" use these values:
 
 * `0xFF`: good
 * `0xAA`: bad
 * `0xBB`: using defaults
 * `0x00`: unknown
 
+"Power" is `0xFF` while the board starts up, then the state of the sleep input (pin 33): `1` car on, `0` car off. It changes when the input changes, so if the car is off at start-up it stays `0xFF` until the input first changes. "Flag" is the state of the marker flag input (pin 22), `0` or `1`.
+
 "GPS Time Obtained" is `0x00` (unknown) until the first GPS sentence is parsed, then `0xFF` (good) while the GPS module knows the date and time and `0xAA` (bad) while it does not (it reports year 0 or its default date, 5 January 1980). It is updated from every parsed sentence. The module keeps the time without a position fix (and, with its backup battery, while the car is off).
 
-"Loaded Config" is overwritten with `100 + NN` once the SD log file is opened, or with `90` if the file could not be opened (see [SD.cpp](SD.cpp)).
+"Loaded Config" is set to `0xFF` (config.txt loaded) or `0xBB` (using defaults) while `config.txt` is read, but is overwritten with `100 + NN` once the SD log file `YYMMDDNN.BIN` is opened, or with `90` if the file could not be opened (e.g. no SD card), all before the first status message (see [SD.cpp](SD.cpp)). So in practice it shows the log file number.
 
-The last three bytes measure whether the board is keeping up with the CAN bus and the radio. Both cover the time since the previous status message, are reset after each one, and are capped at 255:
+The last three bytes measure whether the board is keeping up with the CAN bus and the radio. All three cover the time since the previous status message, are reset after each one, and are capped at 255:
 
 * **CAN Overflows** (byte 5): the number of times the MCP2515 had to drop a CAN message because both its receive buffers were full (its RX0OVR / RX1OVR error flags, checked on every pass of `loop()`). Each one is at least one message lost on the car, before it reached the SD card or the radio, so this should be 0.
 * **Max Loop Time** (byte 6): the longest pass of `loop()`, in ms, rounded up. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so loops much longer than 2 ms are when messages can be lost.

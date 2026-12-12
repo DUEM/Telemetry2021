@@ -218,13 +218,6 @@ void CANHelper::Messages::processAll(CANHelper::Messages::CANMsg& msg)
     sysStatus.data[pos] = val;
 }*/
 
-void CANHelper::Messages::processMessage(CANHelper::Messages::DriverControls::_SpeedValCurrVal& msg) {
-  Serial.print("Set Current: ");
-  Serial.print(msg.data.DriverSetCurrent);
-  Serial.print("| Set Speed: ");
-  Serial.println(msg.data.DriverSetSpeed);
-  CANHandler.send(msg); //just reflecting data to confirm message was received
-}
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SystemStatusMessages&) {}  // not used: these are the board's own messages
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_TimeAndFix&) {}  // not used: these are the board's own messages
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SpeedAndAngle&) {}  // not used: these are the board's own messages

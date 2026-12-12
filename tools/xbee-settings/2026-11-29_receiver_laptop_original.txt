@@ -1,0 +1,26 @@
+XBee on /dev/cu.usbserial-DN018WTJ at 115200 baud
+(Receiver XBee, laptop side. Read 2026-11-29 with tools/check_xbee_settings.py, before any changes.
+ Copied from the terminal output; the full readout matched the sender's except where noted in README.md here.)
+
+Identity
+  VR A00B   HV 454A   HS A02   DD 110000
+  SH 13A200   SL 42524519   NI Receiver   CK A1AD
+
+Network and addressing
+  CH FF   ID 2015   OP 708   DH 0   DL FFFF   CE 0   AI 0
+  HP 0   CM 3EFFFDFF   TO C0   MT 3   RR A   NH 7   BH 0   NP 100 (256)   EE 0
+
+RF
+  PL 4   BR 1   DB 0   EA 0   ER 0   GD 0   TR 0
+
+Serial interface
+  BD 7 (115200)   NB 0   SB 0   RO 3   FT 11D (285)   AP 0   AO 0   D6 0   D7 1 (CTS)
+
+Sleep
+  SM 0   SP 190   ST 1F40   SN 1   SO 2
+
+Command mode
+  CT 64   GT 3E8   CC 2B
+
+Diagnostics (at time of reading)
+  %V D0F (3.34 V)   TP 7 (7 C)

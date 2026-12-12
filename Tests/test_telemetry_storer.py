@@ -52,7 +52,7 @@ def test_store_data_nrt(monkeypatch, tmp_path, run_in_receiver, nrt_bytes):
     mock_store_function.assert_called_with(
         "CRCFail",
         "",
-        {"Data": b"ef99140000f9053dcb004445"},
+        {"Data": "ef99140000f9053dcb004445"},
         datetime(1970, 1, 1, 3, 0, tzinfo=timezone.utc),
         False,
     )

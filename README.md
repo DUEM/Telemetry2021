@@ -4,7 +4,7 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
 
 ## System overview
 
-![Telemetry Archiecture](./assets/telemetry-architecture.png)
+![Telemetry Architecture](./assets/telemetry-architecture.png)
 
 ```
  Vehicle CAN bus (125 kbps)
@@ -21,7 +21,7 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
    ▼
  InfluxDB 1.x (database "DUSCiESC")  ◄──►  Receiver/live_calculations (optional)
    ▼
- Grafana dashboard (not stored in this repository)
+ Grafana dashboards (kept separately, in the peri-grafana folder)
 ```
 
 * [SETUP.md](SETUP.md): **building a telemetry laptop from scratch**: Ubuntu (on a laptop, or in a VirtualBox VM with the XBee USB passed through), InfluxDB 1.x, Grafana, and VS Code for development
@@ -36,25 +36,25 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
 | Branch | Contents |
 |---|---|
 | `PERI-PRODUCTION` | **This branch.** The code used with Peri (2026+): BWSC 2023 firmware plus the DBC-based Python receiver, with tests. |
-| [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE) | The cut-down code used at ESC 2024 and ESC 2026. Same firmware, simpler receiver (see [below](#how-this-differs-from-the-esc-code-branch)). |
+| [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE) | The cut-down code used at ESC 2024 and ESC 2026. Older firmware with the same radio frame format, simpler receiver (see [below](#how-this-differs-from-the-esc-code-branch)). |
 | [`nick-22Library`](https://github.com/DUEM/Telemetry2021/tree/nick-22Library) | Former default branch. The full BWSC 2023-era code base, including newer firmware (CANApi v1.0-beta.3) not yet merged here. |
 
 ## How this differs from the ESC-CODE branch
 
-Both branches run the **same firmware** on the vehicle (same [Telemetry/](Telemetry/) code and CANApi submodule commit), so they receive exactly the same radio frames. The receivers are different, and **they write different InfluxDB schemas, so Grafana dashboards are not interchangeable between them.**
+Both branches' firmware uses the same CANApi submodule commit and the same radio frame format, so either receiver can read either board's radio frames and SD card logs. This branch's firmware is newer (radio send queue, CAN reception fixes, NMEA log, board health status bytes, GPS time at start-up: see [Telemetry/README.md](Telemetry/README.md)). The receivers are different, and **they write different InfluxDB schemas, so Grafana dashboards are not interchangeable between them.**
 
 | | This branch | [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE) |
 |---|---|---|
-| Receiver | Python package, run as `python3 -m Receiver.LiveTelemetry` | Single script, [`Live-Telem-05-09-2024-WIP.py`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/Live-Telem-05-09-2024-WIP.py), started by `RunTelemetry.sh` |
+| Receiver | Python package, run as `python3 -m Receiver.LiveTelemetry` (or `./RunTelem.sh`) | Single script, [`Live-Telem-05-09-2024-WIP.py`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/Live-Telem-05-09-2024-WIP.py), started by `RunTelemetry.sh` |
 | CAN definitions | Standard `.dbc` files in [dbc/](dbc/), decoded with cantools | [`CAN-decode-sheet.csv`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/CAN-decode-sheet.csv) |
 | CRC check | **Yes**: corrupted frames are not written to InfluxDB | No |
 | Timestamps | Vehicle GPS time plus the board's `millis()` | Laptop receive time |
 | InfluxDB measurements | One per CAN message, `<Source>/<Item>` (e.g. `Orion/PackParameters`), one field per signal ([schema](Receiver/README.md#influxdb-schema)) | One per signal (e.g. `Pack SOC`), field `Float_value` ([schema](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/README.md#influxdb-schema)) |
 | GPS position | Stored as sent (NMEA `ddmm.mmmm` plus N/S, E/W); converted by `live_calculations` | Converted to decimal degrees in a `location` measurement |
 | Unknown CAN IDs | Stored as `ERROR/ID UNRECOGNISED` | Flagged with sentinel row `99` |
-| Settings | [Receiver/config.yml](Receiver/config.yml): serial port, outputs, InfluxDB, DBC files | Prompted for port and file names on each run; InfluxDB settings hardwired in the script |
+| Settings | Defaults in [Receiver/config.yml](Receiver/config.yml); the serial port, session name, outputs and InfluxDB database and credentials are asked for at start-up, and the last used answers remembered in `.env` | Prompted for port and file names on each run; InfluxDB settings hardwired in the script |
 | Live output files | Optional Excel, CSV and/or raw `.BIN` (same format as the SD card log), each switched on or off when the receiver starts (defaults in `config.yml`: CSV and BIN on, Excel off); a new date-and-time-named file in `session-logs/` every session | Raw `.BIN` and decoded `.csv` every session (overwritten) |
-| Offline tools | [`tools/hex2csv.py`, `tools/hex2influx.py`](Receiver/README.md#offline-tools-sd-card-logs) for SD card logs; [`tools/compare_bins.py`](tools/README.md#compare_binspy) to find radio losses | None |
+| Offline tools | [`tools/hex2csv.py`, `tools/hex2influx.py`](Receiver/README.md#offline-tools-sd-card-logs) for SD card logs; [`tools/compare_bins.py`](tools/README.md#compare_binspy) to find radio losses; [`tools/csv_filter.py`](tools/README.md#csv_filterpy) to pick one message out of a CSV and plot it | None |
 | Extra calculations | [live_calculations](Receiver/live_calculations/README.md), [SolarSim upload](Client/README.md) | None |
 | Tests | pytest suite in [Tests/](Tests/), run by GitHub Actions | None |
 
@@ -62,7 +62,7 @@ For the ESC-CODE version of the race-day steps and limitations, see its [README]
 
 ## First-time setup (telemetry laptop)
 
-_This assumes Ubuntu, InfluxDB 1.x and Grafana are already installed and set up. If they are not, or you are new to Linux, follow [SETUP.md](SETUP.md) instead, which covers everything from a fresh Ubuntu install (including in a VirtualBox VM) to a working test. The Grafana dashboard is not stored in this repository._
+_This assumes Ubuntu, InfluxDB 1.x and Grafana are already installed and set up. If they are not, or you are new to Linux, follow [SETUP.md](SETUP.md) instead, which covers everything from a fresh Ubuntu install (including in a VirtualBox VM) to a working test. The Grafana dashboards are not stored in this repository: they are kept in a separate `peri-grafana` folder, with its own README on importing them._
 
 ```shell
 git clone -b PERI-PRODUCTION --recurse-submodules git@github.com:DUEM/Telemetry2021.git
@@ -102,6 +102,10 @@ The [live calculations](Receiver/live_calculations/README.md) and the [SolarSim 
    cd Telemetry2021
    source ~/virtualenvs/telemetry/bin/activate
    python3 -m Receiver.LiveTelemetry
+   ```
+   or, doing the same in one step (it stops with a warning if `~/virtualenvs/telemetry` does not exist):
+   ```shell
+   ./RunTelem.sh
    ```
    It first asks for the serial port, the session name (used in the output file names), which outputs to turn on (Excel, BIN, CSV, InfluxDB) and, if InfluxDB is on, its database name, username and password. The session name cannot contain spaces. If the InfluxDB database does not exist, it offers to create it or use the default (see [Receiver/README.md](Receiver/README.md#running)). Each question shows its default from [Receiver/config.yml](Receiver/config.yml), e.g. `Serial port [ default: /dev/ttyUSB0 ]:`; press Enter to use it. The answers are saved in `.env` in the directory you started it from, and from then on each question also shows the last used value, e.g. `[ default: /dev/ttyUSB0, last used: /dev/ttyUSB1 ]`: type `l` to use it, or `d` (or Enter) for the default.
    Every decoded message is then printed to the terminal, with `CRC OK` or `CRC FAIL`.
@@ -165,6 +169,8 @@ Update the code as above (the `git submodule update --init` step is required, be
 
 ```
 ├── README.md
+├── RunTelem.sh                    (starts the receiver: activates ~/virtualenvs/telemetry, runs python3 -m Receiver.LiveTelemetry)
+├── assets/                        (telemetry-architecture.png and its .drawio source, used above)
 ├── SETUP.md                       (building a telemetry laptop: Ubuntu / VirtualBox, InfluxDB, Grafana, VS Code)
 ├── dbc/                           (CAN database files used to decode messages, by the receiver and the tests)
 │   ├── README.md                  (CAN and DBC files explained, how to change them)
@@ -174,14 +180,17 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   ├── MPPT.dbc                   (MPPTs and the board's MPPT poll requests)
 │   └── Telemetry.dbc              (the board's own GPS and status messages)
 ├── tools                          (standalone scripts: python3 tools/<script>.py, see tools/README.md)
+│   ├── README.md                  (what each tool does; check_xbee_settings.py, compare_bins.py and csv_filter.py in full)
 │   ├── hex2csv.py                 (offline: SD card .BIN → CSV)
 │   ├── hex2influx.py              (offline: SD card .BIN → InfluxDB)
 │   ├── batch_Read_Hex.py          (offline: hex2influx.py for a folder of .BIN files)
 │   ├── dbc_to_markdown.py         (generates dbc/SIGNALS.md from the DBC files)
 │   ├── check_xbee_settings.py     (reads and reports all the settings of an XBee radio)
 │   ├── compare_bins.py            (offline: car SD card log vs receiver BIN output, finds radio losses)
-│   └── requirements.txt           (for check_xbee_settings.py on its own)
-├── Receiver                       (Python receiver software, see Receiver/README.md)
+│   ├── csv_filter.py              (offline: one message from hex2csv.py CSV files, saved and plotted)
+│   └── requirements.txt           (for check_xbee_settings.py on its own, and csv_filter.py)
+├── Receiver                       (Python receiver software)
+│   ├── README.md                  (running the receiver, settings, outputs, InfluxDB schema, offline tools)
 │   ├── LiveTelemetry.py           (live receiver: start-up questions, serial → decode → storage plugins)
 │   ├── serial_port.py             (lists the serial ports and suggests which is the XBee)
 │   ├── config.yml                 (receiver settings: serial port, output on/off switches and folders, InfluxDB credentials, DBC file list)
@@ -197,10 +206,11 @@ Update the code as above (the `git submodule update --init` step is required, be
 ├── .env                           (the receiver's last used settings, if it was started here; git-ignored)
 ├── Client                         (SolarSim strategy upload to InfluxDB, see Client/README.md)
 ├── Tests                          (pytest suite)
+│   ├── conftest.py                (shared fixtures: outputs off, InfluxDB patched out)
+│   ├── requirements-test.txt      (pytest and coverage, plus polars and matplotlib for the csv_filter.py tests)
 │   └── data                       (sample captures and their expected decoded .csv: NRT.BIN from
 │                                    Ortus-T at iESC 2026 qualifying, MPPT.BIN with MPPT messages)
-├── Telemetry                      (on-vehicle Arduino firmware, see Telemetry/README.md;
-│   │                                same as the ESC-CODE branch)
+├── Telemetry                      (on-vehicle Arduino firmware, see Telemetry/README.md)
 │   ├── Telemetry.ino              (setup / main loop)
 │   ├── SendMessage.cpp/.hpp       (radio framing, CRC, SD logging)
 │   ├── SensorInputs.cpp/.hpp      (GPS)
@@ -236,12 +246,12 @@ Update the code as above (the `git submodule update --init` step is required, be
 * If the serial port is lost (e.g. the XBee's USB is unplugged, or a [software-in-the-loop replay](Receiver/README.md#testing-without-hardware-software-in-the-loop-sil) ends), the receiver logs "Serial port lost" and stops as if Ctrl-C had been pressed, saving and closing its outputs. It does not reconnect: plug the XBee back in and start the receiver again.
 
 **Timestamps**
-* Until the first valid GPS time message arrives, timestamps are based on the laptop's clock when the first frame arrived, so they are only as accurate as the laptop's clock. The board sends the GPS time as soon as the GPS module has it, without waiting for a position fix, including in its first message after start-up; with a working backup battery in the GPS module that is within a few seconds of power-up. Without one, the module can take a minute or more to get the time from the satellites.
+* Until the first valid GPS time message arrives (non-zero day, year 2020 to 2079), timestamps are based on the laptop's clock when the first frame arrived, so they are only as accurate as the laptop's clock. The board sends the GPS time as soon as the GPS module has it, without waiting for a position fix, including in its first message after start-up; with a working backup battery in the GPS module that is within a few seconds of power-up. Without one, the module can take a minute or more to get the time from the satellites.
 
 **Usability**
 * InfluxDB details (host, port, user `admin`, password) are stored in plain text, in [Receiver/config.yml](Receiver/config.yml) (also used by `tools/hex2influx.py`), and separately in `Receiver/live_calculations/config.py` and `Client/upload_solarsim.py`. All use the database `DUSCiESC`; keep them in step if you change it.
 * The Excel output is saved every 10 s (`xlsxSaveInterval`) and when the receiver stops. If the receiver is killed without Ctrl-C, up to that many seconds of rows are missing from the Excel file (the SD card log still has them).
-* The Grafana dashboard is not stored in this repository.
+* The Grafana dashboards are not stored in this repository, but in a separate `peri-grafana` folder.
 
 **Firmware**
 * The firmware has not been updated to the newer CANApi v1.0-beta.3 firmware on the `nick-22Library` branch.

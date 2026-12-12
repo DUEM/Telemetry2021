@@ -50,8 +50,8 @@ def batch_import(bin_files) -> list:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Import every bin file in a directory to influxdb using "
-        "hex2influx.py. Configure the influx credentials in hex2influx.py "
-        "before running."
+        "hex2influx.py, with the InfluxDB settings (including the database) "
+        "in Receiver/config.yml."
     )
     parser.add_argument(
         "-d",
