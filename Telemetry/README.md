@@ -134,7 +134,7 @@ The bytes are, in order (counting from 0): Power, Writing to SD, GPS Time Obtain
 * `0xBB`: using defaults
 * `0x00`: unknown
 
-"Power" is `0xFF` while the board starts up, then the state of the sleep input (pin 33): `1` car on, `0` car off. It changes when the input changes, so if the car is off at start-up it stays `0xFF` until the input first changes. "Flag" is the state of the marker flag input (pin 22), `0` or `1`.
+"Power" is `0xFF` while the board starts up, then the state of the sleep input (pin 33): `1` car on, `0` car off. It is set from the input in the first loop after start-up (so `0xFF` is only seen in the status message sent at the end of start-up), then changes whenever the input changes. Firmware before 12 December 2026 only set it when the input changed, so if the car was off at start-up it stayed `0xFF` until the input first changed. "Flag" is the state of the marker flag input (pin 22), `0` or `1`.
 
 "GPS Time Obtained" is `0x00` (unknown) until the first GPS sentence is parsed, then `0xFF` (good) while the GPS module knows the date and time and `0xAA` (bad) while it does not (it reports year 0 or its default date, 5 January 1980). It is updated from every parsed sentence. The module keeps the time without a position fix (and, with its backup battery, while the car is off).
 
