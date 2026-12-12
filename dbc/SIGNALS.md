@@ -436,7 +436,7 @@ SELECT "LowCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
 
 | Device (Source) | Description |
 |---|---|
-| `Telemetry` | The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the CAN bus, and polls the MPPTs. |
+| `Telemetry` | The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the data it logs and sends to the radio, but does not send them on the CAN bus. The only messages it sends on the CAN bus are its MPPT polls (MpptPollJaved and MpptPollWoof, in MPPT.dbc). |
 
 <a id="timeandfix-0x0f6"></a>
 

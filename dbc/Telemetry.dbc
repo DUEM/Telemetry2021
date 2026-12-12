@@ -73,7 +73,7 @@ BO_ 273 SystemStatusMessages: 8 Telemetry
  SG_ RadioDrops : 56|8@1+ (1,0) [0|255] "" Vector__XXX
 
 
-CM_ BU_ Telemetry "The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the CAN bus, and polls the MPPTs.";
+CM_ BU_ Telemetry "The DUSC telemetry board (Arduino Mega 2560, see Telemetry/README.md). It adds its own GPS and status messages to the data it logs and sends to the radio, but does not send them on the CAN bus. The only messages it sends on the CAN bus are its MPPT polls (MpptPollJaved and MpptPollWoof, in MPPT.dbc).";
 CM_ BO_ 246 "GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_update ms (Telemetry/config.txt) once the GPS has the date and time, with or without a position fix (GpsFix says which; firmware before December 2026 sent it only with a fix), and once at start-up. The receiver uses it to set the clock for every other message.";
 CM_ SG_ 246 GpsHour "Hour of the GPS time, UTC (0 to 23).";
 CM_ SG_ 246 GpsMinute "Minute of the GPS time.";
