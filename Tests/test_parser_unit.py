@@ -1,7 +1,6 @@
 """Unit tests for TelemetryParser core functionality."""
 
 from datetime import datetime, timedelta, timezone
-from unittest.mock import MagicMock, patch
 
 import pytest
 

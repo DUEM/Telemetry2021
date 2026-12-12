@@ -270,9 +270,9 @@ class Influx1Storer(StorerExtension):
 
         self._add(
             {
-                # NOTE: Should check format.
-                # Old format was "measurement": msgSource but assumes that
-                # all fields in all items are uniquely named
+                # "<sender>/<message>" from the DBC files, e.g. Tritium/Velocity:
+                # the live calculations and Grafana use these names, and
+                # different messages can have fields with the same name
                 "measurement": msg_source + "/" + msg_item,
                 "time": msg_time.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
                 # dictionary of all fields and corresponding values in CAN message

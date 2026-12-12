@@ -267,8 +267,6 @@ def _written(client):
 def test_influx_points_written_in_batches(mock_influxdb_client, monkeypatch):
     """The first point is written straight away; after that the points are
     written together every influxBatchSeconds, and the rest when it closes."""
-    from Receiver.storer_extension import Influx1Storer
-
     storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
     msg_time = datetime(2026, 12, 12, tzinfo=timezone.utc)
 
@@ -291,8 +289,6 @@ def test_influx_points_written_in_batches(mock_influxdb_client, monkeypatch):
 
 def test_influx_batch_written_when_full(mock_influxdb_client, monkeypatch):
     """A batch is written as soon as influxBatchPoints are waiting, even within influxBatchSeconds."""
-    from Receiver.storer_extension import Influx1Storer
-
     storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
     msg_time = datetime(2026, 12, 12, tzinfo=timezone.utc)
 

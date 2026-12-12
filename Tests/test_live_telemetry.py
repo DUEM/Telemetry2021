@@ -519,7 +519,6 @@ def first_run_then_defaults_back(monkeypatch):
     """Answer a first run (saving .env), then put the config defaults back, as
     a new start of the receiver would."""
     from Receiver import receiver_config
-    from Receiver.LiveTelemetry import prompt_settings
 
     before = {n: getattr(receiver_config, n) for n in
               ("serialPort", "sessionLogName", "xlsxEnabled", "binEnabled", "csvEnabled", "ifCredentials")}
@@ -529,8 +528,6 @@ def first_run_then_defaults_back(monkeypatch):
 
 
 def test_settings_are_saved_in_env_in_the_run_directory(session_settings, tmp_path):
-    from Receiver.LiveTelemetry import prompt_settings
-
     start_receiver(answering("/dev/ttyUSB1", "race-day1", "yes", "", "no", "", "", "dusc", "secret"))
 
     lines = [l for l in (tmp_path / ".env").read_text().splitlines() if not l.startswith("#")]
@@ -548,8 +545,6 @@ def test_settings_are_saved_in_env_in_the_run_directory(session_settings, tmp_pa
 
 
 def test_without_env_the_prompts_show_only_the_default(session_settings, tmp_path):
-    from Receiver.LiveTelemetry import prompt_settings
-
     ask = answering(*ALL_DEFAULTS)
     start_receiver(ask)
 
@@ -606,7 +601,7 @@ def test_d_and_l_are_ordinary_answers_without_a_last_used_value(session_settings
 
 
 def test_influx_settings_are_kept_when_influx_is_off(session_settings, tmp_path):
-    from Receiver.LiveTelemetry import prompt_settings, read_last_used
+    from Receiver.LiveTelemetry import read_last_used
 
     start_receiver(answering("", "", "", "", "", "", "", "dusc", "secret"))
     start_receiver(answering("", "", "", "", "", "false"))  # not asked this time
