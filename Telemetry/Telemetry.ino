@@ -222,7 +222,5 @@ void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_System
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_TimeAndFix&) {}  // not used: these are the board's own messages
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_SpeedAndAngle&) {}  // not used: these are the board's own messages
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_AltitudeAndSatellites&) {}  // not used: these are the board's own messages
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Latitude&) {}  // not used: these are the board's own messages
-void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_Longitude&) {}  // not used: these are the board's own messages
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollJaved&) {}  // not used: these are the board's own messages
 void CANHelper::Messages::processMessage(CANHelper::Messages::Telemetry::_MpptPollWoof&) {}  // not used: these are the board's own messages
