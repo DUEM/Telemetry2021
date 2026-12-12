@@ -179,12 +179,12 @@ def test_influx_unreachable_does_not_stop_receiver(mock_influxdb_client, caplog,
     assert client.write_points.call_count == 1  # not tried again straight away
     assert caplog.text.count("InfluxDB cannot be reached") == 1
 
-    now[0] += Influx1Storer.RETRY_AFTER + 0.1  # still down: tried again, not logged again
+    now[0] += storer.retry_after + 0.1  # still down: tried again, not logged again
     storer.store_data("PackParameters", "Orion", {"PackSoc": 52}, msg_time, True)
     assert client.write_points.call_count == 2
     assert caplog.text.count("InfluxDB cannot be reached") == 1
 
-    now[0] += Influx1Storer.RETRY_AFTER + 0.1  # back up
+    now[0] += storer.retry_after + 0.1  # back up
     client.write_points.side_effect = None
     client.write_points.return_value = True
     storer.store_data("PackParameters", "Orion", {"PackSoc": 53}, msg_time, True)
@@ -266,7 +266,7 @@ def _written(client):
 
 def test_influx_points_written_in_batches(mock_influxdb_client, monkeypatch):
     """The first point is written straight away; after that the points are
-    written together every BATCH_SECONDS, and the rest when it closes."""
+    written together every influxBatchSeconds, and the rest when it closes."""
     from Receiver.storer_extension import Influx1Storer
 
     storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
@@ -278,7 +278,7 @@ def test_influx_points_written_in_batches(mock_influxdb_client, monkeypatch):
         storer.store_data("PackParameters", "Orion", {"PackSoc": soc}, msg_time, True)
     assert _written(client) == [[1]]
 
-    now[0] += Influx1Storer.BATCH_SECONDS
+    now[0] += storer.batch_seconds
     storer.store_data("PackParameters", "Orion", {"PackSoc": 5}, msg_time, True)
     assert _written(client) == [[1], [2, 3, 4, 5]]
 
@@ -290,16 +290,16 @@ def test_influx_points_written_in_batches(mock_influxdb_client, monkeypatch):
 
 
 def test_influx_batch_written_when_full(mock_influxdb_client, monkeypatch):
-    """A batch is written as soon as BATCH_POINTS are waiting, even within BATCH_SECONDS."""
+    """A batch is written as soon as influxBatchPoints are waiting, even within influxBatchSeconds."""
     from Receiver.storer_extension import Influx1Storer
 
     storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
     msg_time = datetime(2026, 12, 12, tzinfo=timezone.utc)
 
-    for soc in range(1 + Influx1Storer.BATCH_POINTS):  # the clock does not move
+    for soc in range(1 + storer.batch_points):  # the clock does not move
         storer.store_data("PackParameters", "Orion", {"PackSoc": soc}, msg_time, True)
 
-    assert [len(batch) for batch in _written(client)] == [1, Influx1Storer.BATCH_POINTS]
+    assert [len(batch) for batch in _written(client)] == [1, storer.batch_points]
 
 
 def test_influx_server_error_logged_not_raised(mock_influxdb_client, monkeypatch, caplog):
@@ -313,3 +313,24 @@ def test_influx_server_error_logged_not_raised(mock_influxdb_client, monkeypatch
     storer.store_data("PackParameters", "Orion", {"PackSoc": 1}, msg_time, True)  # no exception
 
     assert "InfluxDB failed to write Orion/PackParameters" in caplog.text
+
+
+def test_influx_timings_come_from_receiver_config(mock_influxdb_client, monkeypatch):
+    """influxBatchPoints, influxBatchSeconds, influxTimeout and influxRetryAfter
+    are read from Receiver/config.yml when the storer is created."""
+    from Receiver import receiver_config
+
+    monkeypatch.setattr(receiver_config, "influxBatchPoints", 3)
+    monkeypatch.setattr(receiver_config, "influxBatchSeconds", 60.0)
+    monkeypatch.setattr(receiver_config, "influxTimeout", 7.5)
+    monkeypatch.setattr(receiver_config, "influxRetryAfter", 30.0)
+    storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
+    msg_time = datetime(2026, 12, 12, tzinfo=timezone.utc)
+
+    for soc in range(7):  # the clock does not move
+        storer.store_data("PackParameters", "Orion", {"PackSoc": soc}, msg_time, True)
+
+    assert _written(client) == [[0], [1, 2, 3], [4, 5, 6]]
+    assert storer.retry_after == 30.0
+    mock_client_class, _ = mock_influxdb_client
+    assert mock_client_class.call_args.kwargs["timeout"] == 7.5

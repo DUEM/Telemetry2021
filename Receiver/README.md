@@ -64,8 +64,8 @@ The InfluxDB database name, username and password are only asked for if you answ
 * If it does not, it asks whether to **create** it or use the **default** (the database in `config.yml`, `DUSCiESC`); pressing Enter uses the default, which guards against a mistyped name. If you choose create, it says it is creating the database, and reminds you that Grafana reads from the database set in its InfluxDB data source: to see this session in Grafana, change that data source's **Database** to the new name (**Connections → Data sources → InfluxDB**), or add a second data source for it. It then waits until you press Return on its own to continue, or `q` (or `Q`) then Return to quit without starting the receiver (the new database is kept); any other answer asks again.
 * If the default database itself does not exist (e.g. on a new laptop), it asks whether to create it. If you answer `false`, it says nothing will be stored in InfluxDB until the database exists, and carries on.
 * If creating a database fails, it says so and, if the name was not the default, uses the default database instead.
-* If InfluxDB cannot be reached (not running, or wrong username or password with authentication on), it says so and waits until you press Return on its own to start anyway, or `q` (or `Q`) then Return to quit; any other answer asks again. If you start anyway, messages are not stored in InfluxDB until it can be reached and the database exists: the receiver logs `InfluxDB cannot be reached` once, keeps running and saving its other outputs, tries again every 5 s, and logs when InfluxDB can be reached again.
-* Messages are written to InfluxDB in batches, one request every 0.5 s (or every 500 messages, if sooner), not one request per message, so Grafana shows them up to about 0.5 s later. The rest are written when the receiver stops. A batch InfluxDB refuses or fails to write is logged and dropped (the BIN, CSV and Excel outputs still have it, and `tools/hex2influx.py` can load it afterwards). Change the timing with `BATCH_SECONDS` and `BATCH_POINTS` in `Influx1Storer` ([storer_extension.py](storer_extension.py)).
+* If InfluxDB cannot be reached (not running, or wrong username or password with authentication on), it says so and waits until you press Return on its own to start anyway, or `q` (or `Q`) then Return to quit; any other answer asks again. If you start anyway, messages are not stored in InfluxDB until it can be reached and the database exists: the receiver logs `InfluxDB cannot be reached` once, keeps running and saving its other outputs, tries again every 5 s (`influxRetryAfter` in [config.yml](config.yml)), and logs when InfluxDB can be reached again.
+* Messages are written to InfluxDB in batches, one request every 0.5 s (or every 500 messages, if sooner), not one request per message, so Grafana shows them up to about 0.5 s later. The rest are written when the receiver stops. A batch InfluxDB refuses or fails to write is logged and dropped (the BIN, CSV and Excel outputs still have it, and `tools/hex2influx.py` can load it afterwards). Change the timing with `influxBatchSeconds` and `influxBatchPoints` in [config.yml](config.yml).
 
 The session name starts each output file's name (`<session name>-YEAR-MONTH-DAY-HHMMSS.csv`), so it cannot contain spaces (use `-` or `_`) or `/ \ : * ? " < > |`. The other settings in the table below are always taken from `config.yml`. If there is no keyboard input (for example, the receiver is started as a service), the defaults are used.
 
@@ -107,13 +107,18 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | Excel on / off | `xlsxEnabled` | `false` (off) |
 | Excel folder, inside `sessionLogsFolder` | `xlsxOutputFolder` | `excel` |
 | Excel save interval | `xlsxSaveInterval` | **10** seconds |
-| How often the radio bandwidth and CAN bus load are recorded in InfluxDB | `bandwidthLogInterval` | **5** seconds (must be more than 0) |
+| InfluxDB batches: write at least this often, or when this many messages are waiting | `influxBatchSeconds`, `influxBatchPoints` | **0.5** seconds, **500** messages |
+| InfluxDB write timeout | `influxTimeout` | **2** seconds |
+| Wait before trying InfluxDB again after it could not be reached | `influxRetryAfter` | **5** seconds |
+| How often the radio bandwidth and CAN bus load are recorded in InfluxDB | `bandwidthLogInterval` | **5** seconds |
 | CSV on / off | `csvEnabled` | `true` (on) |
 | CSV folder, inside `sessionLogsFolder` | `csvOutputFolder` | `csv` |
 | BIN (raw) on / off | `binEnabled` | `true` (on) |
 | BIN folder, inside `sessionLogsFolder` | `binOutputFolder` | `BIN` |
 | Output file name | `sessionLogName` | `telem-received` (files are `telem-received-YEAR-MONTH-DAY-HHMMSS.xlsx` / `.csv` / `.BIN`) |
 | CAN database files | `dbc_files`, in folder `dbc_folder` | the four files in [../dbc/](../dbc/) |
+
+The InfluxDB timings and `bandwidthLogInterval` must be more than 0; `influxBatchPoints` is a whole number.
 
 Each output is switched on or off with its own `true`/`false` setting. Output files go in the `session-logs/` folder at the top of the repository, whichever directory the receiver is started from: Excel in `session-logs/excel/`, CSV in `session-logs/csv/`, BIN in `session-logs/BIN/`. The folders are created when first needed. Each run of the receiver writes **new** files, named after the laptop's local date and time when the **first frame arrived**, e.g. `session-logs/csv/telem-received-2026-11-15-143012.csv`; the files from one run have the same name. The files (and the InfluxDB connection) are only set up when the first frame arrives: if none arrives, empty files are created when the receiver stops. If the serial port cannot be opened, no files are created. `session-logs/` is git-ignored, so session logs are not committed by accident.
 

@@ -20,6 +20,10 @@ CONFIG_NAMES = (
     "binOutputFolder",
     "ifCredentials",
     "bandwidthLogInterval",
+    "influxBatchSeconds",
+    "influxBatchPoints",
+    "influxTimeout",
+    "influxRetryAfter",
 )
 
 

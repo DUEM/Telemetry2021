@@ -58,6 +58,17 @@ ifCredentials:
   port: 8086
   enabled: true
 
+# InfluxDB writing. Messages are written in batches: when influxBatchSeconds
+# have passed since the last write, or influxBatchPoints are waiting,
+# whichever comes first (so Grafana shows data up to influxBatchSeconds
+# later). A write gives up after influxTimeout seconds. If InfluxDB cannot be
+# reached, writes are not tried again for influxRetryAfter seconds. All must
+# be more than 0.
+influxBatchSeconds: 0.5
+influxBatchPoints: 500
+influxTimeout: 2.0
+influxRetryAfter: 5.0
+
 # How often (seconds) the receiver records the radio bandwidth and the
 # estimated CAN bus load in InfluxDB (measurement Receiver/RadioLink), as
 # averages over that time. Must be more than 0.
