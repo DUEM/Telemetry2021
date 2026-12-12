@@ -3,6 +3,7 @@ from influxdb import InfluxDBClient
 from influxdb.exceptions import InfluxDBClientError, InfluxDBServerError
 from requests.exceptions import RequestException
 from Receiver import receiver_config
+from Receiver.can_bus_load import CanBusLoad
 from Receiver.frame_reader import END_OF_FRAME_MARKER, FrameAssembler
 from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports, suggest_port
 from Receiver.telemetry_storer import store_data, store_receiver_stats, end_session
@@ -33,7 +34,8 @@ def sigintHandler(sig, frame):
     onProgramExit()
 
 
-# How often the receiver records the radio bandwidth in InfluxDB (seconds)
+# How often the receiver records the radio bandwidth and the estimated CAN
+# bus load in InfluxDB (seconds)
 BANDWIDTH_LOG_INTERVAL = 5.0
 
 
@@ -50,14 +52,20 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
     split off and stored; the bytes left are stored and reported as a CRC
     failure, as before. Returns the FrameAssembler, for its counts.
 
-    Every BANDWIDTH_LOG_INTERVAL seconds it passes the kilobytes (1024 bytes)
-    received per second, as a float, to `store_stats`, which records it in
-    InfluxDB (measurement Receiver/RadioLink, field KilobytesPerSecond, laptop time) once the first
-    frame has arrived. It is not printed on the terminal.
+    Every BANDWIDTH_LOG_INTERVAL seconds it passes to `store_stats`, which
+    records them in InfluxDB (measurement Receiver/RadioLink, laptop time)
+    once the first frame has arrived, both as floats with 1 k = 1024:
+    * KilobytesPerSecond: the radio bandwidth, kilobytes received per second;
+    * CanBusEstimatedKilobitsPerSecond: the estimated CAN bus load on the car, kilobits
+      per second, from the exact bus length of each frame received plus one
+      full-length frame per CAN overflow the board reports (see
+      can_bus_load.py).
+    They are not printed on the terminal.
     """
     assembler = FrameAssembler()
     frameBuffer = bytearray()
     bytes_received = 0  # since the last bandwidth log line
+    can_load = CanBusLoad()  # CAN bus bits since the last bandwidth log line
     last_bandwidth_log = time.monotonic()
     while keep_running():
         try:
@@ -69,16 +77,19 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
         for byte in data:
             if byte == END_OF_FRAME_MARKER[0]:
                 for frame in assembler.push(frameBuffer):
+                    can_load.add_frame(frame)
                     store(frame)
                 frameBuffer = bytearray()  # reset buffer
             else:
                 frameBuffer.append(byte)
-        # radio bandwidth: kilobytes received per second, recorded every few seconds
+        # radio bandwidth (kilobytes/s) and CAN bus load (kilobits/s), recorded every few seconds
         bytes_received += len(data)
         elapsed = time.monotonic() - last_bandwidth_log
         if elapsed >= BANDWIDTH_LOG_INTERVAL:
             kilobytes_per_second = bytes_received / elapsed / 1024.0  # kB/s (1 kB = 1024 bytes), always a float
-            store_stats({"KilobytesPerSecond": kilobytes_per_second}, datetime.now(timezone.utc))
+            can_kilobits_per_second = can_load.take_bits() / elapsed / 1024.0  # kbit/s (1 kbit = 1024 bits)
+            store_stats({"KilobytesPerSecond": kilobytes_per_second,
+                         "CanBusEstimatedKilobitsPerSecond": can_kilobits_per_second}, datetime.now(timezone.utc))
             bytes_received = 0
             last_bandwidth_log = time.monotonic()
     for frame in assembler.flush():  # pieces held back when the loop stopped

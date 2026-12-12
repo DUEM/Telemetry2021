@@ -80,8 +80,9 @@ def test_receive_records_the_radio_bandwidth(monkeypatch, caplog):
 
     assert stats, "bandwidth never recorded"
     fields, when = stats[0]
-    assert fields == {"KilobytesPerSecond": 100 / 1024}  # 100 bytes/s, 1 kB = 1024 bytes
-    assert isinstance(fields["KilobytesPerSecond"], float)
+    # 100 bytes/s, 1 kB = 1024 bytes; the bytes are not frames, so no CAN bus load
+    assert fields == {"KilobytesPerSecond": 100 / 1024, "CanBusEstimatedKilobitsPerSecond": 0.0}
+    assert all(isinstance(value, float) for value in fields.values())
     assert when.tzinfo is not None  # UTC, like the message times
     assert "bandwidth" not in caplog.text.lower()
 
@@ -784,3 +785,26 @@ def test_no_baud_rate_warning_at_115200(session_settings, capsys):
     start_receiver(answering(*ALL_DEFAULTS))
 
     assert "Warning: serialBaud" not in capsys.readouterr().out
+
+
+def test_receive_records_the_can_bus_load(monkeypatch):
+    """CanBusEstimatedKilobitsPerSecond counts each frame on the car's CAN bus at its exact
+    length, plus a full-length frame per CAN overflow, in kbit/s (1024 bits)."""
+    import itertools
+    from types import SimpleNamespace
+    from Receiver import LiveTelemetry
+    from Receiver.can_bus_load import OVERFLOW_FRAME_BITS, frame_bits
+    from Tests.test_can_bus_load import radio_frame
+
+    clock = itertools.count()  # 1 s each time it is read
+    monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    frames = [radio_frame(0x303, bytes(8))] * 10 + [radio_frame(0x111, [1, 255, 255, 103, 1, 2, 20, 0])]
+    data = b"".join(frame + END_OF_FRAME_MARKER for frame in frames) + b"\x00" * 400
+    port = FakeSerial(data, chunk=100)
+    stats = []
+
+    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished(),
+                          store_stats=lambda fields, when: stats.append(fields))
+
+    bits = sum(s["CanBusEstimatedKilobitsPerSecond"] for s in stats) * 1024 * LiveTelemetry.BANDWIDTH_LOG_INTERVAL
+    assert round(bits) == 10 * frame_bits(0x303, bytes(8)) + 2 * OVERFLOW_FRAME_BITS
