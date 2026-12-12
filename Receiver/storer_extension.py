@@ -13,7 +13,7 @@ from openpyxl import load_workbook, Workbook
 from os.path import exists as fileExists
 
 from influxdb import InfluxDBClient
-from influxdb.exceptions import InfluxDBClientError
+from influxdb.exceptions import InfluxDBClientError, InfluxDBServerError
 from requests.exceptions import RequestException
 
 logger = logging.getLogger(__name__)
@@ -194,19 +194,39 @@ class Influx1Storer(StorerExtension):
     Storer for Influx db 1.x utilising the python-influxdb library.
     This storer does not support Influx 2 or 3.
 
+    Points are written in batches, one request each, rather than one request
+    per message (about 80 to 120 a second with the whole car on): a batch is
+    written when BATCH_SECONDS have passed since the last write or
+    BATCH_POINTS are waiting, whichever comes first, and when the receiver
+    stops. The first point is written straight away. So Grafana shows data
+    up to about BATCH_SECONDS later. A batch is only written when a point
+    arrives, but the radio bandwidth is recorded every 5 s (see
+    LiveTelemetry.receive), so if the car stops sending, its last points
+    still reach InfluxDB within about 5 s.
+
     If InfluxDB cannot be reached (not running, or the network is down), the
     messages are dropped, not stored, and the receiver carries on: the error
     is logged once, writes are not tried again for RETRY_AFTER seconds (so a
     connection attempt per message does not slow the receiver down), and a
-    message is logged when InfluxDB can be reached again.
+    message is logged when InfluxDB can be reached again. A batch that cannot
+    be written is dropped, not kept for another try, so memory cannot fill up;
+    the BIN, CSV and Excel outputs still have the data, and
+    tools/hex2influx.py can load it into InfluxDB afterwards.
+
+    Batching is from Ben Jennery's PERI-DEVELOPMENT-BBJ-1126-receiver-buffering
+    branch.
     """
 
     RETRY_AFTER = 5.0  # seconds without trying to write after a connection error
     TIMEOUT = 2.0  # seconds to wait for InfluxDB to answer a write
+    BATCH_SECONDS = 0.5  # write the waiting points at least this often
+    BATCH_POINTS = 500  # or as soon as this many are waiting
 
     def __init__(self, if_credentials):
         self._unreachable_until = None  # time.monotonic() before which writes are skipped
         self._unreachable = False
+        self._pending = []  # points waiting to be written in the next batch
+        self._last_write = None  # time.monotonic() of the last batch written
         # if false, do not initialise or enable influx output
         if if_credentials.enabled:
             self.influx_client = InfluxDBClient(
@@ -243,8 +263,7 @@ class Influx1Storer(StorerExtension):
             logger.debug("No fields to store for %s/%s", msg_source, msg_item)
             return
 
-        # Write data and check if successful
-        body = [
+        self._add(
             {
                 # NOTE: Should check format.
                 # Old format was "measurement": msgSource but assumes that
@@ -254,14 +273,31 @@ class Influx1Storer(StorerExtension):
                 # dictionary of all fields and corresponding values in CAN message
                 "fields": msg_body,
             }
-        ]
-        self._write(body, msg_source + "/" + msg_item, msg_body)
+        )
 
-    def _write(self, body: list, name: str, fields: dict) -> None:
-        """Write points to InfluxDB, dropping them (and not trying again for
-        RETRY_AFTER seconds) if it cannot be reached."""
+    def _add(self, point: dict) -> None:
+        """Add a point to the next batch, and write the batch if it is due."""
         if self._unreachable_until is not None and time.monotonic() < self._unreachable_until:
-            return  # InfluxDB was unreachable a moment ago: drop this message
+            return  # InfluxDB was unreachable a moment ago: drop this point
+        self._pending.append(point)
+        if (
+            len(self._pending) >= self.BATCH_POINTS
+            or self._last_write is None
+            or time.monotonic() - self._last_write >= self.BATCH_SECONDS
+        ):
+            self._flush()
+
+    def _flush(self) -> None:
+        """Write the waiting points to InfluxDB in one request."""
+        if not self._pending:
+            return
+        body, self._pending = self._pending, []
+        self._last_write = time.monotonic()
+        measurements = sorted({point["measurement"] for point in body})
+        if len(body) == 1:
+            name = measurements[0]
+        else:
+            name = "%i points (%s)" % (len(body), ", ".join(measurements))
         try:
             influx_success = self.influx_client.write_points(
                 body, time_precision="ms", protocol="json"
@@ -285,14 +321,17 @@ class Influx1Storer(StorerExtension):
                 "Influx rejected write for %s: %s", name, e
             )
             return
+        except InfluxDBServerError as e:
+            # InfluxDB answered with a server error (HTTP 5xx): log and drop
+            # this batch rather than letting it stop the receiver
+            logger.error("InfluxDB failed to write %s: %s", name, e)
+            return
         if self._unreachable:
             logger.info("InfluxDB can be reached again: storing messages")
             self._unreachable = False
             self._unreachable_until = None
         if influx_success is False:
-            logger.warning(
-                "Error writing to Influx for %s (%s)", name, fields
-            )
+            logger.warning("Error writing to Influx for %s", name)
 
     # InfluxDB measurement for the receiver's own measurements (not CAN messages)
     RECEIVER_MEASUREMENT = "Receiver/RadioLink"
@@ -300,20 +339,18 @@ class Influx1Storer(StorerExtension):
     def store_receiver_stats(self, fields: dict, when: datetime) -> None:
         """Write the receiver's own measurements, e.g. {"KilobytesPerSecond": 1.24},
         to the Receiver/RadioLink measurement at time `when` (laptop clock, UTC).
-        Like messages, they are dropped while InfluxDB cannot be reached."""
-        self._write(
-            [
-                {
-                    "measurement": self.RECEIVER_MEASUREMENT,
-                    "time": when.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
-                    "fields": fields,
-                }
-            ],
-            self.RECEIVER_MEASUREMENT,
-            fields,
+        They are batched with the messages, and like them are dropped while
+        InfluxDB cannot be reached."""
+        self._add(
+            {
+                "measurement": self.RECEIVER_MEASUREMENT,
+                "time": when.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                "fields": fields,
+            }
         )
 
     def close(self) -> None:
+        self._flush()  # the points from the last fraction of a second
         logger.info("Closing InfluxDB connection")
         self.influx_client.close()
 

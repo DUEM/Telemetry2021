@@ -188,7 +188,10 @@ def test_influx_unreachable_does_not_stop_receiver(mock_influxdb_client, caplog,
     client.write_points.side_effect = None
     client.write_points.return_value = True
     storer.store_data("PackParameters", "Orion", {"PackSoc": 53}, msg_time, True)
-    storer.store_data("PackParameters", "Orion", {"PackSoc": 54}, msg_time, True)
+    assert client.write_points.call_count == 3
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 54}, msg_time, True)  # batched
+    assert client.write_points.call_count == 3
+    storer.close()  # writes the batch
     assert client.write_points.call_count == 4
     assert "InfluxDB can be reached again" in caplog.text
 
@@ -234,3 +237,79 @@ def test_receiver_stats_ignored_by_file_storers_and_before_first_frame(monkeypat
     wrapper = StorerWrapper()
     wrapper.store_receiver_stats({"KilobytesPerSecond": 0.0}, datetime.now(timezone.utc))
     assert not wrapper._is_storer_init
+
+
+def _batch_storer(mock_influxdb_client, monkeypatch):
+    """An Influx1Storer with a mock client and a clock the test moves on."""
+    from Receiver import storer_extension
+    from Receiver.storer_extension import Influx1Storer
+
+    class creds(NamedTuple):
+        username: str = "mock"
+        password: str = "mock"
+        db: str = "mockDB"
+        host: str = "localhost"
+        port: int = 8086
+        enabled: bool = True
+
+    now = [1000.0]
+    monkeypatch.setattr(storer_extension.time, "monotonic", lambda: now[0])
+    _, client = mock_influxdb_client
+    client.write_points.return_value = True
+    return Influx1Storer(creds()), client, now
+
+
+def _written(client):
+    """The SOC values written, one list per write_points call."""
+    return [[p["fields"]["PackSoc"] for p in call.args[0]] for call in client.write_points.call_args_list]
+
+
+def test_influx_points_written_in_batches(mock_influxdb_client, monkeypatch):
+    """The first point is written straight away; after that the points are
+    written together every BATCH_SECONDS, and the rest when it closes."""
+    from Receiver.storer_extension import Influx1Storer
+
+    storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
+    msg_time = datetime(2026, 12, 12, tzinfo=timezone.utc)
+
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 1}, msg_time, True)
+    for soc in (2, 3, 4):
+        now[0] += 0.1
+        storer.store_data("PackParameters", "Orion", {"PackSoc": soc}, msg_time, True)
+    assert _written(client) == [[1]]
+
+    now[0] += Influx1Storer.BATCH_SECONDS
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 5}, msg_time, True)
+    assert _written(client) == [[1], [2, 3, 4, 5]]
+
+    now[0] += 0.1
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 6}, msg_time, True)
+    storer.close()
+    assert _written(client) == [[1], [2, 3, 4, 5], [6]]
+    client.close.assert_called_once_with()
+
+
+def test_influx_batch_written_when_full(mock_influxdb_client, monkeypatch):
+    """A batch is written as soon as BATCH_POINTS are waiting, even within BATCH_SECONDS."""
+    from Receiver.storer_extension import Influx1Storer
+
+    storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
+    msg_time = datetime(2026, 12, 12, tzinfo=timezone.utc)
+
+    for soc in range(1 + Influx1Storer.BATCH_POINTS):  # the clock does not move
+        storer.store_data("PackParameters", "Orion", {"PackSoc": soc}, msg_time, True)
+
+    assert [len(batch) for batch in _written(client)] == [1, Influx1Storer.BATCH_POINTS]
+
+
+def test_influx_server_error_logged_not_raised(mock_influxdb_client, monkeypatch, caplog):
+    """An InfluxDB server error (HTTP 5xx) drops that batch but does not stop the receiver."""
+    from influxdb.exceptions import InfluxDBServerError
+
+    storer, client, now = _batch_storer(mock_influxdb_client, monkeypatch)
+    client.write_points.side_effect = InfluxDBServerError("internal error")
+    msg_time = datetime(2026, 12, 12, tzinfo=timezone.utc)
+
+    storer.store_data("PackParameters", "Orion", {"PackSoc": 1}, msg_time, True)  # no exception
+
+    assert "InfluxDB failed to write Orion/PackParameters" in caplog.text
