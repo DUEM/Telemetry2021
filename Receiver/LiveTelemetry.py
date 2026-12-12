@@ -34,11 +34,6 @@ def sigintHandler(sig, frame):
     onProgramExit()
 
 
-# How often the receiver records the radio bandwidth and the estimated CAN
-# bus load in InfluxDB (seconds)
-BANDWIDTH_LOG_INTERVAL = 5.0
-
-
 def receive(connection, store=store_data, keep_running=lambda: keepLooping,
             store_stats=store_receiver_stats):
     """Radio listen loop: split the byte stream on the end of frame marker and
@@ -52,7 +47,8 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
     split off and stored; the bytes left are stored and reported as a CRC
     failure, as before. Returns the FrameAssembler, for its counts.
 
-    Every BANDWIDTH_LOG_INTERVAL seconds it passes to `store_stats`, which
+    Every bandwidthLogInterval seconds (Receiver/config.yml) it passes to
+    `store_stats`, which
     records them in InfluxDB (measurement Receiver/RadioLink, laptop time)
     once the first frame has arrived, both as floats with 1 k = 1024:
     * KilobytesPerSecond: the radio bandwidth, kilobytes received per second;
@@ -85,7 +81,7 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
         # radio bandwidth (kilobytes/s) and CAN bus load (kilobits/s), recorded every few seconds
         bytes_received += len(data)
         elapsed = time.monotonic() - last_bandwidth_log
-        if elapsed >= BANDWIDTH_LOG_INTERVAL:
+        if elapsed >= receiver_config.bandwidthLogInterval:
             kilobytes_per_second = bytes_received / elapsed / 1024.0  # kB/s (1 kB = 1024 bytes), always a float
             can_kilobits_per_second = can_load.take_bits() / elapsed / 1024.0  # kbit/s (1 kbit = 1024 bits)
             store_stats({"KilobytesPerSecond": kilobytes_per_second,

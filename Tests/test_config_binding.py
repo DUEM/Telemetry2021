@@ -19,6 +19,7 @@ CONFIG_NAMES = (
     "binEnabled",
     "binOutputFolder",
     "ifCredentials",
+    "bandwidthLogInterval",
 )
 
 

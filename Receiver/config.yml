@@ -58,6 +58,11 @@ ifCredentials:
   port: 8086
   enabled: true
 
+# How often (seconds) the receiver records the radio bandwidth and the
+# estimated CAN bus load in InfluxDB (measurement Receiver/RadioLink), as
+# averages over that time. Must be more than 0.
+bandwidthLogInterval: 5.0
+
 # CAN database files used to decode the messages, in dbc_folder
 dbc_folder: dbc
 dbc_files:

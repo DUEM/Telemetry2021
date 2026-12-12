@@ -49,6 +49,7 @@ _SETTINGS = {
     "binEnabled": bool,
     "binOutputFolder": "subfolder",
     "ifCredentials": InfluxCredentials,
+    "bandwidthLogInterval": float,
     "dbc_folder": "path",
     "dbc_files": List[str],
 }
@@ -122,6 +123,10 @@ def load_config(path=CONFIG_FILE) -> dict:
             raise ConfigError("expected one 'name: value' setting per line")
         _check_names(raw, _SETTINGS)
         settings = {name: _check(raw[name], kind, name) for name, kind in _SETTINGS.items()}
+        if settings["bandwidthLogInterval"] <= 0:
+            raise ConfigError(
+                f"bandwidthLogInterval must be more than 0 seconds, not {raw['bandwidthLogInterval']!r}"
+            )
     except ConfigError as e:
         raise ConfigError(f"{path}: {e}") from None
     # the output folders are always inside sessionLogsFolder
@@ -151,6 +156,8 @@ binOutputFolder: Path = _settings["binOutputFolder"]
 
 # InfluxDB output
 ifCredentials: InfluxCredentials = _settings["ifCredentials"]
+# How often the radio bandwidth and CAN bus load are recorded (seconds)
+bandwidthLogInterval: float = _settings["bandwidthLogInterval"]
 
 # CAN database files (full paths)
 dbc_folder: Path = _settings["dbc_folder"]

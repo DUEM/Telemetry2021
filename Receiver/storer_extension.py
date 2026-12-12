@@ -200,9 +200,10 @@ class Influx1Storer(StorerExtension):
     BATCH_POINTS are waiting, whichever comes first, and when the receiver
     stops. The first point is written straight away. So Grafana shows data
     up to about BATCH_SECONDS later. A batch is only written when a point
-    arrives, but the radio bandwidth is recorded every 5 s (see
-    LiveTelemetry.receive), so if the car stops sending, its last points
-    still reach InfluxDB within about 5 s.
+    arrives, but the radio bandwidth is recorded every bandwidthLogInterval
+    seconds (5 s in Receiver/config.yml, see LiveTelemetry.receive), so if the
+    car stops sending, its last points still reach InfluxDB within about that
+    time.
 
     If InfluxDB cannot be reached (not running, or the network is down), the
     messages are dropped, not stored, and the receiver carries on: the error

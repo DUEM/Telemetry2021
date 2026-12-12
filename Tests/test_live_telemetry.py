@@ -61,7 +61,7 @@ def test_receive_flushes_a_held_piece_when_stopped():
 
 
 def test_receive_records_the_radio_bandwidth(monkeypatch, caplog):
-    """Every BANDWIDTH_LOG_INTERVAL seconds the kilobytes received per second
+    """Every bandwidthLogInterval seconds the kilobytes received per second
     (a float) are passed to store_stats (InfluxDB), not printed on the terminal."""
     import itertools
     import logging
@@ -793,6 +793,7 @@ def test_receive_records_the_can_bus_load(monkeypatch):
     import itertools
     from types import SimpleNamespace
     from Receiver import LiveTelemetry
+    from Receiver import receiver_config
     from Receiver.can_bus_load import OVERFLOW_FRAME_BITS, frame_bits
     from Tests.test_can_bus_load import radio_frame
 
@@ -806,5 +807,5 @@ def test_receive_records_the_can_bus_load(monkeypatch):
     LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished(),
                           store_stats=lambda fields, when: stats.append(fields))
 
-    bits = sum(s["CanBusEstimatedKilobitsPerSecond"] for s in stats) * 1024 * LiveTelemetry.BANDWIDTH_LOG_INTERVAL
+    bits = sum(s["CanBusEstimatedKilobitsPerSecond"] for s in stats) * 1024 * receiver_config.bandwidthLogInterval
     assert round(bits) == 10 * frame_bits(0x303, bytes(8)) + 2 * OVERFLOW_FRAME_BITS
