@@ -100,13 +100,126 @@ def test_filter_by_source_column(tmp_path, soc_csv):
 
 
 def test_prompts_when_nothing_is_given(tmp_path, soc_csv, monkeypatch):
-    answers = iter([str(soc_csv), "", "PackParameters", str(tmp_path / "p.csv"), "PackSoc"])
+    answers = iter([str(soc_csv), "", "", "", "PackParameters", "PackSoc", str(tmp_path / "p.csv")])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
     plotted = []
     monkeypatch.setattr(cf, "plot_field", lambda long, message, field: plotted.append((message, field)))
     cf.main([])
     assert plotted == [("PackParameters", "PackSoc")]
-    assert len(list(csv.reader(open(tmp_path / "p.csv")))) == 4
+    assert list(csv.reader(open(tmp_path / "p.csv"))) == [
+        ["Time", "PackSoc"],
+        ["01/01/2026 10:00:00.000000", "50"],
+        ["01/01/2026 10:00:01.000000", "51"],
+        ["01/01/2026 10:00:02.000000", "52"],
+        ["01/01/2026 10:00:07.000000", "57"],
+    ]
+
+
+def status(time, flag, millis):
+    return row(time, "SystemStatusMessages", "Telemetry",
+               [("Power", "1"), ("Flag", flag)], millis=str(millis))
+
+
+def gps_time(time, day, millis):
+    return row(time, "TimeAndFix", "Telemetry", [("GpsDay", day)], millis=str(millis))
+
+
+MINUTE = 60_000
+
+
+@pytest.fixture
+def flag_csv(tmp_path):
+    """Board starts at 15:00 (GPS time known at 15:02), one press at 15:10 and
+    one at 15:30, then it starts again at 15:40."""
+    return write_csv(tmp_path / "flags.csv", [
+        status("01/01/1970 00:00:00.000000", "0", 0),
+        status("01/01/1970 00:00:01.000000", "1", 1000),  # start-up
+        gps_time("01/01/1970 00:01:00.000000", "0", 1 * MINUTE),
+        gps_time("06/12/2026 15:02:00.000000", "6", 2 * MINUTE),
+        status("06/12/2026 15:10:00.000000", "0", 10 * MINUTE),  # pressed
+        status("06/12/2026 15:10:02.000000", "1", 10 * MINUTE + 2000),  # released
+        status("06/12/2026 15:20:00.000000", "1", 20 * MINUTE),
+        status("06/12/2026 15:30:00.000000", "0", 30 * MINUTE),
+        status("06/12/2026 15:30:01.000000", "1", 30 * MINUTE + 1000),
+        status("01/01/1970 00:00:00.000000", "0", 0),
+        status("01/01/1970 00:00:01.000000", "1", 1000),  # start-up
+        gps_time("06/12/2026 15:41:00.000000", "6", 1 * MINUTE),
+    ])
+
+
+def kept_times(path):
+    """The clock times (HH:MM:SS) of the rows in a written CSV."""
+    return [r[0][11:19] for r in csv.reader(open(path))]
+
+
+def test_a_press_is_one_flag_and_start_ups_are_listed(flag_csv):
+    assert cf.find_flags(cf.read_csvs(flag_csv)) == [
+        {"time": datetime(2026, 12, 6, 15, 0, 1), "start_up": True},
+        {"time": datetime(2026, 12, 6, 15, 10), "start_up": False},
+        {"time": datetime(2026, 12, 6, 15, 30), "start_up": False},
+        {"time": datetime(2026, 12, 6, 15, 40, 1), "start_up": True},
+    ]
+
+
+def test_only_times_from_before_the_gps_time_are_corrected(flag_csv):
+    original = [r[0] for r in csv.reader(open(flag_csv))]
+    times = cf.read_csvs(flag_csv)["c1"].to_list()
+    assert times[:3] == [f"06/12/2026 15:0{t}.000000" for t in ("0:00", "0:01", "1:00")]
+    assert times[3:9] == original[3:9]
+    assert times[9:] == [f"06/12/2026 15:4{t}.000000" for t in ("0:00", "0:01", "1:00")]
+
+
+def test_times_are_left_alone_without_a_gps_time(tmp_path, capsys):
+    rows = [status("01/01/1970 00:00:01.000000", "1", 1000)]
+    df = cf.read_csvs(write_csv(tmp_path / "no_gps.csv", rows))
+    assert df["c1"].to_list() == ["01/01/1970 00:00:01.000000"]
+    assert "dates may be wrong" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("args, times", [
+    (["--start", "15:10", "--end", "3:20pm"], ["15:10:00", "15:10:02", "15:20:00"]),
+    (["--start", "2", "--end", "3"], ["15:10:00", "15:10:02", "15:20:00", "15:30:00"]),
+    (["--start", "1", "--end", "15:10"], ["15:00:01", "15:10:00"]),
+    (["--start", "06/12/2026 15:40"], ["15:40:00", "15:40:01"]),
+    (["--end", "15:05"], ["15:00:00", "15:00:01"]),
+])
+def test_time_range(tmp_path, flag_csv, args, times):
+    out = tmp_path / "out.csv"
+    cf.main([str(flag_csv), "-m", "SystemStatusMessages", "-o", str(out), "--no-plot"] + args)
+    assert kept_times(out) == times
+
+
+def test_time_range_prompts_ask_again_after_a_mistake(tmp_path, flag_csv, monkeypatch):
+    out = tmp_path / "out.csv"
+    answers = iter(["9", "", "2", "15:20", "", "SystemStatusMessages", "Flag"])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+    cf.main([str(flag_csv), "-o", str(out), "--no-plot"])
+    assert list(csv.reader(open(out))) == [
+        ["Time", "Flag"],
+        ["06/12/2026 15:10:00.000000", "0"],
+        ["06/12/2026 15:10:02.000000", "1"],
+        ["06/12/2026 15:20:00.000000", "1"],
+    ]
+
+
+def test_pressing_enter_for_the_field_keeps_whole_rows(tmp_path, soc_csv, monkeypatch):
+    monkeypatch.setattr(builtins, "input", lambda prompt="": "")
+    monkeypatch.setattr(cf, "plot_field", lambda *args: pytest.fail("should not plot"))
+    out = tmp_path / "out.csv"
+    cf.main([str(soc_csv), "-m", "PackParameters", "-o", str(out)])
+    written = list(csv.reader(open(out)))
+    assert written == [r for r in csv.reader(open(soc_csv)) if r[1] == "PackParameters"]
+
+
+@pytest.mark.parametrize("args, message", [
+    (["--start", "5"], "no flag 5"),
+    (["--start", "teatime"], "Cannot read 'teatime'"),
+    (["--start", "16:00", "--end", "15:00"], "before the start"),
+    (["--start", "18:00", "--end", "19:00"], "no data in that time range"),
+])
+def test_bad_time_ranges_are_reported(flag_csv, args, message):
+    with pytest.raises(SystemExit, match=message):
+        cf.main([str(flag_csv), "-m", "SystemStatusMessages", "--no-plot"] + args)
 
 
 def test_plot_draws_one_line_per_segment(soc_csv, monkeypatch):

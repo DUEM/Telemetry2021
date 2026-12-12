@@ -54,7 +54,7 @@ Both branches' firmware uses the same CANApi submodule commit and the same radio
 | Unknown CAN IDs | Stored as `ERROR/ID UNRECOGNISED` | Flagged with sentinel row `99` |
 | Settings | Defaults in [Receiver/config.yml](Receiver/config.yml); the serial port, session name, outputs and InfluxDB database and credentials are asked for at start-up, and the last used answers remembered in `.env` | Prompted for port and file names on each run; InfluxDB settings hardwired in the script |
 | Live output files | Optional Excel, CSV and/or raw `.BIN` (same format as the SD card log), each switched on or off when the receiver starts (defaults in `config.yml`: CSV and BIN on, Excel off); a new date-and-time-named file in `session-logs/` every session | Raw `.BIN` and decoded `.csv` every session (overwritten) |
-| Offline tools | [`tools/hex2csv.py`, `tools/hex2influx.py`](Receiver/README.md#offline-tools-sd-card-logs) for SD card logs; [`tools/compare_bins.py`](tools/README.md#compare_binspy) to find radio losses; [`tools/csv_filter.py`](tools/README.md#csv_filterpy) to pick one message out of a CSV and plot it | None |
+| Offline tools | [`tools/hex2csv.py`, `tools/hex2influx.py`](Receiver/README.md#offline-tools-sd-card-logs) for SD card logs; [`tools/compare_bins.py`](tools/README.md#compare_binspy) to find radio losses; [`tools/csv_filter.py`](tools/README.md#csv_filterpy) to pick one field out of a CSV, for a time range, and plot it | None |
 | Extra calculations | [live_calculations](Receiver/live_calculations/README.md), [SolarSim upload](Client/README.md) | None |
 | Tests | pytest suite in [Tests/](Tests/), run by GitHub Actions | None |
 
@@ -187,7 +187,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   ├── dbc_to_markdown.py         (generates dbc/SIGNALS.md from the DBC files)
 │   ├── check_xbee_settings.py     (reads and reports all the settings of an XBee radio)
 │   ├── compare_bins.py            (offline: car SD card log vs receiver BIN output, finds radio losses)
-│   ├── csv_filter.py              (offline: one message from hex2csv.py CSV files, saved and plotted)
+│   ├── csv_filter.py              (offline: one field from hex2csv.py CSV files, saved and plotted)
 │   └── requirements.txt           (for check_xbee_settings.py on its own, and csv_filter.py)
 ├── Receiver                       (Python receiver software)
 │   ├── README.md                  (running the receiver, settings, outputs, InfluxDB schema, offline tools)

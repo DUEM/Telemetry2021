@@ -10,7 +10,7 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [dbc_to_markdown.py](dbc_to_markdown.py) | Regenerates [dbc/SIGNALS.md](../dbc/SIGNALS.md) from the DBC files | [dbc/README.md](../dbc/README.md#how-the-documentation-is-kept-up-to-date) |
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 | [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
-| [csv_filter.py](csv_filter.py) | Filters `hex2csv.py` CSV files down to one message, saves those rows, and plots one of its fields against time (by Ben Jennery) | [below](#csv_filterpy) |
+| [csv_filter.py](csv_filter.py) | Picks one field of one message out of `hex2csv.py` CSV files, for a chosen time range, saves it with its times, and plots it (by Ben Jennery) | [below](#csv_filterpy) |
 
 The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry XBees' settings: readouts, what was changed and why, results, and how to undo it.
 
@@ -71,13 +71,15 @@ Radio loss overall: 0 of 45984 frames (0.00%)
 
 ## csv_filter.py
 
-A quick way to look at one message from a session without InfluxDB or Grafana. It reads CSV files written by [hex2csv.py](../Receiver/README.md#offline-tools-sd-card-logs), keeps only the rows of one message (e.g. `PackParameters`), writes them to a new CSV in the same layout, and plots one of the message's fields against time. The plotted line is broken wherever readings are more than 2 s apart, so lost data shows as a gap rather than a straight line. Written by Ben Jennery.
+A quick way to look at one message from a session without InfluxDB or Grafana. It reads CSV files written by [hex2csv.py](../Receiver/README.md#offline-tools-sd-card-logs), cuts them down to a time range if you want one, and picks out one field (e.g. `PackSoc`) of one message (e.g. `PackParameters`). It writes a new CSV with two columns, `Time` and the field, and plots it. The plotted line is broken wherever readings are more than 2 s apart, so lost data shows as a gap rather than a straight line. Written by Ben Jennery.
 
 ```shell
 python3 tools/csv_filter.py                                        # asks for everything
 python3 tools/csv_filter.py 230718.csv -m PackParameters -f PackSoc
 python3 tools/csv_filter.py csv-logs/ -m Velocity -f VehicleVelocity -o velocity.csv
 python3 tools/csv_filter.py 230718.csv -c 3 -m Orion --no-plot      # every message from one device
+python3 tools/csv_filter.py csv-logs/ -m Velocity --start 3pm --end 4pm
+python3 tools/csv_filter.py csv-logs/ -m Velocity --start 1 --end 2    # from flag 1 to flag 2
 ```
 
 | Option | Meaning |
@@ -85,11 +87,18 @@ python3 tools/csv_filter.py 230718.csv -c 3 -m Orion --no-plot      # every mess
 | `PATH` | A CSV file, or a folder: every `.csv` file in it is read, and they are treated as one log. If not given, it asks (the default is `Tests/data`, the test captures) |
 | `-c`, `--column N` | The column to filter on, counting from 1: 2 = message name (the default), 3 = the device that sent it (e.g. `Orion`, `Tritium`) |
 | `-m`, `--message` | The value to keep in that column, e.g. `PackParameters`. If not given, it shows the first rows, asks for the column, then lists every value with its number of rows and asks which to keep |
-| `-f`, `--field` | The field to plot, e.g. `PackSoc`. If not given, it lists the message's fields and asks |
-| `-o`, `--output` | The CSV file for the chosen rows (default `<message>.csv` in the current directory). Asked for if neither `-o` nor `-m` is given |
-| `--no-plot` | Write the filtered CSV only |
+| `--start`, `--end` | Keep only the rows between these two points. Each can be a time (`15:00`, `15:00:30`, `3pm`, `3:30pm`), a date and time (`"06/12/2026 15:00"`) or a flag number, in any mix. With only one of them, the range runs from the start, or to the end, of that day. Asked for if `--start`, `--end` and `-m` are all missing (press Enter at both to keep the whole log) |
+| `-f`, `--field` | The field to save and plot, e.g. `PackSoc`. If not given, it lists the message's fields and asks; press Enter to save the message's whole rows instead, in the input's layout, with no plot. Not asked for with both `-m` and `--no-plot`: whole rows are saved |
+| `-o`, `--output` | The CSV file to write (default `<message>_<field>.csv`, or `<message>.csv` for whole rows, in the current directory). Asked for if neither `-o` nor `-m` is given |
+| `--no-plot` | Write the CSV only |
 
-Only numeric values are plotted: text values, such as the hex `Data` of a `CRCFail` row, are skipped. Times are as `hex2csv.py` wrote them, in UTC.
+Only numeric values are plotted: text values, such as the hex `Data` of a `CRCFail` row, are skipped. Times are as `hex2csv.py` wrote them, in UTC: in British Summer Time, take an hour off the clock time.
+
+**Flags.** The numbered list shows the date and time of every flag: a change of `Flag` in the board's `SystemStatusMessages` (the marker input on pin 22). Changes within 10 s of a flag count as part of it, so a press and its release are one flag (`FLAG_SECONDS` in the script). `Flag` also changes each time the board starts; those are listed too, marked "board start-up".
+
+**Times without a date** are taken to be on the day of the start point, or otherwise the day most of the rows have. For a folder covering several days, use flag numbers or give the date as well.
+
+**Times from before the GPS fix.** `hex2csv.py` can only guess these (1970, or the day the file was decoded). This tool works out the real times from the first GPS time and the board's `millis`, and uses them in the CSV it writes. If the GPS never got the time, it says so and leaves the dates as they are.
 
 It only reads the CSV layout of `hex2csv.py` (no header row; time, item, source, then name/value pairs, CRC result and `millis`). The live receiver's CSV output (`session-logs/csv/`, with a `Timestamp,Source,Item,Message Body,CRC` header) has a different layout, and the tool stops with a message if it is given one: decode the session's BIN file with `hex2csv.py` and use that CSV instead. All the files read together must have the same number of columns, as `hex2csv.py` always writes.
 
