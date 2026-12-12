@@ -125,6 +125,7 @@ BA_ "SentOnCanBus" BO_ 247 0;
 BA_ "SentOnCanBus" BO_ 248 0;
 BA_ "SentOnCanBus" BO_ 249 0;
 BA_ "SentOnCanBus" BO_ 250 0;
+BA_ "SentOnCanBus" BO_ 251 0;
 BA_ "SentOnCanBus" BO_ 273 0;
 VAL_ 246 GpsFix 0 "No fix" 1 "Fix" ;
 VAL_ 246 GpsFixquality 0 "Invalid" 1 "GPS" 2 "Differential GPS" 3 "PPS" 4 "RTK fixed" 5 "RTK float" 6 "Estimated (dead reckoning)" 7 "Manual input" 8 "Simulation" ;

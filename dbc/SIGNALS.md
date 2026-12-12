@@ -738,7 +738,7 @@ GPS position: latitude and longitude from the same fix in one message, so they c
 | CAN ID | 0x0FB (251) |
 | Length | 8 bytes |
 | Sent every | 2000 ms |
-| On the CAN bus | yes |
+| On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/GpsPosition"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |

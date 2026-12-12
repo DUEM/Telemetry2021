@@ -57,6 +57,7 @@ def test_bus_load_counts_bus_frames_and_overflows_only():
 
     # the board's own GPS and status messages are only sent to the radio and SD
     load.add_frame(radio_frame(0x0F6, bytes(8)))
+    load.add_frame(radio_frame(0x0FB, bytes(8)))
     load.add_frame(radio_frame(0x111, [1, 255, 255, 103, 1, 0, 20, 0]))
     assert load.take_bits() == 0
 
