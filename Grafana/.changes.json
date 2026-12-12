@@ -1,0 +1,127 @@
+[
+ [
+  "Battery",
+  "PACK VOLTAGE",
+  "removed override for query 'Trit 22 Power', which does not exist"
+ ],
+ [
+  "Battery",
+  "Thermistor Value #1",
+  "removed: its measurement ('Thermistor Value #1') is not produced by either branch's decoder, so the panel could never show data"
+ ],
+ [
+  "Battery",
+  "Min Pack insta Voltage",
+  "added a description: assumes 30 cells in series"
+ ],
+ [
+  "Electrical",
+  "Set Speed",
+  "unit 'km/h' is not a Grafana unit id: now 'velocitykmh'"
+ ],
+ [
+  "Electrical",
+  "Velocity",
+  "unit 'km/h' is not a Grafana unit id: now 'velocitykmh'"
+ ],
+ [
+  "Electrical",
+  "Velocity",
+  "gauge range was 0 to 0, so the needle could not move: now 0 to 100 km/h, as on the Set Speed gauge and the Set Speed vs Velocity graph"
+ ],
+ [
+  "Electrical",
+  "Set Speed vs Velocity",
+  "unit 'km/h' is not a Grafana unit id: now 'velocitykmh'"
+ ],
+ [
+  "Electrical",
+  "Set Current vs Current",
+  "override for 'Phase B Current 22.mean' now matches series 'Phase B Current 22'"
+ ],
+ [
+  "Electrical",
+  "Set Current vs Current",
+  "override for 'Phase B Current 20.mean' now matches series 'Phase B Current 20'"
+ ],
+ [
+  "Electrical",
+  "Set Current vs Current",
+  "unit 'A' is not a Grafana unit id: now 'amp'"
+ ],
+ [
+  "Electrical",
+  "SoC",
+  "unit '%' is not a Grafana unit id: now 'percent'"
+ ],
+ [
+  "Electrical",
+  "SoC + Pack Voltage",
+  "title says SoC but only pack voltage was plotted: added Pack SOC (%, left axis)"
+ ],
+ [
+  "Electrical",
+  "Drive Power",
+  "fixed: controller 20 power used Bus Current 22 x Bus Voltage 20; now Bus Current 20 x Bus Voltage 20"
+ ],
+ [
+  "Electrical",
+  "Drive Power",
+  "added unit: watt"
+ ],
+ [
+  "Electrical",
+  "Min Cell",
+  "unit 'V' is not a Grafana unit id: now 'volt'"
+ ],
+ [
+  "Electrical",
+  "Tritium 22 Power",
+  "added unit: watt"
+ ],
+ [
+  "Electrical",
+  "Tritium 20 Power",
+  "added unit: watt"
+ ],
+ [
+  "Electrical",
+  "MotorTemperature22",
+  "unit 'C' is not a Grafana unit id: now 'celsius'"
+ ],
+ [
+  "Race Engineer - WORKING",
+  "LOCATION",
+  "rebuilt: ESC 'location' measurement (decimal degrees) does not exist on this branch. Latitude and longitude now come from Telemetry/Latitude and Telemetry/Longitude, converted from NMEA ddmm.mmmm to decimal degrees in the query, signed by the N/S and E/W dashboard variables, and joined on time"
+ ],
+ [
+  "Race Engineer - WORKING",
+  "LOCATION",
+  "removed: query B (Motor Velocity 22, field 'value', which never existed), the field type conversion of non-existent fields 'last'/'last_1', marker size taken from the Time field, and a second OpenStreetMap layer on top of the base map"
+ ],
+ [
+  "Race Strategy",
+  "Last pack voltage",
+  "added unit: volt"
+ ],
+ [
+  "Race Strategy",
+  "Average Pack Voltage",
+  "gauge min (130) was above max (90): swapped"
+ ],
+ [
+  "Race Strategy",
+  "Pack Voltage and Odometer",
+  "override for 'Odometer 22.mean' now matches series 'Odometer 22'"
+ ],
+ [
+  "Race Strategy",
+  "Pack Voltage and Odometer",
+  "override for 'Pack Inst. Voltage.mean' now matches series 'Pack Inst. Voltage'"
+ ],
+ [
+  "Race Strategy",
+  "Motor Temp",
+  "override for 'Motor Temp 22.mean' now matches series 'Motor Temp 22'"
+ ]
+]
