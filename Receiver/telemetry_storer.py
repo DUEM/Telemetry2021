@@ -59,6 +59,12 @@ class TelemetryStorer:
                 msg_item, msg_source, msg_body, msg_time, msg_crc_status
             )
 
+    def store_receiver_stats(self, fields: dict, when: datetime) -> None:
+        """Pass the receiver's own measurements (e.g. the radio bandwidth) to
+        each storer; only InfluxDB keeps them."""
+        for storage_plugin in self.storage_plugin_list:
+            storage_plugin.store_receiver_stats(fields, when)
+
     def end_session(self):
         for storage_class in self.storage_plugin_list:
             storage_class.close()
@@ -123,6 +129,12 @@ class StorerWrapper:
     def store_data(self, *args):
         self.telemetry_storer.store_data(*args)
 
+    def store_receiver_stats(self, fields: dict, when: datetime) -> None:
+        # Not stored until the first frame has started the session, so that
+        # the output files are still named after the first frame's arrival
+        if self._is_storer_init:
+            self._telemetry_storer.store_receiver_stats(fields, when)
+
     def end_session(self):
         self.telemetry_storer.end_session()
 
@@ -132,6 +144,10 @@ storer_wrapper = StorerWrapper()
 
 def store_data(*args):
     storer_wrapper.store_data(*args)
+
+
+def store_receiver_stats(fields: dict, when: datetime) -> None:
+    storer_wrapper.store_receiver_stats(fields, when)
 
 
 def end_session():

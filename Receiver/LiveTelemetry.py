@@ -5,7 +5,7 @@ from requests.exceptions import RequestException
 from Receiver import receiver_config
 from Receiver.frame_reader import END_OF_FRAME_MARKER, FrameAssembler
 from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports, suggest_port
-from Receiver.telemetry_storer import store_data, end_session
+from Receiver.telemetry_storer import store_data, store_receiver_stats, end_session
 import atexit
 import errno
 import logging
@@ -13,6 +13,7 @@ import re
 import signal
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -32,11 +33,12 @@ def sigintHandler(sig, frame):
     onProgramExit()
 
 
-# How often the receiver logs the radio bandwidth (seconds)
+# How often the receiver records the radio bandwidth in InfluxDB (seconds)
 BANDWIDTH_LOG_INTERVAL = 5.0
 
 
-def receive(connection, store=store_data, keep_running=lambda: keepLooping):
+def receive(connection, store=store_data, keep_running=lambda: keepLooping,
+            store_stats=store_receiver_stats):
     """Radio listen loop: split the byte stream on the end of frame marker and
     pass each frame to `store`.
 
@@ -48,7 +50,10 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping):
     split off and stored; the bytes left are stored and reported as a CRC
     failure, as before. Returns the FrameAssembler, for its counts.
 
-    Every BANDWIDTH_LOG_INTERVAL seconds it logs the bytes received per second.
+    Every BANDWIDTH_LOG_INTERVAL seconds it passes the kilobytes (1024 bytes)
+    received per second, as a float, to `store_stats`, which records it in
+    InfluxDB (measurement Receiver/RadioLink, field KilobytesPerSecond, laptop time) once the first
+    frame has arrived. It is not printed on the terminal.
     """
     assembler = FrameAssembler()
     frameBuffer = bytearray()
@@ -68,11 +73,12 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping):
                 frameBuffer = bytearray()  # reset buffer
             else:
                 frameBuffer.append(byte)
-        # radio bandwidth: bytes received per second, logged every few seconds
+        # radio bandwidth: kilobytes received per second, recorded every few seconds
         bytes_received += len(data)
         elapsed = time.monotonic() - last_bandwidth_log
         if elapsed >= BANDWIDTH_LOG_INTERVAL:
-            logging.info("Radio bandwidth: %.0f B/s", bytes_received / elapsed)
+            kilobytes_per_second = bytes_received / elapsed / 1024.0  # kB/s (1 kB = 1024 bytes), always a float
+            store_stats({"KilobytesPerSecond": kilobytes_per_second}, datetime.now(timezone.utc))
             bytes_received = 0
             last_bandwidth_log = time.monotonic()
     for frame in assembler.flush():  # pieces held back when the loop stopped

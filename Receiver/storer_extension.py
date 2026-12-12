@@ -58,6 +58,13 @@ class StorerExtension(ABC):
         data (e.g. `BinStorer`) need it.
         """
 
+    def store_receiver_stats(self, fields: dict, when: datetime) -> None:
+        """Called with the receiver's own measurements, e.g. the radio
+        bandwidth, which are not CAN messages.
+
+        Does nothing unless overridden: only `Influx1Storer` keeps them.
+        """
+
 
 class ExcelStorer(StorerExtension):
     """Storer for an Excel file.
@@ -248,6 +255,11 @@ class Influx1Storer(StorerExtension):
                 "fields": msg_body,
             }
         ]
+        self._write(body, msg_source + "/" + msg_item, msg_body)
+
+    def _write(self, body: list, name: str, fields: dict) -> None:
+        """Write points to InfluxDB, dropping them (and not trying again for
+        RETRY_AFTER seconds) if it cannot be reached."""
         if self._unreachable_until is not None and time.monotonic() < self._unreachable_until:
             return  # InfluxDB was unreachable a moment ago: drop this message
         try:
@@ -270,7 +282,7 @@ class Influx1Storer(StorerExtension):
             # e.g. database missing or bad credentials. Log and drop this
             # message rather than letting it stop the receiver.
             logger.error(
-                "Influx rejected write for %s/%s: %s", msg_source, msg_item, e
+                "Influx rejected write for %s: %s", name, e
             )
             return
         if self._unreachable:
@@ -279,8 +291,27 @@ class Influx1Storer(StorerExtension):
             self._unreachable_until = None
         if influx_success is False:
             logger.warning(
-                "Error writing to Influx for %s/%s (%s)", msg_source, msg_item, msg_body
+                "Error writing to Influx for %s (%s)", name, fields
             )
+
+    # InfluxDB measurement for the receiver's own measurements (not CAN messages)
+    RECEIVER_MEASUREMENT = "Receiver/RadioLink"
+
+    def store_receiver_stats(self, fields: dict, when: datetime) -> None:
+        """Write the receiver's own measurements, e.g. {"KilobytesPerSecond": 1.24},
+        to the Receiver/RadioLink measurement at time `when` (laptop clock, UTC).
+        Like messages, they are dropped while InfluxDB cannot be reached."""
+        self._write(
+            [
+                {
+                    "measurement": self.RECEIVER_MEASUREMENT,
+                    "time": when.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                    "fields": fields,
+                }
+            ],
+            self.RECEIVER_MEASUREMENT,
+            fields,
+        )
 
     def close(self) -> None:
         logger.info("Closing InfluxDB connection")

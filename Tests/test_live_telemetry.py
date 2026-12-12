@@ -60,8 +60,9 @@ def test_receive_flushes_a_held_piece_when_stopped():
     assert stored == [b"\x01\x02\x03"]
 
 
-def test_receive_logs_the_radio_bandwidth(monkeypatch, caplog):
-    """Every BANDWIDTH_LOG_INTERVAL seconds the bytes received per second are logged."""
+def test_receive_records_the_radio_bandwidth(monkeypatch, caplog):
+    """Every BANDWIDTH_LOG_INTERVAL seconds the kilobytes received per second
+    (a float) are passed to store_stats (InfluxDB), not printed on the terminal."""
     import itertools
     import logging
     from types import SimpleNamespace
@@ -72,10 +73,17 @@ def test_receive_logs_the_radio_bandwidth(monkeypatch, caplog):
     monkeypatch.setattr(LiveTelemetry, "time", SimpleNamespace(monotonic=lambda: next(clock)))
     port = FakeSerial(b"\x01" * 1000, chunk=100)
     caplog.set_level(logging.INFO)
+    stats = []
 
-    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished())
+    LiveTelemetry.receive(port, store=lambda frame: None, keep_running=lambda: not port.finished(),
+                          store_stats=lambda fields, when: stats.append((fields, when)))
 
-    assert "Radio bandwidth: 100 B/s" in caplog.text
+    assert stats, "bandwidth never recorded"
+    fields, when = stats[0]
+    assert fields == {"KilobytesPerSecond": 100 / 1024}  # 100 bytes/s, 1 kB = 1024 bytes
+    assert isinstance(fields["KilobytesPerSecond"], float)
+    assert when.tzinfo is not None  # UTC, like the message times
+    assert "bandwidth" not in caplog.text.lower()
 
 
 @pytest.mark.parametrize("error", [OSError(5, "Input/output error"), "SerialException"])

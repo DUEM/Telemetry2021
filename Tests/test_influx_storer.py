@@ -191,3 +191,46 @@ def test_influx_unreachable_does_not_stop_receiver(mock_influxdb_client, caplog,
     storer.store_data("PackParameters", "Orion", {"PackSoc": 54}, msg_time, True)
     assert client.write_points.call_count == 4
     assert "InfluxDB can be reached again" in caplog.text
+
+
+def test_receiver_stats_written_to_influx(mock_influxdb_client):
+    """The radio bandwidth goes to the Receiver/RadioLink measurement."""
+    from Receiver.storer_extension import Influx1Storer
+
+    class creds(NamedTuple):
+        username: str = "mock"
+        password: str = "mock"
+        db: str = "mockDB"
+        host: str = "localhost"
+        port: int = 8086
+        enabled: bool = True
+
+    _, client = mock_influxdb_client
+    storer = Influx1Storer(creds())
+    when = datetime(2026, 12, 12, 11, 30, 5, 250000, tzinfo=timezone.utc)
+
+    storer.store_receiver_stats({"KilobytesPerSecond": 1.24}, when)
+
+    client.write_points.assert_called_once_with(
+        [{"measurement": "Receiver/RadioLink", "time": "2026-12-12T11:30:05.250000Z",
+          "fields": {"KilobytesPerSecond": 1.24}}],
+        time_precision="ms", protocol="json",
+    )
+
+
+def test_receiver_stats_ignored_by_file_storers_and_before_first_frame(monkeypatch, tmp_path):
+    """Only InfluxDB keeps the receiver's own measurements, and nothing is
+    stored before the first frame starts the session (so no files are made)."""
+    from Receiver.storer_extension import CSVStorer
+    from Receiver.telemetry_storer import StorerWrapper, TelemetryStorer
+    from Receiver.telemetry_parser import TelemetryParser
+
+    csv_file = tmp_path / "out.csv"
+    storer = TelemetryStorer(TelemetryParser(), [CSVStorer(csv_file)])
+    storer.store_receiver_stats({"KilobytesPerSecond": 0.005}, datetime.now(timezone.utc))
+    storer.end_session()
+    assert csv_file.read_text().splitlines() == ["Timestamp,Source,Item,Message Body,CRC"]
+
+    wrapper = StorerWrapper()
+    wrapper.store_receiver_stats({"KilobytesPerSecond": 0.0}, datetime.now(timezone.utc))
+    assert not wrapper._is_storer_init
