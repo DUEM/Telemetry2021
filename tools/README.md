@@ -10,6 +10,7 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [dbc_to_markdown.py](dbc_to_markdown.py) | Regenerates [dbc/SIGNALS.md](../dbc/SIGNALS.md) from the DBC files | [dbc/README.md](../dbc/README.md#how-the-documentation-is-kept-up-to-date) |
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 | [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
+| [csv_filter.py](csv_filter.py) | Filters `hex2csv.py` CSV files down to one message, saves those rows, and plots one of its fields against time (by Ben Jennery) | [below](#csv_filterpy) |
 
 The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry XBees' settings: readouts, what was changed and why, results, and how to undo it.
 
@@ -17,6 +18,7 @@ The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry X
 
 * `hex2csv.py`, `hex2influx.py`, `batch_Read_Hex.py`, `dbc_to_markdown.py` and `compare_bins.py` use the receiver's packages: `pip install -r Receiver/requirements.txt` (see [Receiver/README.md](../Receiver/README.md)).
 * `check_xbee_settings.py` only needs pyserial, which is in the receiver's requirements too. To use it on its own: `pip install -r tools/requirements.txt`.
+* `csv_filter.py` needs polars and matplotlib, which are not receiver packages: `pip install -r tools/requirements.txt` (or `pip install polars matplotlib`).
 
 ## compare_bins.py
 
@@ -66,6 +68,30 @@ Radio loss overall: 0 of 45984 frames (0.00%)
 **`--gaps`: frames lost on the car.** A frame the board never read from the CAN bus is in neither log, so the comparison above cannot see it. With `--gaps`, the tool estimates those losses from the car log alone: for each CAN ID with at least 20 frames, the usual interval is the median gap between its frames, and a gap of about *n* intervals counts as *n* − 1 missing frames. It lists the IDs with missing frames and the total, then adds up the board's own counts from its status messages (0x111, see [Telemetry/README.md](../Telemetry/README.md#system-status-message-can-id-0x111)): CAN Overflows (frames the CAN controller dropped, at least one per count), Radio Drops (frames left out of the radio stream because its send queue was full) and the longest loop. Firmware from before December 2026 always reports 0 for those. The gap estimate is only a guide: an ID that is sent only some of the time shows gaps that are not losses (e.g. the GPS messages, which wait for the GPS, and the slower WaveSculptor messages), and if most of an ID's frames were lost, its usual interval looks longer than it is and the loss is underestimated.
 
 **If it says "Cannot read":** check the paths. File names are relative to the directory you run it from; the SD card is usually under `/run/media/$USER/` or `/media/$USER/`.
+
+## csv_filter.py
+
+A quick way to look at one message from a session without InfluxDB or Grafana. It reads CSV files written by [hex2csv.py](../Receiver/README.md#offline-tools-sd-card-logs), keeps only the rows of one message (e.g. `PackParameters`), writes them to a new CSV in the same layout, and plots one of the message's fields against time. The plotted line is broken wherever readings are more than 2 s apart, so lost data shows as a gap rather than a straight line. Written by Ben Jennery.
+
+```shell
+python3 tools/csv_filter.py                                        # asks for everything
+python3 tools/csv_filter.py 230718.csv -m PackParameters -f PackSoc
+python3 tools/csv_filter.py csv-logs/ -m Velocity -f VehicleVelocity -o velocity.csv
+python3 tools/csv_filter.py 230718.csv -c 3 -m Orion --no-plot      # every message from one device
+```
+
+| Option | Meaning |
+|---|---|
+| `PATH` | A CSV file, or a folder: every `.csv` file in it is read, and they are treated as one log. If not given, it asks (the default is `Tests/data`, the test captures) |
+| `-c`, `--column N` | The column to filter on, counting from 1: 2 = message name (the default), 3 = the device that sent it (e.g. `Orion`, `Tritium`) |
+| `-m`, `--message` | The value to keep in that column, e.g. `PackParameters`. If not given, it shows the first rows, asks for the column, then lists every value with its number of rows and asks which to keep |
+| `-f`, `--field` | The field to plot, e.g. `PackSoc`. If not given, it lists the message's fields and asks |
+| `-o`, `--output` | The CSV file for the chosen rows (default `<message>.csv` in the current directory). Asked for if neither `-o` nor `-m` is given |
+| `--no-plot` | Write the filtered CSV only |
+
+Only numeric values are plotted: text values, such as the hex `Data` of a `CRCFail` row, are skipped. Times are as `hex2csv.py` wrote them, in UTC.
+
+It only reads the CSV layout of `hex2csv.py` (no header row; time, item, source, then name/value pairs, CRC result and `millis`). The live receiver's CSV output (`session-logs/csv/`, with a `Timestamp,Source,Item,Message Body,CRC` header) has a different layout, and the tool stops with a message if it is given one: decode the session's BIN file with `hex2csv.py` and use that CSV instead. All the files read together must have the same number of columns, as `hex2csv.py` always writes.
 
 ## check_xbee_settings.py
 

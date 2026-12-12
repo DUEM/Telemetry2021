@@ -206,6 +206,12 @@ python3 tools/batch_Read_Hex.py -d /media/$USER/SDCARD -n     # -n: only list th
 python3 tools/batch_Read_Hex.py -d /media/$USER/SDCARD
 ```
 
+To look at one message from a decoded log, e.g. the battery's state of charge, [csv_filter.py](../tools/README.md#csv_filterpy) picks its rows out of the CSV, saves them and plots a field against time (it needs `pip install -r tools/requirements.txt`):
+
+```shell
+python3 tools/csv_filter.py 230718.csv -m PackParameters -f PackSoc
+```
+
 To find the frames the radio lost in a session, compare the SD card log with the receiver's BIN output using [compare_bins.py](../tools/README.md#compare_binspy):
 
 ```shell
