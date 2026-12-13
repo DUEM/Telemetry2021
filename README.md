@@ -24,6 +24,7 @@ _A simpler telemetry receiver used for ESC 2024 and ESC 2026, with known limitat
 ```
 
 * [Telemetry/README.md](Telemetry/README.md): on-vehicle firmware (building, flashing, SD card `config.txt`, radio frame format)
+* [Grafana/README.md](Grafana/README.md): the ESC 2026 Grafana dashboards, and how to import them
 * [Receiver/README.md](Receiver/README.md): laptop receiver (dependencies, CAN decode sheet, InfluxDB schema, testing without hardware)
 
 ## Branches
@@ -128,6 +129,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 ```
 ├── README.md
 ├── RunTelemetry.sh                    (starts the receiver)
+├── Grafana                            (the ESC 2026 Grafana dashboards, see Grafana/README.md)
 ├── Receiver                           (Python receiver software, see Receiver/README.md)
 │   ├── Live-Telem-05-09-2024-WIP.py   (live receiver: serial → BIN/CSV files + InfluxDB)
 │   ├── CAN-decode-sheet.csv           (CAN specification: ID / packet / data types)
