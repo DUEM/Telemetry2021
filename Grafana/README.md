@@ -7,7 +7,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 | `Peri - Battery.json`, `Peri - Electrical.json`, `Peri - Race Strategy.json`, `Peri - Race Engineer - WORKING.json` | The converted dashboards, ready to import |
 | `Peri - Telemetry Board.json` | The telemetry board's health, status bytes and GPS, and the receiver's decoding errors (see [Telemetry Board dashboard](#telemetry-board-dashboard)) |
 | `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json` and the "Telemetry board" row of Race Engineer: edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` |
-| `esc-2026-original/` | The ESC 2026 exports they were made from, unchanged, for comparison |
+| (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
 
 ## Why the dashboards had to change
@@ -43,7 +43,7 @@ The motor controller queries are written as patterns such as `FROM /^Tritium\/Bu
 
 ### One motor controller
 
-The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one: there is no second controller in any of the 16 recordings in `DUSC/data/received/BIN` (August to November 2026), nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in `esc-2026-original/` as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
+The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one: there is no second controller in any of the 16 recordings in `DUSC/data/received/BIN` (August to November 2026), nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in [`Grafana/` on the ESC-CODE branch](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana) as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
 
 ### Battery power and solar power: signs
 
