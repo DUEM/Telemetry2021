@@ -71,39 +71,49 @@ static uint32_t sdFlushDueSince = 0;
 
 // TEMPORARY SOLUTION: SD wait test (branch PERI-DEVELOPMENT-BBJ-1226SDwaitTest).
 // Finds out whether the quiet-time writes below really happen, or whether the
-// card always looks busy and every block ends up as a forced write. It only
-// measures. The results are sent as message 0x112 (radio and SD log, not the
+// card always looks busy and every block ends up as a forced write. Run 1 (13
+// Dec 2026): always busy. cardReady() below is the fix being tried. The results are sent as message 0x112 (radio and SD log, not the
 // CAN bus) after each status message; read them with tools/read_sd_test.py.
 #define SD_TEST_ID 0x112
-#define SD_TEST_STUCK_MS 50  // a card still "busy" this long after a write is suspicious
+#define SD_TEST_STUCK_MS 50  // a card should be free again this long after a write
 struct {
     uint8_t quietWrites;    // blocks written in a quiet moment, as intended
     uint8_t forcedWrites;   // blocks written because the buffer was full
     uint8_t busyAnswers;    // times availableForWrite() said 0 (stops at 255)
     uint8_t longestWrite;   // longest block write, in 0.1 ms (stops at 255)
     uint8_t longestFlush;   // longest flush, in ms (stops at 255)
-    uint8_t firstByte;      // what a stuck card answers first (0xFF = not busy) ...
-    uint8_t thirdByte;      // ... and two bytes later
-    uint8_t stuckChecks;    // 1 if firstByte and thirdByte were read, else 0
+    uint8_t thrownAway;     // first byte from the card, 50 ms or more after a write (see cardReady) ...
+    uint8_t thenReady;      // ... and whether the library then said it was ready (1) or busy (0)
+    uint8_t checked;        // 1 if thrownAway and thenReady were filled in, else 0
 } sdTest;
 static uint32_t lastWriteMs = 0;
 
 static uint8_t cap255(uint32_t n) { return n > 255 ? 255 : n; }
 
-static void checkStuckCard() {
-    /* availableForWrite() said the card is busy. If that is long after the
-     * last write, ask the card directly, once per test message. The SD library
-     * only looks at the first byte of the answer. */
-    if (sdTest.busyAnswers < 255) sdTest.busyAnswers++;
-    if (sdTest.stuckChecks || millis() - lastWriteMs < SD_TEST_STUCK_MS) return;
+static bool cardReady(File& file) {
+    /* Whether the card can take a block now, without waiting.
+     *
+     * The SD library's availableForWrite() decides from the first byte the
+     * card sends after it is selected (0xFF = not busy). On the car that first
+     * byte is wrong even when the card is free, so the library always said
+     * busy and no block was ever written in a quiet moment (13 Dec 2026 test).
+     * The bytes after it are right. So select the card and throw one byte away
+     * first; the library then reads a good one. */
     SPI.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0)); // as the SD library
     digitalWrite(SD_SS, LOW);
-    sdTest.firstByte = SPI.transfer(0xFF);
-    SPI.transfer(0xFF);
-    sdTest.thirdByte = SPI.transfer(0xFF);
+    uint8_t thrownAway = SPI.transfer(0xFF);
     digitalWrite(SD_SS, HIGH);
     SPI.endTransaction();
-    sdTest.stuckChecks = 1;
+    bool ready = file.availableForWrite() != 0;
+
+    // SD wait test: what was thrown away, long after the last write
+    if (!ready && sdTest.busyAnswers < 255) sdTest.busyAnswers++;
+    if (!sdTest.checked && millis() - lastWriteMs >= SD_TEST_STUCK_MS) {
+        sdTest.thrownAway = thrownAway;
+        sdTest.thenReady = ready;
+        sdTest.checked = 1;
+    }
+    return ready;
 }
 
 void sendSDTest() {
@@ -189,18 +199,12 @@ void serviceSDLogs(bool canBusQuiet) {
     if (log) {
         // 0 while the card is busy. Also sets this file's non-blocking write
         // mode (it is kept per file), so the write does not wait for the card.
-        if (log->file->availableForWrite() == 0) {
-            checkStuckCard();
-            return;
-        }
+        if (!cardReady(*log->file)) return;
         writeBlock(*log);
         sdTest.quietWrites++;
     } else if (sdFlushDue) {
         if (dataFile) {
-            if (!flushOverdue && dataFile.availableForWrite() == 0) {  // card busy
-                checkStuckCard();
-                return;
-            }
+            if (!flushOverdue && !cardReady(dataFile)) return;
             uint32_t start = millis();
             flushSDLogs();
             uint8_t took = cap255(millis() - start);

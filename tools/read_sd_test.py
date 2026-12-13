@@ -56,10 +56,10 @@ def main(path):
     print(f"Block write time:           typical {writes[len(writes) // 2] / 10} ms,"
           f" longest {writes[-1] / 10} ms")
     print(f"Longest flush:              {max(flushes, default=0)} ms")
-    stuck = Counter((d[5], d[6]) for d in results if d[7])
-    print(f"Card still 'busy' 50 ms after a write: in {sum(stuck.values())} of {len(results)} messages")
-    for (first, third), count in stuck.most_common(5):
-        print(f"    first byte 0x{first:02X}, third byte 0x{third:02X}: {count} times")
+    checks = Counter((d[5], d[6]) for d in results if d[7])
+    print("First byte from the card, 50 ms or more after a write (0xFF = free):")
+    for (first, ready), count in checks.most_common(5):
+        print(f"    0x{first:02X}, then {'ready' if ready else 'busy'}: {count} times")
 
 
 if __name__ == "__main__":
