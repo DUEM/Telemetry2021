@@ -92,7 +92,7 @@ For each `Peri - *.json` file: in Grafana, go to **Dashboards → New → Import
 
 The dashboards no longer contain the ESC Grafana's data source ID (which would not exist on another Grafana), so Grafana asks which data source to use. They have new IDs and titles starting `Peri -`, so importing them into a Grafana that still has the ESC 2026 dashboards does not overwrite those.
 
-**Race Engineer map:** the map plots `Telemetry/GpsPosition`, which is already in signed decimal degrees, so it works anywhere without settings. It shows nothing for data recorded before December 2026, which has only the older Latitude and Longitude messages.
+**Race Engineer map:** the map plots `Telemetry/GpsPosition`, which is already in signed decimal degrees, so it works anywhere without settings. It shows the last 300 GPS fixes in the selected time range (5 minutes at the default `gps_update` of 1000 ms) as light purple dots joined in time order by a light blue line, with the latest fix as a red dot, and zooms to fit them, so it follows the car. The line uses Grafana's Route layer, which is marked beta in Grafana 11. It shows nothing for data recorded before December 2026, which has only the older Latitude and Longitude messages.
 
 ## Still to check
 
@@ -180,6 +180,8 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * All dashboards: every panel title gives its unit and source (`Name (unit) – Source`), and legend entries their source; the old series names with "22" (from the two-controller setup) are gone; units added where they were missing (Solar and battery power, Motor temperature over time)
 * Electrical: Drive Power and Tritium 22 Power merged into one Motor controller power gauge (they showed the same value); Power Flow no longer shows the same series twice; GPS speed gauge beside Velocity, and GPS speed added to the speed graph
 * Race Engineer: Velocity (motor controller) and GPS speed beside the map
+* Race Strategy: every graph has the current value of what it plots on its left (new: Odometer now, Motor controller power now); rearranged into a 24 x 24 grid with no gaps, and the "Energy, distance and driver" row heading removed
+* Race Engineer map: the last 300 GPS fixes (light purple) joined by a light blue line, the latest fix in red, zoomed to fit them; it used to plot every point in the time range, averaged per pixel, in dark purple, over a fixed view of Durham
 * Race Engineer: renamed from "Peri - Race Engineer - WORKING" (file `Peri - Race Engineer - WORKING.json`); the UID is unchanged, so importing it with **Overwrite** replaces the old one in Grafana
 
 **All dashboards**
