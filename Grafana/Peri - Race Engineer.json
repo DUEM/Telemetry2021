@@ -78,7 +78,7 @@
       },
       "gridPos": {
         "h": 17,
-        "w": 24,
+        "w": 18,
         "x": 0,
         "y": 0
       },
@@ -168,11 +168,141 @@
           "query": "SELECT mean(\"GpsLatitudeDeg\") AS \"latitude\", mean(\"GpsLongitudeDeg\") AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE $timeFilter GROUP BY time($__interval) fill(none)"
         }
       ],
-      "title": "LOCATION",
+      "title": "Location \u2013 GPS",
       "transformations": [],
       "transparent": true,
       "type": "geomap",
       "description": "Car position from GpsPosition (0x0FB): latitude and longitude from the same fix, in signed decimal degrees (north and east positive). Sent only with a position fix. Needs firmware with GpsPosition (December 2026 or later)."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Vehicle speed from the motor controller (motor rpm x wheel circumference, 0.558 m wheel).",
+      "id": 2,
+      "type": "stat",
+      "title": "Velocity (km/h) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "velocitykmh",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"MotorVelocity\")*3.6*0.558*3.141/60 FROM \"Tritium/Velocity\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Speed over the ground measured by the GPS, updated once a second. It should match Velocity when the wheels are not slipping.",
+      "id": 3,
+      "type": "stat",
+      "title": "GPS speed (km/h) \u2013 GPS",
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 18,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "velocitykmh",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"GpsSpeed\")*1.852 FROM \"Telemetry/SpeedAndAngle\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
     },
     {
       "type": "row",
@@ -195,7 +325,7 @@
       "description": "Total over the selected time range of the board's CAN Overflows status byte: times the MCP2515 CAN controller dropped a CAN message because both its receive buffers were full. Each is at least one message lost on the car, before the SD card or radio. Should be 0. Firmware from before December 2026 always sends 0 here.",
       "id": 102,
       "type": "stat",
-      "title": "CAN overflows",
+      "title": "CAN overflows (count) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -263,7 +393,7 @@
       "description": "Total over the selected time range of messages the board left out of the radio stream because its radio send queue was full (they are still on the SD card). Should be 0. Firmware from before December 2026 always sends 0 here.",
       "id": 103,
       "type": "stat",
-      "title": "Radio drops",
+      "title": "Radio drops (count) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -331,7 +461,7 @@
       "description": "Longest pass of the board's main loop over the selected time range. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (mostly SD card writes) are when messages can be lost. Firmware from before December 2026 always sends 0 here.",
       "id": 104,
       "type": "stat",
-      "title": "Longest loop",
+      "title": "Longest loop (ms) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -403,7 +533,7 @@
       "description": "Status messages received in the last 10 s, per second. The board sends one every status_update ms (500 ms in config.txt), so this should be 2: less means the radio link is losing messages or the board is off. Live data only (always the last 10 s).",
       "id": 105,
       "type": "stat",
-      "title": "Status msgs / s",
+      "title": "Status messages (per s) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -476,7 +606,7 @@
       "description": "Whether the GPS module knows the date and time (status byte GPS Time Obtained). With its backup battery it should be Good within seconds of power-up, before a position fix. Firmware from before December 2026 always sends 0 (Unknown).",
       "id": 106,
       "type": "stat",
-      "title": "GPS time",
+      "title": "GPS time obtained \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -566,7 +696,7 @@
       "description": "Position fix, from the TimeAndFix message (0xF6). The board sends this message once the GPS has the time, with or without a fix; position, speed and altitude are sent only with a fix.",
       "id": 107,
       "type": "stat",
-      "title": "GPS fix",
+      "title": "GPS fix \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -646,7 +776,7 @@
       "description": "Satellites in use (AltitudeAndSatellites, 0xFA; sent only with a position fix).",
       "id": 108,
       "type": "stat",
-      "title": "Satellites",
+      "title": "Satellites (count) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -718,7 +848,7 @@
       "description": "Whether the board's SD card started (status byte Writing to SD). The board logs every message to it; see the Telemetry Board dashboard for the log file number.",
       "id": 109,
       "type": "stat",
-      "title": "SD card",
+      "title": "SD card \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -811,7 +941,7 @@
     "list": []
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-5m",
     "to": "now"
   },
   "timepicker": {

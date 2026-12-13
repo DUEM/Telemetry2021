@@ -10,6 +10,8 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 | (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
 
+**Panel names** give the unit and where the data comes from, as `Name (unit) – Source`. The sources are **GPS**, **Orion/BMS**, **Tritium/MotorController** and **MPPT** (the car's devices), **Driver controls**, **Telemetry board** (its own status messages) and **Receiver** (the receiver's radio and CAN bus load measurements). Legend entries carry the source in brackets, e.g. `Pack voltage (Orion/BMS)`. Counts, flags and states have no unit.
+
 ## Why the dashboards had to change
 
 The two branches write the same vehicle data to InfluxDB in different shapes:
@@ -47,7 +49,7 @@ The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has o
 
 ### Battery power and solar power: signs
 
-On Peri, the Orion BMS reports pack current **negative while the battery is discharging** (supplying the motor) and positive while it is charging. So the **Orion Power** panels (pack voltage x pack current) are negative while driving on the battery, and the solar power estimate is:
+On Peri, the Orion BMS reports pack current **negative while the battery is discharging** (supplying the motor) and positive while it is charging. So the **Battery power** panels (pack voltage x pack current) are negative while driving on the battery, and the solar power estimate is:
 
 ```
 solar power = motor controller power + battery (Orion) power
@@ -57,11 +59,11 @@ The ESC dashboards had `Orion power - controller power`, which has the opposite 
 
 ## Telemetry Board dashboard
 
-Shows the telemetry board itself, from its own messages in `dbc/Telemetry.dbc` (CAN IDs 0xF6, 0xF7, 0xFA, 0xFB and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 15 minutes.
+Shows the telemetry board itself, from its own messages in `dbc/Telemetry.dbc` (CAN IDs 0xF6, 0xF7, 0xFA, 0xFB and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 5 minutes.
 
 | Row | Panels | What to look for |
 |---|---|---|
-| **Board health** (over the selected time range) | CAN overflows, Radio drops, Longest loop, Status msgs / s, GPS time, GPS fix, Satellites, SD card | CAN overflows and Radio drops should be 0 (green). Status msgs / s should be 2 (the board sends a status message every 500 ms): less means the radio link is losing messages. GPS time should be Good within seconds of power-up (the GPS has a backup battery), before a position fix. |
+| **Board health** (over the selected time range) | CAN overflows, Radio drops, Longest loop, Status messages (per s), GPS time obtained, GPS fix, Satellites, SD card | CAN overflows and Radio drops should be 0 (green). Status messages (per s) should be 2 (the board sends a status message every 500 ms): less means the radio link is losing messages. GPS time should be Good within seconds of power-up (the GPS has a backup battery), before a position fix. |
 | **Board status** (latest status message) | Power, SD log file, Marker flag, GPS date and time (UTC) | SD log file is `NN` of the board's SD card log `YYMMDDNN.BIN` for this session (the Loaded Config status byte minus 100), so you know which file to take off the card, e.g. for `tools/compare_bins.py`. |
 | **Keeping up** | CAN overflows, Longest loop, Radio drops (over time); Messages received per second; Receiver errors | Overflows line up with long loops, mostly SD card writes; spikes every `sd_update` ms (10 s) are the SD card flush. Dips in messages per second are radio losses or dropouts. Unrecognised CAN IDs are expected from the Orion thermistor module. |
 | **GPS** | Fix quality, GPS speed, Heading, Altitude, Latitude and Longitude (decimal degrees, from GpsPosition); GPS speed vs motor controller speed; Satellites and fix; Altitude; Board status over time | GPS speed and the motor controller's speed should agree when the wheels are not slipping. |
@@ -74,7 +76,7 @@ Things to know:
 
 * **CAN overflows, Longest loop and Radio drops** (status bytes 5 to 7, counting from 0) are only measured by firmware from December 2026. Earlier firmware sends 0 in all three (and 0, Unknown, for GPS time), and the receiver's DBC files from before December 2026 call them `Spare1` to `Spare3`, so these panels show no data with an older receiver.
 * **GPS time messages** (0xF6) are sent once the GPS has the time, with or without a position fix; **speed, position, altitude and satellites** are sent only with a fix, so those panels are empty until the GPS has one.
-* **Status msgs / s** always looks at the last 10 s, whatever time range is selected: it is for live use.
+* **Status messages (per s)** always looks at the last 10 s, whatever time range is selected: it is for live use.
 * **Frames that fail their CRC** are dropped by the receiver, not stored, so the Receiver errors panel cannot show them. To count radio losses exactly, compare the SD card log with the receiver's BIN output using `tools/compare_bins.py` in the Telemetry2021 repository.
 
 ## Prerequisites
@@ -82,7 +84,7 @@ Things to know:
 1. **The receiver from the `PERI-PRODUCTION` branch** (formerly `PERI-DEVELOPMENT-TPB-1126`), **as of November 2026** (the DBC files that scale the Orion values and put the motor controller at 0x300). With older DBC files the Orion values are raw, and these dashboards would show them 10 or 10,000 times too large. For the Telemetry Board dashboard's CAN overflows, Longest loop and Radio drops panels, the receiver and the board's firmware must be from **December 2026** or later (see [Telemetry Board dashboard](#telemetry-board-dashboard)).
 2. **Grafana `min_refresh_interval` of 250 ms** (step 3 of Part 5 of `SETUP.md`): all five dashboards refresh every 1 s; Grafana's default minimum is 5 s.
 3. **The InfluxDB data source** (Part 5 of `SETUP.md`): InfluxQL, `http://localhost:8086`, database `DUSCiESC`.
-4. **The laptop's clock close to GPS time.** The receiver stamps the data with the car's GPS time, but "now" in Grafana is the laptop's clock. If the laptop is behind, the newest data is in its future and is not shown until the clock catches up, so the dashboards seem to lag; if it is ahead, the latest values look old, and "Status msgs / s" (which counts the last 10 s by the laptop's clock) reads low. At the track there is usually no internet time: set the laptop's clock from the GPS time shown on the Telemetry Board (GPS date and time) or a phone before the session, and check it again during long sessions.
+4. **The laptop's clock close to GPS time.** The receiver stamps the data with the car's GPS time, but "now" in Grafana is the laptop's clock. If the laptop is behind, the newest data is in its future and is not shown until the clock catches up, so the dashboards seem to lag; if it is ahead, the latest values look old, and "Status messages (per s)" (which counts the last 10 s by the laptop's clock) reads low. At the track there is usually no internet time: set the laptop's clock from the GPS time shown on the Telemetry Board (GPS date and time) or a phone before the session, and check it again during long sessions.
 
 ## Importing
 
@@ -95,7 +97,7 @@ The dashboards no longer contain the ESC Grafana's data source ID (which would n
 ## Still to check
 
 * **Speeds** are calculated from motor rpm as `rpm x 3.6 x 0.558 x 3.141 / 60` (km/h, for a 0.558 m wheel). The recordings confirm that the motor controller is set up with the same wheel size, so `Tritium/Velocity` field `VehicleVelocity` (m/s) could be used directly instead.
-* **Battery, Min Pack insta Voltage** is the lowest cell voltage x 30, i.e. assumes 30 cells in series. The recordings agree (pack voltage / average cell voltage = 30).
+* **Battery, Minimum pack voltage, 30 × lowest cell** is the lowest cell voltage x 30, i.e. assumes 30 cells in series. The recordings agree (pack voltage / average cell voltage = 30).
 * **Battery, Temps** mixes the motor controller heatsink temperature with battery temperatures on a 0 to 40 degC scale.
 * The Orion scalings (pack current, cell voltages, temperatures) come from the recordings and the usual Orion settings; they still need confirming from the Orion BMS profile loaded on Peri.
 * **Orion message IDs:** the receiver decodes `Orion/CellTempsDCL` at CAN ID 0x701 and `Orion/CellVoltages` at 0x702 (`dbc/Orion.dbc`). The receiver log of 15 November 2026 has neither ID, but has an Orion message at 0x6F9 whose contents look like `CellTempsDCL`. If the Orion profile now sends these messages at different IDs, the panels that use them (the cell voltage, cell temperature and Orion internal temperature panels, mostly on Battery) show no data until `dbc/Orion.dbc` is updated to match. The dashboards need no change: they use message names, not IDs.
@@ -171,6 +173,13 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * Race Strategy: Session Distance renamed Session Distance (today): the distance driven since local midnight, across motor controller restarts (the Tritium odometer restarts from 0 at each power-up; the increases are added up in 10 s steps). It used to show the odometer since the last restart
 * Telemetry Board, Messages received per second: adds every message received per second (`FramesPerSecond`, recorded by the receiver in `Receiver/RadioLink` from December 2026); the status and GPS time lines are worked out from the time between messages instead of counts in 10 s steps, so the latest step no longer always dips
 * `build_telemetry_dashboard.py` brought up to date: it now makes the GpsPosition Latitude and Longitude panels and the Bandwidth row, which had been added to the dashboard by hand, so running it no longer removes them
+* Electrical: new "Motor controller (Tritium WaveSculptor)" row: error flags and limit flags (named, red / orange when set), with a state timeline of both; CAN transmit and receive error counts; DSP board temperature; 15 V supply; phase C current; phase currents B and C, and the motor controller's temperatures, over time
+* Battery: new "Relays and energy" row: Orion relay state (as a number, with the usual Orion bit meanings in its description, to be confirmed for Peri's BMS profile), and over time; amp-hours drawn by the motor controller today, across restarts (DcBusAmpHours increases added up in 10 s steps, like Session Distance (today))
+* Race Strategy: new "Energy, distance and driver" row: amp-hours today; odometer and amp-hours since the motor controller's last power-up, and over time; driver set current; relay state; driver set speed and set current over time
+* All five dashboards: default time range the last 5 minutes (was 6 hours; Telemetry Board 15 minutes), refreshing every 1 s. Panels that summarise the time range (the averages on Battery, Electrical and Race Strategy, the peaks and totals on Telemetry Board and Race Engineer, the map's track) now cover 5 minutes unless a longer range is chosen in the time picker; Session Distance (today) and Amp-hours used (today) always cover today
+* All dashboards: every panel title gives its unit and source (`Name (unit) – Source`), and legend entries their source; the old series names with "22" (from the two-controller setup) are gone; units added where they were missing (Solar and battery power, Motor temperature over time)
+* Electrical: Drive Power and Tritium 22 Power merged into one Motor controller power gauge (they showed the same value); Power Flow no longer shows the same series twice; GPS speed gauge beside Velocity, and GPS speed added to the speed graph
+* Race Engineer: Velocity (motor controller) and GPS speed beside the map
 * Race Engineer: renamed from "Peri - Race Engineer - WORKING" (file `Peri - Race Engineer - WORKING.json`); the UID is unchanged, so importing it with **Overwrite** replaces the old one in Grafana
 
 **All dashboards**

@@ -110,6 +110,50 @@ def last(field, meas=STATUS):
     return f'SELECT last("{field}") FROM {meas} WHERE $timeFilter'
 
 
+# Panel titles carry the unit and where the data comes from: the GPS, the Orion BMS, the
+# Tritium motor controller, the MPPTs, the driver controls, the telemetry board itself, or
+# the receiver (its own radio and CAN bus load measurements).
+TITLES = {
+    "CAN overflows": "CAN overflows (count) – Telemetry board",
+    "Radio drops": "Radio drops (count) – Telemetry board",
+    "Longest loop": "Longest loop (ms) – Telemetry board",
+    "Status msgs / s": "Status messages (per s) – Telemetry board",
+    "GPS time": "GPS time obtained – GPS",
+    "GPS fix": "GPS fix – GPS",
+    "Satellites": "Satellites (count) – GPS",
+    "SD card": "SD card – Telemetry board",
+    "Power": "Power (car on / off) – Telemetry board",
+    "SD log file": "SD log file – Telemetry board",
+    "Marker flag": "Marker flag – Telemetry board",
+    "GPS date and time (UTC)": "GPS date and time (UTC) – GPS",
+    "Messages received per second (radio link)": "Messages received (per s) – Receiver",
+    "Receiver errors": "Receiver errors (count) – Receiver",
+    "Fix quality": "Fix quality – GPS",
+    "GPS speed": "GPS speed (km/h) – GPS",
+    "Heading": "Heading (°) – GPS",
+    "Altitude": "Altitude (m) – GPS",
+    "Latitude": "Latitude (°) – GPS",
+    "Longitude": "Longitude (°) – GPS",
+    "GPS speed vs motor controller speed": "GPS speed vs motor controller speed (km/h) – GPS, Tritium/MotorController",
+    "Satellites and fix": "Satellites and fix – GPS",
+    "Board status over time": "Board status over time – Telemetry board",
+    "Radio bandwidth": "Radio bandwidth (kB/s) – Receiver",
+    "Radio link used": "Radio link used (%) – Receiver",
+    "CAN bus load": "CAN bus load, estimated (kbit/s) – Receiver",
+    "CAN bus used": "CAN bus used, estimated (%) – Receiver",
+    "Peak radio bandwidth": "Peak radio bandwidth (kB/s) – Receiver",
+    "Peak CAN bus load": "Peak CAN bus load, estimated (kbit/s) – Receiver",
+}
+
+
+def labelled(panels):
+    """Give the panels their full titles (TITLES); rows keep theirs."""
+    for p in panels:
+        if p["type"] != "row":
+            p["title"] = TITLES.get(p["title"], p["title"])
+    return panels
+
+
 def health_stats(y, x0=0, w=3):
     """The board-health stats shared by both dashboards: one row, 8 panels of width w."""
     return [
@@ -255,8 +299,8 @@ def telemetry_dashboard():
                               "west of Greenwich). Sent only with a fix."))
     y += 4
     p.append(timeseries("GPS speed vs motor controller speed",
-                        [(f'SELECT mean("GpsSpeed")*1.852 FROM {SPEED} WHERE $timeFilter GROUP BY time($__interval) fill(none)', "GPS"),
-                         ('SELECT mean("VehicleVelocity")*3.6 FROM "Tritium/Velocity" WHERE $timeFilter GROUP BY time($__interval) fill(none)', "Motor controller")],
+                        [(f'SELECT mean("GpsSpeed")*1.852 FROM {SPEED} WHERE $timeFilter GROUP BY time($__interval) fill(none)', "GPS speed (GPS)"),
+                         ('SELECT mean("VehicleVelocity")*3.6 FROM "Tritium/Velocity" WHERE $timeFilter GROUP BY time($__interval) fill(none)', "Velocity (Tritium/MotorController)")],
                         0, y, 12, unit="velocitykmh", min_=0,
                         description="GPS speed over ground against the motor controller's vehicle velocity (from "
                                     "motor speed and its wheel size setting). They should agree when the wheels are "
@@ -295,8 +339,8 @@ def telemetry_dashboard():
                        "receiver and firmware from December 2026 or later. The bandwidth row needs the receiver from "
                        "PERI-DEVELOPMENT-TPB-1226 or later.",
         "editable": True, "fiscalYearStartMonth": 0, "graphTooltip": 1, "id": None, "links": [],
-        "panels": p, "refresh": "1s", "schemaVersion": 39, "tags": ["peri", "PERI-PRODUCTION"],
-        "templating": {"list": []}, "time": {"from": "now-15m", "to": "now"}, "timepicker": {},
+        "panels": labelled(p), "refresh": "1s", "schemaVersion": 39, "tags": ["peri", "PERI-PRODUCTION"],
+        "templating": {"list": []}, "time": {"from": "now-5m", "to": "now"}, "timepicker": {},
         "timezone": "browser", "title": "Peri - Telemetry Board", "uid": "telemetry-board-peri",
         "version": 1, "weekStart": "",
     }
@@ -363,7 +407,7 @@ def add_health_to_race_engineer(path):
     bottom = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in d["panels"])
     _next_id[0] = 100  # clear of the existing panel ids
     d["panels"].append(row("Telemetry board", bottom))
-    d["panels"] += health_stats(bottom + 1)
+    d["panels"] += labelled(health_stats(bottom + 1))
     path.write_text(json.dumps(d, indent=2) + "\n")
 
 

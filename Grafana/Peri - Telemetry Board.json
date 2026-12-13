@@ -79,7 +79,7 @@
       "description": "Total over the selected time range of the board's CAN Overflows status byte: times the MCP2515 CAN controller dropped a CAN message because both its receive buffers were full. Each is at least one message lost on the car, before the SD card or radio. Should be 0. Firmware from before December 2026 always sends 0 here.",
       "id": 2,
       "type": "stat",
-      "title": "CAN overflows",
+      "title": "CAN overflows (count) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -147,7 +147,7 @@
       "description": "Total over the selected time range of messages the board left out of the radio stream because its radio send queue was full (they are still on the SD card). Should be 0. Firmware from before December 2026 always sends 0 here.",
       "id": 3,
       "type": "stat",
-      "title": "Radio drops",
+      "title": "Radio drops (count) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -215,7 +215,7 @@
       "description": "Longest pass of the board's main loop over the selected time range. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (mostly SD card writes) are when messages can be lost. Firmware from before December 2026 always sends 0 here.",
       "id": 4,
       "type": "stat",
-      "title": "Longest loop",
+      "title": "Longest loop (ms) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -287,7 +287,7 @@
       "description": "Status messages received in the last 10 s, per second. The board sends one every status_update ms (500 ms in config.txt), so this should be 2: less means the radio link is losing messages or the board is off. Live data only (always the last 10 s).",
       "id": 5,
       "type": "stat",
-      "title": "Status msgs / s",
+      "title": "Status messages (per s) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -360,7 +360,7 @@
       "description": "Whether the GPS module knows the date and time (status byte GPS Time Obtained). With its backup battery it should be Good within seconds of power-up, before a position fix. Firmware from before December 2026 always sends 0 (Unknown).",
       "id": 6,
       "type": "stat",
-      "title": "GPS time",
+      "title": "GPS time obtained \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -450,7 +450,7 @@
       "description": "Position fix, from the TimeAndFix message (0xF6). The board sends this message once the GPS has the time, with or without a fix; position, speed and altitude are sent only with a fix.",
       "id": 7,
       "type": "stat",
-      "title": "GPS fix",
+      "title": "GPS fix \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -530,7 +530,7 @@
       "description": "Satellites in use (AltitudeAndSatellites, 0xFA; sent only with a position fix).",
       "id": 8,
       "type": "stat",
-      "title": "Satellites",
+      "title": "Satellites (count) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -602,7 +602,7 @@
       "description": "Whether the board's SD card started (status byte Writing to SD). The board logs every message to it; see the Telemetry Board dashboard for the log file number.",
       "id": 9,
       "type": "stat",
-      "title": "SD card",
+      "title": "SD card \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -705,7 +705,7 @@
       "description": "0xFF while the board is starting up, then the state of the sleep input (pin 33): car on or off.",
       "id": 11,
       "type": "stat",
-      "title": "Power",
+      "title": "Power (car on / off) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -790,7 +790,7 @@
       "description": "NN of the SD card log file YYMMDDNN.BIN (and .gps) the board is writing: the Loaded Config status byte minus 100. The card's file for this session is the one with this NN. \"Could not open\" (status byte 90) means the log file could not be created, e.g. no SD card.",
       "id": 12,
       "type": "stat",
-      "title": "SD log file",
+      "title": "SD log file \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -897,7 +897,7 @@
       "description": "State of the marker flag input (pin 22), for marking a moment in the data.",
       "id": 13,
       "type": "stat",
-      "title": "Marker flag",
+      "title": "Marker flag \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -977,7 +977,7 @@
       "description": "Latest TimeAndFix message (0xF6): the GPS date and time the receiver uses to timestamp every message. Year is the last two digits (26 = 2026). Sent every gps_update ms once the GPS has the time.",
       "id": 14,
       "type": "stat",
-      "title": "GPS date and time (UTC)",
+      "title": "GPS date and time (UTC) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 12,
@@ -1055,7 +1055,7 @@
       "description": "CAN Overflows status byte, added up per interval: CAN messages dropped by the board's CAN controller before they could be read. Should be 0. Firmware from before December 2026 always sends 0 here.",
       "id": 16,
       "type": "timeseries",
-      "title": "CAN overflows",
+      "title": "CAN overflows (count) \u2013 Telemetry board",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1134,7 +1134,7 @@
       "description": "Max Loop Time status byte: the longest pass of the board's main loop in each interval. Spikes every sd_update ms are the SD card flush. Firmware from before December 2026 always sends 0 here.",
       "id": 17,
       "type": "timeseries",
-      "title": "Longest loop",
+      "title": "Longest loop (ms) \u2013 Telemetry board",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1221,7 +1221,7 @@
       "description": "Radio Drops status byte, added up per interval: messages left out of the radio stream because the board's radio send queue was full. Should be 0. Firmware from before December 2026 always sends 0 here.",
       "id": 18,
       "type": "timeseries",
-      "title": "Radio drops",
+      "title": "Radio drops (count) \u2013 Telemetry board",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1300,7 +1300,7 @@
       "description": "Left axis: every message (frame) the receiver got from the board per second, recorded by the receiver every bandwidthLogInterval (5 s) in Receiver/RadioLink (FramesPerSecond). Right axis: status and GPS time messages per second, worked out from the time between consecutive messages, so the latest interval is not shown low just because it has not finished. Status messages are sent every status_update ms (500 ms, so 2 per second) and GPS time every gps_update ms (1000 ms, so 1 per second) once the GPS has the time. Dips are radio losses or dropouts; a gap means the board is off or out of range.",
       "id": 19,
       "type": "timeseries",
-      "title": "Messages received per second (radio link)",
+      "title": "Messages received (per s) \u2013 Receiver",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1426,7 +1426,7 @@
       "description": "Frames the receiver could not decode, per interval (its ERROR measurements). Unrecognised IDs are expected from the Orion thermistor module, whose IDs are not in the DBC files. Frames that fail their CRC are not stored in InfluxDB, so they are not counted here.",
       "id": 20,
       "type": "timeseries",
-      "title": "Receiver errors",
+      "title": "Receiver errors (count) \u2013 Receiver",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1540,7 +1540,7 @@
       "description": "NMEA fix quality from the TimeAndFix message.",
       "id": 22,
       "type": "stat",
-      "title": "Fix quality",
+      "title": "Fix quality \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -1625,7 +1625,7 @@
       "description": "Speed over ground from the GPS (sent in knots, shown in km/h). Sent only with a fix.",
       "id": 23,
       "type": "stat",
-      "title": "GPS speed",
+      "title": "GPS speed (km/h) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -1690,7 +1690,7 @@
       "description": "Course over ground from the GPS, degrees from true north. Only meaningful when moving.",
       "id": 24,
       "type": "stat",
-      "title": "Heading",
+      "title": "Heading (\u00b0) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -1755,7 +1755,7 @@
       "description": "Altitude above mean sea level from the GPS. Sent only with a fix.",
       "id": 25,
       "type": "stat",
-      "title": "Altitude",
+      "title": "Altitude (m) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -1820,7 +1820,7 @@
       "description": "Latitude in decimal degrees from GpsPosition (0x0FB), positive north. Sent only with a fix.",
       "id": 26,
       "type": "stat",
-      "title": "Latitude",
+      "title": "Latitude (\u00b0) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -1885,7 +1885,7 @@
       "description": "Longitude in decimal degrees from GpsPosition (0x0FB), positive east (negative in the UK west of Greenwich). Sent only with a fix.",
       "id": 27,
       "type": "stat",
-      "title": "Longitude",
+      "title": "Longitude (\u00b0) \u2013 GPS",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -1950,7 +1950,7 @@
       "description": "GPS speed over ground against the motor controller's vehicle velocity (from motor speed and its wheel size setting). They should agree when the wheels are not slipping; a steady difference means the controller's wheel size is wrong.",
       "id": 28,
       "type": "timeseries",
-      "title": "GPS speed vs motor controller speed",
+      "title": "GPS speed vs motor controller speed (km/h) \u2013 GPS, Tritium/MotorController",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -2017,7 +2017,7 @@
           "rawQuery": true,
           "query": "SELECT mean(\"GpsSpeed\")*1.852 FROM \"Telemetry/SpeedAndAngle\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
           "resultFormat": "time_series",
-          "alias": "GPS"
+          "alias": "GPS speed (GPS)"
         },
         {
           "datasource": {
@@ -2028,7 +2028,7 @@
           "rawQuery": true,
           "query": "SELECT mean(\"VehicleVelocity\")*3.6 FROM \"Tritium/Velocity\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
           "resultFormat": "time_series",
-          "alias": "Motor controller"
+          "alias": "Velocity (Tritium/MotorController)"
         }
       ]
     },
@@ -2040,7 +2040,7 @@
       "description": "Satellites in use (only sent with a fix) and the fix flag from TimeAndFix.",
       "id": 29,
       "type": "timeseries",
-      "title": "Satellites and fix",
+      "title": "Satellites and fix \u2013 GPS",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -2130,7 +2130,7 @@
       "description": "GPS altitude above mean sea level.",
       "id": 30,
       "type": "timeseries",
-      "title": "Altitude",
+      "title": "Altitude (m) \u2013 GPS",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -2208,7 +2208,7 @@
       "description": "The status bytes over time, as raw values (see each legend entry for what they mean).",
       "id": 31,
       "type": "timeseries",
-      "title": "Board status over time",
+      "title": "Board status over time \u2013 Telemetry board",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -2332,7 +2332,7 @@
       "description": "Kilobytes per second received from the XBee (1 kB = 1024 bytes). The 115200 baud serial line carries at most 11.25 kB/s. 0 means nothing is arriving. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 33,
       "type": "stat",
-      "title": "Radio bandwidth",
+      "title": "Radio bandwidth (kB/s) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2409,7 +2409,7 @@
       "description": "Radio bandwidth as a percentage of the 11.25 kB/s the 115200 baud serial line can carry. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 34,
       "type": "stat",
-      "title": "Radio link used",
+      "title": "Radio link used (%) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2482,7 +2482,7 @@
       "description": "Estimated load on the car's CAN bus, kilobits per second (1 kbit = 1024 bits): the exact bus length of each frame received plus one full-length frame per CAN overflow the board reports. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 35,
       "type": "stat",
-      "title": "CAN bus load",
+      "title": "CAN bus load, estimated (kbit/s) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2555,7 +2555,7 @@
       "description": "Estimated CAN bus load as a percentage of the 125,000 bit/s bus (122.07 kbit/s in these units). Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 36,
       "type": "stat",
-      "title": "CAN bus used",
+      "title": "CAN bus used, estimated (%) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2628,7 +2628,7 @@
       "description": "Highest radio bandwidth over the selected time range. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 37,
       "type": "stat",
-      "title": "Peak radio bandwidth",
+      "title": "Peak radio bandwidth (kB/s) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2701,7 +2701,7 @@
       "description": "Highest estimated CAN bus load over the selected time range. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 38,
       "type": "stat",
-      "title": "Peak CAN bus load",
+      "title": "Peak CAN bus load, estimated (kbit/s) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2774,7 +2774,7 @@
       "description": "Kilobytes per second received from the XBee. The serial line's limit (11.25 kB/s) is far above what the car sends; dips to 0 are radio dropouts. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 39,
       "type": "timeseries",
-      "title": "Radio bandwidth",
+      "title": "Radio bandwidth (kB/s) \u2013 Receiver",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -2861,7 +2861,7 @@
       "description": "Estimated CAN bus load. The bus runs at 122.07 kbit/s (125,000 bit/s). Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 40,
       "type": "timeseries",
-      "title": "CAN bus load",
+      "title": "CAN bus load, estimated (kbit/s) \u2013 Receiver",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -2951,7 +2951,7 @@
     "list": []
   },
   "time": {
-    "from": "now-15m",
+    "from": "now-5m",
     "to": "now"
   },
   "timepicker": {},

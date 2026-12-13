@@ -284,8 +284,8 @@ Grafana draws the live dashboards in a web browser. These steps follow the offic
    4. **Database:** `DUSCiESC`
    5. **User** and **Password:** leave empty, or enter the ones from Part 4 if you turned authentication on.
    6. Click **Save & test**. It should report that the data source is working.
-6. Add the telemetry dashboards. The Peri Grafana dashboards are **not** stored in this repository, but in a separate `peri-grafana` folder (Battery, Electrical, Race Strategy, Race Engineer and Telemetry Board), which is not a git repository: get a copy from the team.
-   * For each `Peri - *.json` file in it, go to **Dashboards → New → Import**, upload the file and choose the InfluxDB data source. The folder's `README.md` explains what each dashboard needs.
+6. Add the telemetry dashboards. The Peri Grafana dashboards (Battery, Electrical, Race Strategy, Race Engineer and Telemetry Board) are in the [`Grafana/`](Grafana/) folder of this repository.
+   * For each `Peri - *.json` file in it, go to **Dashboards → New → Import**, upload the file and choose the InfluxDB data source. [`Grafana/README.md`](Grafana/README.md) explains what each dashboard needs.
    * To make your own panels, use with **Dashboards → New → New dashboard → Add visualization**. Choose the InfluxDB data source, switch the query editor to raw mode (the pencil icon), and enter a query such as:
      ```
      SELECT "VehicleVelocity" FROM "Tritium/Velocity" WHERE $timeFilter
