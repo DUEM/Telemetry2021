@@ -235,30 +235,30 @@ SELECT "OverTemperature" FROM "Mppt/Woof" WHERE time > now() - 1h
 
 | Device (Source) | Description |
 |---|---|
-| `Orion` | Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility, so the scaling of every signal depends on the profile loaded on Peri's BMS. |
+| `Orion` | Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility; this file follows the Orion BMS profile 20261312_Orion_CANBUS.dbc (December 2026), with the names kept as they were so the InfluxDB measurements and the Grafana dashboards are unchanged. |
 
 <a id="packparameters-0x700"></a>
 
 ### PackParameters (0x700)
 
-Battery pack summary: current, voltage, state of charge and relay states.
+Battery pack summary: current, voltage, state of charge and relay states. The profile sends it every 200 ms.
 
 | | |
 |---|---|
 | From | `Orion` |
 | CAN ID | 0x700 (1792) |
 | Length | 8 bytes |
-| Sent every | 500 ms |
+| Sent every | 200 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Orion/PackParameters"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `PackCurrent` | Battery pack current, signed, 0.1 A per bit. NEGATIVE while the battery is supplying current (discharging), positive while it is charging: the opposite of the usual Orion setting. Evidence: the 16 BIN captures in  (Aug to Nov 2026): 53 % of raw values are above 32767, i.e. negative as a signed value; in iESC2026_raceday1.BIN, while the motor controller draws more than 5 A from the DC bus, the pack current is negative in 4068 of 4083 cases and about 0.95 times the bus current (the rest supplied by the solar array). | A | raw x 0.1 | -3276.8 to 3276.7 |  |
-| `PackInstVoltage` | Total battery pack voltage, measured right now (instantaneous), 0.1 V per bit. Evidence: in the iESC 2026 recording ESC_2026_0638AM.BIN the raw value ranges from 1103 to 1301 while the motor controller's DC bus voltage ranges from 109.4 to 130.1 V, the usual Orion setting. | V | raw x 0.1 | 0 to 6553.5 |  |
-| `PackSoc` | Battery state of charge: how full the battery is, 0.5 % per bit. Evidence: in the iESC 2026 recording ESC_2026_0638AM.BIN the raw value ranges from 11 to 200, i.e. at most 100 %, the usual Orion setting. | % | raw x 0.5 | 0 to 100 |  |
-| `RelayState` | Which of the BMS's relay and contactor outputs are on, one bit each. TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |  | none |  |  |
-| `Checksum` | Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 184) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri. |  | none |  |  |
+| `PackCurrent` | Battery pack current, signed, 0.1 A per bit (the profile's Pack_Current). The profile export marks it unsigned, but the Orion BMS sends the pack current as a signed value, so it is decoded as signed: on Peri it is NEGATIVE while the battery is supplying current (discharging) and positive while it is charging. | A | raw x 0.1 | -3276.8 to 3276.7 |  |
+| `PackInstVoltage` | Total battery pack voltage, measured right now (instantaneous), 0.1 V per bit (the profile's Pack_Inst_Voltage). | V | raw x 0.1 | 0 to 6553.5 |  |
+| `PackSoc` | Battery state of charge: how full the battery is, 0.5 % per bit (the profile's Pack_SOC). | % | raw x 0.5 | 0 to 100 |  |
+| `RelayState` | Which of the BMS's relay and contactor outputs are on, one bit each (the profile's Relay_State). TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |  | none | 0 to 65535 |  |
+| `Checksum` | Checksum added by the Orion BMS: (sum of bytes 0 to 6 + 184) & 0xFF. The profile export calls this byte Fan_Speed with an offset of 1720, which is how the Orion utility exports the checksum: 1720 & 0xFF = 184, the checksum seed of this message. |  | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
@@ -306,30 +306,30 @@ SELECT "PackCurrent" FROM "Orion/PackParameters" WHERE time > now() - 1h
 
 ### CellTempsDCL (0x701)
 
-Discharge current limit and pack temperatures.
+Pack temperatures, which thermistors read them, and the charge current limit. The profile sends it every 504 ms. (The name is kept from the earlier profile, which sent the discharge current limit here.)
 
 | | |
 |---|---|
 | From | `Orion` |
 | CAN ID | 0x701 (1793) |
 | Length | 8 bytes |
-| Sent every | 500 ms |
+| Sent every | 504 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Orion/CellTempsDCL"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `PackDcl` | Discharge current limit: the most current the BMS currently allows to be drawn from the pack, 1 A per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): always 120. | A | none |  |  |
-| `Unknown` | Not known. Evidence: the 16 BIN captures in  (Aug to Nov 2026): 0 to 120, usually 120 (the same as PackDcl), so it may be the charge current limit. TODO: add what the Orion BMS profile loaded on Peri sends in bytes 2 and 3 of this message. |  | none |  |  |
-| `HighTemperatureSensor` | Highest reading of the pack's temperature sensors, signed, 1 degC per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 24 to 43 degC. | C | none | -128 to 127 |  |
-| `LowTemperatureSensors` | Lowest reading of the pack's temperature sensors, signed, 1 degC per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 11 to 26 degC. | C | none | -128 to 127 |  |
-| `Blank` | Not used. |  | none |  |  |
-| `Checksum` | Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 185) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri. |  | none |  |  |
+| `HighThermistorId` | Number of the thermistor (temperature sensor) with the highest reading (the profile's High_Thermistor_ID). |  | none | 0 to 65535 |  |
+| `LowThermistorId` | Number of the thermistor (temperature sensor) with the lowest reading (the profile's Low_Thermistor_ID). |  | none | 0 to 65535 |  |
+| `HighTemperatureSensor` | Highest reading of the pack's temperature sensors, 1 degC per bit (the profile's High_Temperature). The profile export marks it unsigned, but the Orion BMS sends temperatures as signed values, so it is decoded as signed (below 0 degC reads correctly). | C | none | -128 to 127 |  |
+| `LowTemperatureSensors` | Lowest reading of the pack's temperature sensors, 1 degC per bit (the profile's Low_Temperature). Decoded as signed, as HighTemperatureSensor. | C | none | -128 to 127 |  |
+| `PackCcl` | Charge current limit: the most current the BMS currently allows into the pack (charging, including regenerative braking and the solar array), 1 A per bit (the profile's Pack_CCL). | A | none | 0 to 255 |  |
+| `Checksum` | Checksum added by the Orion BMS: (sum of bytes 0 to 6 + 185) & 0xFF. The profile export calls this byte Blank with an offset of 1721: 1721 & 0xFF = 185, the checksum seed of this message. |  | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
 ```
-SELECT "PackDcl" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
+SELECT "HighThermistorId" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
 ```
 
 <details><summary>Bit layout</summary>
@@ -343,13 +343,13 @@ SELECT "PackDcl" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
        +---+---+---+---+---+---+---+---+
      1 |------------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- PackDcl
+                                     +-- HighThermistorId
        +---+---+---+---+---+---+---+---+
      2 |<------------------------------|
        +---+---+---+---+---+---+---+---+
      3 |------------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Unknown
+                                     +-- LowThermistorId
  B     +---+---+---+---+---+---+---+---+
  y   4 |<-----------------------------x|
  t     +---+---+---+---+---+---+---+---+
@@ -361,7 +361,7 @@ SELECT "PackDcl" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
        +---+---+---+---+---+---+---+---+
      6 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Blank
+                                     +-- PackCcl
        +---+---+---+---+---+---+---+---+
      7 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
@@ -374,30 +374,32 @@ SELECT "PackDcl" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
 
 ### CellVoltages (0x702)
 
-Lowest and highest cell voltages in the pack, and the temperature inside the BMS.
+Highest and lowest cell voltages, which cells they are, and the pack power. The profile sends it every 504 ms.
 
 | | |
 |---|---|
 | From | `Orion` |
 | CAN ID | 0x702 (1794) |
 | Length | 8 bytes |
-| Sent every | 500 ms |
+| Sent every | 504 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Orion/CellVoltages"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `LowCellVoltage` | Voltage of the lowest cell in the pack, 0.0001 V per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 3.33 to 4.39 V; the pack voltage divided by the average cell voltage gives 30 cells in series. | V | raw x 0.0001 | 0 to 6.5535 |  |
-| `HighCellVoltage` | Voltage of the highest cell in the pack, 0.0001 V per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 3.70 to 4.46 V. | V | raw x 0.0001 | 0 to 6.5535 |  |
-| `InternalTemperature` | Temperature inside the BMS unit, 1 degC per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 21 to 50 degC. | C | none | 0 to 255 |  |
-| `Blank5` | Not used (byte 5). |  | none |  |  |
-| `Blank` | Not used (byte 6). |  | none |  |  |
-| `Checksum` | Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 0) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri. |  | none |  |  |
+| `HighCellVoltage` | Voltage of the highest cell in the pack, 0.0001 V per bit, 1 byte (the profile's High_Cell_Voltage). One byte at 0.0001 V can only hold 0 to 0.0255 V, so a real cell voltage (about 3 to 4.2 V) cannot be read from it. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. | V | raw x 0.0001 | 0 to 0.0255 |  |
+| `LowCellVoltage` | Voltage of the lowest cell in the pack, 0.0001 V per bit, 1 byte (the profile's Low_Cell_Voltage). Same limit as HighCellVoltage. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. | V | raw x 0.0001 | 0 to 0.0255 |  |
+| `HighCellId` | Number of the cell with the highest voltage (the profile's High_Cell_Voltage_ID). |  | none | 0 to 255 |  |
+| `LowCellId` | Number of the cell with the lowest voltage (the profile's Low_Cell_Voltage_ID). |  | none | 0 to 255 |  |
+| `PackPower` | Battery pack power, 0.1 kW per bit, unsigned (the profile's Pack_kW_Power): 0 to 25.5 kW, and it cannot show the direction (charging or discharging). | kW | raw x 0.1 | 0 to 25.5 |  |
+| `Blank1` | Not used (byte 5; the profile's first Blank). |  | none | 0 to 255 |  |
+| `Blank2` | Not used (byte 6; the profile's second Blank). |  | none | 0 to 255 |  |
+| `Blank3` | Byte 7 (the profile's third Blank). In the earlier profile this byte held the Orion checksum, (sum of bytes 0 to 6 + 0) & 0xFF, and the profile's zero offset here matches that seed, so it is probably still the checksum. |  | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
 ```
-SELECT "LowCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
+SELECT "HighCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
 ```
 
 <details><summary>Bit layout</summary>
@@ -407,33 +409,37 @@ SELECT "LowCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
 
          7   6   5   4   3   2   1   0
        +---+---+---+---+---+---+---+---+
-     0 |<------------------------------|
+     0 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-     1 |------------------------------x|
+                                     +-- HighCellVoltage
+       +---+---+---+---+---+---+---+---+
+     1 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
                                      +-- LowCellVoltage
        +---+---+---+---+---+---+---+---+
-     2 |<------------------------------|
+     2 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-     3 |------------------------------x|
+                                     +-- HighCellId
        +---+---+---+---+---+---+---+---+
-                                     +-- HighCellVoltage
+     3 |<-----------------------------x|
  B     +---+---+---+---+---+---+---+---+
- y   4 |<-----------------------------x|
+ y                                   +-- LowCellId
  t     +---+---+---+---+---+---+---+---+
- e                                   +-- InternalTemperature
+ e   4 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+                                     +-- PackPower
        +---+---+---+---+---+---+---+---+
      5 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Blank5
+                                     +-- Blank1
        +---+---+---+---+---+---+---+---+
      6 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Blank
+                                     +-- Blank2
        +---+---+---+---+---+---+---+---+
      7 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Checksum
+                                     +-- Blank3
 ```
 
 </details>
@@ -457,7 +463,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | From | `Telemetry` |
 | CAN ID | 0x0F6 (246) |
 | Length | 8 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/TimeAndFix"` |
 
@@ -531,7 +537,7 @@ Speed and direction of travel from the GPS. Sent every gps_update ms while the G
 | From | `Telemetry` |
 | CAN ID | 0x0F7 (247) |
 | Length | 8 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/SpeedAndAngle"` |
 
@@ -687,7 +693,7 @@ GPS altitude and the number of satellites in use. Sent every gps_update ms while
 | From | `Telemetry` |
 | CAN ID | 0x0FA (250) |
 | Length | 5 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/AltitudeAndSatellites"` |
 
@@ -737,7 +743,7 @@ GPS position: latitude and longitude from the same fix in one message, so they c
 | From | `Telemetry` |
 | CAN ID | 0x0FB (251) |
 | Length | 8 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/GpsPosition"` |
 
@@ -1940,7 +1946,7 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 
 ## Still to be documented
 
-22 comments in the dbc files still contain a TODO:
+20 comments in the dbc files still contain a TODO:
 
 | File | Where | Comment |
 |---|---|---|
@@ -1955,11 +1961,9 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 | MPPT.dbc | signal Woof.UnderVoltage | 1 if the MPPT reports an undervoltage. TODO: add whether this is the solar array (input) or battery (output) side, from the MPPT datasheet. |
 | MPPT.dbc | signal Woof.VoltageOut | Output voltage of this MPPT (battery side). TODO: add scaling and unit from the MPPT datasheet (still the raw value; check whether it is 208.79 mV per bit, as on similar MPPTs). |
 | MPPT.dbc | signal Woof.AmbientTemperature | Temperature inside this MPPT. TODO: add scaling and unit from the MPPT datasheet (still the raw value). |
-| Orion.dbc | signal PackParameters.RelayState | Which of the BMS's relay and contactor outputs are on, one bit each. TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |
-| Orion.dbc | signal PackParameters.Checksum | Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 184) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri. |
-| Orion.dbc | signal CellTempsDCL.Unknown | Not known. Evidence: the 16 BIN captures in  (Aug to Nov 2026): 0 to 120, usually 120 (the same as PackDcl), so it may be the charge current limit. TODO: add what the Orion BMS profile loaded on Peri sends in bytes 2 and 3 of this message. |
-| Orion.dbc | signal CellTempsDCL.Checksum | Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 185) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri. |
-| Orion.dbc | signal CellVoltages.Checksum | Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 0) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri. |
+| Orion.dbc | signal PackParameters.RelayState | Which of the BMS's relay and contactor outputs are on, one bit each (the profile's Relay_State). TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |
+| Orion.dbc | signal CellVoltages.HighCellVoltage | Voltage of the highest cell in the pack, 0.0001 V per bit, 1 byte (the profile's High_Cell_Voltage). One byte at 0.0001 V can only hold 0 to 0.0255 V, so a real cell voltage (about 3 to 4.2 V) cannot be read from it. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. |
+| Orion.dbc | signal CellVoltages.LowCellVoltage | Voltage of the lowest cell in the pack, 0.0001 V per bit, 1 byte (the profile's Low_Cell_Voltage). Same limit as HighCellVoltage. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. |
 | Telemetry.dbc | signal SystemStatusMessages.Flag | State of the marker flag input (pin 22), 0 or 1, wired to the telemetry flag switch on the driver's dashboard, for marking a moment in the data. The input has a pull-up, and the logs read 1 whenever the switch is not used. TODO: add which state means marked (probably 0, switch on), by checking on the car. |
 | wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. TODO: add the controller firmware version. |
 | wavesculptor_22.dbc | signal StatusInformation.ErrorFlags | Error flags, one bit each (bit 0 hardware over current, bit 1 software over current, bit 2 DC bus over voltage, bit 3 bad motor position hall sequence, bit 4 watchdog caused the last reset, bit 5 config read error, bit 6 15 V rail under voltage lock out). 0 = no errors. TODO: add the remaining bits from the WaveSculptor22 user manual. |

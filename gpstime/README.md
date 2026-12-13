@@ -26,8 +26,8 @@ sudo python3 gpstime/setup_chrony.py
 It needs `sudo` because chrony's settings are in `/etc`. It uses only Python's standard library, so it runs with the system `python3`, without the telemetry virtual environment. It:
 
 1. **installs chrony** if it is not installed (after asking). On Ubuntu this replaces `systemd-timesyncd`, the simpler time service Ubuntu has by default; System76 Pop!_OS already uses chrony;
-2. **copies [20-telemetry-gps.conf](20-telemetry-gps.conf)** into chrony's `conf.d` folder (`/etc/chrony/conf.d/`): the GPS time source, marked `prefer`, so it is used whenever it is available. The socket path in it is taken from `chronySocket` in [Receiver/config.yml](../Receiver/config.yml), so the two always match;
-3. **marks every internet time server `trust`, not `prefer`**: the `server`, `pool` and `peer` lines in `/etc/chrony/chrony.conf`, `/etc/chrony/conf.d/*.conf` and `/etc/chrony/sources.d/*.sources`. On a System76 laptop, the five System76 NTS servers in `sources.d/system76-nts.sources` are `prefer trust`; if they stayed `prefer`, chrony would choose between them and the GPS, and the internet servers, being more accurate, would win;
+2. **copies [20-telemetry-gps.conf](20-telemetry-gps.conf)** into chrony's `conf.d` folder (`/etc/chrony/conf.d/`; strictly, the first `confdir` under `/etc` named in `chrony.conf`, or, if it names none, a new `conf.d` folder beside it, included from `chrony.conf`): the GPS time source, marked `prefer`, so it is used whenever it is available. The socket path in it is taken from `chronySocket` in [Receiver/config.yml](../Receiver/config.yml), so the two always match;
+3. **marks every internet time server `trust`, not `prefer`**: the `server`, `pool` and `peer` lines in `/etc/chrony/chrony.conf`, `/etc/chrony/conf.d/*.conf` and `/etc/chrony/sources.d/*.sources` (the `*.conf` and `*.sources` files of the folders `chrony.conf` names with `confdir` and `sourcedir`). On a System76 laptop, the five System76 NTS servers in `sources.d/system76-nts.sources` are `prefer trust`; if they stayed `prefer`, chrony would choose between them and the GPS, and the internet servers, being more accurate, would win;
 4. **changes `makestep 1 3` to `makestep 1 -1`** in `/etc/chrony/chrony.conf`: step the clock whenever it is more than 1 s out, not only in chrony's first three updates. At the track the laptop may start minutes or hours out, and the receiver may be started long after chrony, by when those three updates have passed: chrony would then only slew the clock, which takes hours for a large difference. This must be in `chrony.conf` itself, as it is read after `conf.d` and its own `makestep` line would win;
 5. **on Ubuntu, allows chrony to create the socket**: chrony is confined by AppArmor, so the socket is added to `/etc/apparmor.d/local/usr.sbin.chronyd` and the profile reloaded;
 6. **checks the new settings** with `chronyd -p` (and puts everything back if chrony rejects them), **restarts chrony**, checks that the socket exists and that the receiver can write to it, and shows chrony's time sources.
@@ -45,6 +45,8 @@ To **undo** it, putting back every file as it was before the first set-up, remov
 ```shell
 sudo python3 gpstime/setup_chrony.py --undo
 ```
+
+Afterwards the backups folder is renamed to `/var/backups/telemetry-gpstime-undone-<date-time>`, so running `--undo` again finds nothing to undo.
 
 ## Use it
 

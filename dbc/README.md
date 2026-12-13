@@ -111,7 +111,7 @@ Where something is not known yet, the comment says so with **`TODO: add ...`**, 
 * **Renaming** a message, a sender or a signal starts a new measurement or field. Older data stays under the old name, and Grafana panels using the old name must be updated.
 * **Adding scaling** to a signal changes its stored values from that point on (older data stays raw), and usually changes the field from a whole number to a decimal. InfluxDB 1.x **rejects** writes that change a field's type within the same shard (by default, the same week), and the receiver logs them as errors. After changing scaling, either start a new database or drop the old measurement first (`DROP MEASUREMENT "Mppt/Javed"`, which deletes its data).
 
-## Changes made in November 2026
+## Changes made in November and December 2026
 
 So that you can match older data:
 
@@ -133,10 +133,13 @@ So that you can match older data:
 | Motor controller `Reserved` (0x30D): bits 0 to 31 defined | not decoded | new `Reserved0` field |
 | Comments, units, ranges, value tables and message periods added | | see [SIGNALS.md](SIGNALS.md) |
 | GPS position: latitude and longitude in one message, in signed decimal degrees | `"Telemetry/Latitude"` (0x0F8) and `"Telemetry/Longitude"` (0x0F9): NMEA `ddmm.mmmm`, sign in `GpsLat` / `GpsLon` | `"Telemetry/GpsPosition"` (0x0FB): `GpsLatitudeDeg`, `GpsLongitudeDeg`. The board no longer sends Latitude and Longitude; they stay in the DBC so older logs decode |
+| Orion BMS profile of December 2026 (`20261312_Orion_CANBUS.dbc`): `CellTempsDCL` (0x701) | `PackDcl`, `Unknown`, temperatures, `Blank` (bytes 0 to 6) | `HighThermistorId`, `LowThermistorId` (bytes 0 to 3), temperatures (same names), `PackCcl` (charge current limit, byte 6) |
+| Orion BMS profile of December 2026: `CellVoltages` (0x702) | `LowCellVoltage`, `HighCellVoltage` (2 bytes each), `InternalTemperature`, `Blank5`, `Blank`, `Checksum` | `HighCellVoltage`, `LowCellVoltage` (**1 byte each**, bytes 0 and 1), `HighCellId`, `LowCellId`, `PackPower` (kW), `Blank1`, `Blank2`, `Blank3` |
+| Orion BMS profile of December 2026: message periods | 500 ms (all three) | `PackParameters` (0x700) 200 ms; `CellTempsDCL` (0x701) and `CellVoltages` (0x702) 504 ms |
 
 The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, a section of which is [Tests/data/NRT.BIN](../Tests/data/NRT.BIN)). Data recorded from the 2024 car, with its controller at 0x600, no longer decodes with these files: use the DBC files from git history (before these changes) for it.
 
-The Orion pack current, cell voltage and temperature scalings come from the captures and the usual Orion settings: they still need confirming from the Orion BMS profile loaded on Peri (the DBC comments give the evidence). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
+[Orion.dbc](Orion.dbc) follows the Orion BMS profile of December 2026 (`20261312_Orion_CANBUS.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current and the temperatures are decoded as signed; byte 7 of 0x700 and 0x701 is the Orion checksum (the export gives it as `Fan_Speed` and `Blank` with offsets 1720 and 1721: 1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds of the two messages); the three `Blank` bytes of 0x702 are `Blank1`, `Blank2` and `Blank3`, since cantools will not load three signals with the same name. The profile's cell voltages are 1 byte at 0.0001 V (at most 0.0255 V), so they cannot be used until the profile sends them as 2 bytes. Older recordings, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), were made with the earlier profile: decode their 0x701 and 0x702 messages with Orion.dbc from git history (before December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
 
 ## CAN IDs seen but not decoded
 
@@ -162,7 +165,8 @@ The last three are 29-bit extended IDs, and the telemetry board only sends the l
 | Motor controller | The Tritium WaveSculptor: turns battery power into drive for the motor |
 | Driver controls | The unit that sends the driver's accelerator and mode commands to the motor controller |
 | SOC | State of charge: how full the battery is, in % |
-| DCL | Discharge current limit: the most current the BMS allows to be drawn from the battery right now |
+| CCL | Charge current limit: the most current the BMS allows into the battery right now (`PackCcl`) |
+| DCL | Discharge current limit: the most current the BMS allows to be drawn from the battery right now. No longer sent (December 2026 Orion profile); it survives only in the message name `CellTempsDCL` |
 | DC bus | The battery-side power connection of the motor controller |
 | Back-EMF | The voltage the motor generates as it spins |
 | CAN ID | The number identifying a CAN message (often written in hexadecimal, e.g. `0x700` = 1792) |

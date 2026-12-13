@@ -60,7 +60,7 @@ The car's SD card log is complete, but the laptop was receiving only about 20% o
 The car sends 65–110 CAN frames a second (about 1.2–2 kB/s). With the original settings:
 
 * `RO=3` ends a radio packet after only ~0.26 ms of silence on the serial line. The board pauses
-  briefly after each ~14-byte frame, so **each frame went out as its own radio packet** (~110 packets/s).
+  briefly after each ~18-byte frame, so **each frame went out as its own radio packet** (~110 packets/s).
 * Every radio packet has a fixed cost (preamble, header, random wait before sending), however small it is.
 * `DL=FFFF` means **broadcast**: the receiver sends no acknowledgement, so a lost packet is never resent.
 * `MT=3` sends **every broadcast 4 times**, so ~440 transmissions/s.
@@ -76,7 +76,7 @@ Applied with `ATROFF`, `ATDH13A200`, `ATDL42524519`, `ATWR` (after checking `SL`
 
 | Setting | Original | New | Reason |
 |---|---|---|---|
-| `RO` | 3 (~0.26 ms) | **FF** (~22 ms at 115200) | The board sends a frame about every 9 ms, so the line is never quiet for 22 ms. The XBee then fills each packet up to `NP` = 256 bytes (~18 frames): **~8 packets/s instead of ~110**, so far less overhead. Cost: data arrives up to ~0.1–0.2 s later, which is fine for Grafana. |
+| `RO` | 3 (~0.26 ms) | **FF** (~22 ms at 115200) | The board sends a frame about every 9 ms, so the line is never quiet for 22 ms. The XBee then fills each packet up to `NP` = 256 bytes (~14 frames): **~8 packets/s instead of ~110**, so far less overhead. Cost: data arrives up to ~0.1–0.2 s later, which is fine for Grafana. |
 | `DH` | 0 | **13A200** | With `DL`, sends to the Receiver's serial number (unicast) instead of broadcast. |
 | `DL` | FFFF | **42524519** | Unicast: the receiver acknowledges each packet and the car resends lost ones (up to `RR` = 10 times). No 4× broadcast repeats (`MT` no longer applies) and no rebroadcasting by the receiver. |
 
