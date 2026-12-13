@@ -92,6 +92,8 @@ For example, in Grafana: `SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM "
 
 Field `LaptopClockOffsetSeconds`, in the same measurement, is how far the laptop clock is from the car's GPS time, in seconds, as a float: positive when the laptop clock is ahead, negative when it is behind. It is recorded whether or not the receiver is setting the laptop clock, as the average over the GPS time messages with a position fix received in that interval, and left out when none arrived. For each message it is the laptop clock when the frame arrived minus the GPS time in it plus 0.5 s (the board sends the time in whole seconds, on a timer, so the time in a message is on average about half a second old), so it is only good to about ±0.5 s. The Telemetry Board dashboard shows it (row "Laptop clock vs GPS time").
 
+**Weather forecast.** With InfluxDB on and `weatherForecast: true` (the default), the receiver also prints `Weather forecast: updating every 60 s ...` and, in the background, fetches the weather forecast for the car's latest GPS position every minute from [Open-Meteo](https://open-meteo.com) (open source, free, no key), for the [Weather dashboard](../Grafana/README.md#weather-dashboard). Without a GPS position from the last 15 minutes it uses the Department of Engineering, Durham University. It uses the finest model that covers the position (`weatherModels`: the Met Office UKV, 2 km, over the UK, Ireland and nearby; Météo-France AROME HD, 1.3 km; DWD ICON-D2, 2.2 km), and stores the next 12 hours in 15-minute steps (measurement `Weather/Forecast`, see the [InfluxDB schema](#influxdb-schema)). It needs internet on the laptop: without it, the receiver prints `Weather forecast: no update (...)` once and keeps trying, and the receiver itself is not affected. To fetch the forecast while the receiver is not running: `python3 -m Receiver.weather_forecast` (add `--once` for a single update). Open-Meteo's free service is for non-commercial use and allows 10,000 requests a day. Once a minute is 1,440 requests, but Open-Meteo counts a request for more than 10 values as more than one: these ask for 12 values from each of two models, about 2.4 each, so about 3,500 a day. Keep `weatherInterval` at 60 s or more.
+
 Press **Ctrl-C** to stop it. The output files and the InfluxDB connection are closed cleanly. Ctrl-C at one of the questions quits without starting the receiver.
 
 If the serial port cannot be opened, the receiver prints `Cannot open serial port ...` with the reason and what to check, lists the ports again and asks for the port again (Enter tries the default again, e.g. after plugging the XBee in); no output is created until a port opens. For example, the XBee is not plugged in or the port is the wrong one (`... does not exist`), another program has it open, or you do not have permission to use it (on Linux, add yourself to the `dialout` group). Ctrl-C at the question quits. If there is no keyboard input to ask with (e.g. started as a service), it exits instead.
@@ -118,6 +120,12 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | How often the radio bandwidth and CAN bus load are recorded in InfluxDB | `bandwidthLogInterval` | **5** seconds |
 | Set the laptop clock from GPS time, through chrony (see [gpstime/README.md](../gpstime/README.md)) | `gpsSetsLaptopClock` | `false` (off) |
 | chrony's socket for the GPS time samples: must match [gpstime/20-telemetry-gps.conf](../gpstime/20-telemetry-gps.conf) | `chronySocket` | `/run/chrony.telemetry.sock` |
+| Fetch the weather forecast for the Weather dashboard (with InfluxDB on; see [weather_forecast.py](weather_forecast.py)) | `weatherForecast` | `true` (on) |
+| How often the forecast is fetched | `weatherInterval` | **60** seconds |
+| How far ahead it is fetched (1 to 48) | `weatherHours` | **12** hours |
+| Forecast models, finest first: the first that covers the position is used | `weatherModels` | `ukmo_uk_deterministic_2km`, `meteofrance_arome_france_hd`, `icon_d2` |
+| Position used without a recent GPS position: the Department of Engineering, Durham University | `weatherDefaultLatitude`, `weatherDefaultLongitude` | **54.7670**, **-1.5717** |
+| A GPS position older than this is not used for the forecast | `weatherGpsMaxAge` | **900** seconds |
 | CSV on / off | `csvEnabled` | `true` (on) |
 | CSV folder, inside `sessionLogsFolder` | `csvOutputFolder` | `csv` |
 | BIN (raw) on / off | `binEnabled` | `true` (on) |
@@ -187,6 +195,8 @@ You need to know this schema when building Grafana panels:
 | `ERROR/ID UNRECOGNISED` | `ID` (the unknown CAN ID) | |
 | `ERROR/DLC MISMATCH` | `ID`, `DLC`, `Bytes` (data bytes actually received) | |
 | `ERROR/DECODE ERROR` | `ID`, `DLC` | |
+| `Weather/Forecast` | `Temperature` (degC), `RelativeHumidity` (%), `Precipitation` (mm in the 15 minutes before), `PrecipitationProbability` (% in that hour), `WeatherCode` (WMO code), `CloudCover` (%), `SolarIrradiance`, `DirectIrradiance`, `DiffuseIrradiance` (W/m², mean of the 15 minutes before), `WindSpeed`, `WindGusts` (km/h, 10 m up), `WindDirection` (degrees the wind comes from), `Model` | One point per 15 minutes ahead, timestamped with the time it is a forecast for; a newer forecast for the same time replaces the older one. Written by [weather_forecast.py](weather_forecast.py) |
+| `Weather/Location` | `Latitude`, `Longitude`, `Source` (`GPS` or `Default`), `Model`, `ForecastHours`, `ForecastPoints`, `GridLatitude`, `GridLongitude`, `GridElevation` | Where each forecast update was for, timestamped with the laptop time of the update |
 
 Measurement names contain `/` (and sometimes spaces), so they must be double-quoted in InfluxQL:
 

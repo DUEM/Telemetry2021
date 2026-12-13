@@ -56,6 +56,13 @@ _SETTINGS = {
     "bandwidthLogInterval": float,
     "gpsSetsLaptopClock": bool,
     "chronySocket": str,
+    "weatherForecast": bool,
+    "weatherInterval": float,
+    "weatherHours": int,
+    "weatherModels": List[str],
+    "weatherDefaultLatitude": float,
+    "weatherDefaultLongitude": float,
+    "weatherGpsMaxAge": float,
     "dbc_folder": "path",
     "dbc_files": List[str],
 }
@@ -86,7 +93,7 @@ def _check(value, expected, where):
         )
     if expected == List[str]:
         if not isinstance(value, list) or not value:
-            raise ConfigError(f"{where} must be a list of file names, one per line starting with '- '")
+            raise ConfigError(f"{where} must be a list of names, one per line starting with '- '")
         return [_check(item, str, f"{where} item {i + 1}") for i, item in enumerate(value)]
     # bool is a kind of int in Python, so check it separately
     ok = (
@@ -130,9 +137,13 @@ def load_config(path=CONFIG_FILE) -> dict:
         _check_names(raw, _SETTINGS)
         settings = {name: _check(raw[name], kind, name) for name, kind in _SETTINGS.items()}
         for name in ("influxBatchSeconds", "influxBatchPoints", "influxTimeout",
-                     "influxRetryAfter", "bandwidthLogInterval"):
+                     "influxRetryAfter", "bandwidthLogInterval", "weatherInterval", "weatherGpsMaxAge"):
             if settings[name] <= 0:
                 raise ConfigError(f"{name} must be more than 0, not {raw[name]!r}")
+        if not 1 <= settings["weatherHours"] <= 48:
+            raise ConfigError(f"weatherHours must be 1 to 48, not {raw['weatherHours']!r}")
+        if not (-90 <= settings["weatherDefaultLatitude"] <= 90 and -180 <= settings["weatherDefaultLongitude"] <= 180):
+            raise ConfigError("weatherDefaultLatitude must be -90 to 90 and weatherDefaultLongitude -180 to 180")
     except ConfigError as e:
         raise ConfigError(f"{path}: {e}") from None
     # the output folders are always inside sessionLogsFolder
@@ -174,6 +185,15 @@ bandwidthLogInterval: float = _settings["bandwidthLogInterval"]
 # Receiver/gps_clock.py and gpstime/README.md)
 gpsSetsLaptopClock: bool = _settings["gpsSetsLaptopClock"]
 chronySocket: str = _settings["chronySocket"]
+
+# Weather forecast for the Peri - Weather dashboard (see Receiver/weather_forecast.py)
+weatherForecast: bool = _settings["weatherForecast"]
+weatherInterval: float = _settings["weatherInterval"]
+weatherHours: int = _settings["weatherHours"]
+weatherModels: List[str] = _settings["weatherModels"]
+weatherDefaultLatitude: float = _settings["weatherDefaultLatitude"]
+weatherDefaultLongitude: float = _settings["weatherDefaultLongitude"]
+weatherGpsMaxAge: float = _settings["weatherGpsMaxAge"]
 
 # CAN database files (full paths)
 dbc_folder: Path = _settings["dbc_folder"]

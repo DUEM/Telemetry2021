@@ -103,7 +103,7 @@ def test_whole_number_is_accepted_as_a_number(write_config):
         ({"influxBatchPoints": 0}, "influxBatchPoints must be more than 0, not 0"),
         ({"influxBatchPoints": 0.5}, "influxBatchPoints must be a whole number, not 0.5"),
         ({"influxTimeout": -1}, "influxTimeout must be more than 0, not -1"),
-        ({"dbc_files": "Orion.dbc"}, "dbc_files must be a list of file names"),
+        ({"dbc_files": "Orion.dbc"}, "dbc_files must be a list of names"),
         ({"csvOutputFolder": "/tmp/csv"}, "csvOutputFolder must be a folder name inside sessionLogsFolder (e.g. csv), not '/tmp/csv'"),
         ({"binOutputFolder": "~/BIN"}, "binOutputFolder must be a folder name inside sessionLogsFolder (e.g. csv), not '~/BIN'"),
         ({"ifCredentials": {"db": "DUSCiESC"}}, "missing: ifCredentials.username"),

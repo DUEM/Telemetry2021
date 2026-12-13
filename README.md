@@ -29,7 +29,7 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
 * [Receiver/README.md](Receiver/README.md): laptop receiver (configuration, DBC decoding, InfluxDB schema, offline tools, testing without hardware)
 * [dbc/SIGNALS.md](dbc/SIGNALS.md): **what every CAN message and signal means**, its unit, and what to query in Grafana (generated from the DBC files; [dbc/README.md](dbc/README.md) introduces CAN and DBC files for non-specialists)
 * [Receiver/live_calculations/README.md](Receiver/live_calculations/README.md): extra values calculated from the live data (route distance, incline, power)
-* [Grafana/README.md](Grafana/README.md): the Grafana dashboards, what each shows, and how to import them
+* [Grafana/README.md](Grafana/README.md): the Grafana dashboards, what each shows, and how to import them, including the [Weather dashboard](Grafana/README.md#weather-dashboard) (forecast for the car's position)
 * [gpstime/README.md](gpstime/README.md): setting the laptop's clock from the car's GPS time, through chrony, so Grafana's "now" matches the data
 
 ## Branches
@@ -117,7 +117,7 @@ The [live calculations](Receiver/live_calculations/README.md) have their own req
    influx -database DUSCiESC -execute 'SHOW MEASUREMENTS'
    ```
 
-5. Open the Grafana dashboards in a browser (Grafana's default address is <http://localhost:3000>). If they are not there yet, import them from [Grafana/](Grafana/README.md#importing).
+5. Open the Grafana dashboards in a browser (Grafana's default address is <http://localhost:3000>). If they are not there yet, import them from [Grafana/](Grafana/README.md#importing). The Weather dashboard needs internet on the laptop (e.g. a phone hotspot): the receiver fetches the forecast for the car's position every minute.
 
 6. Press **Ctrl-C** to stop the receiver. Any Excel, CSV or BIN output files are closed and saved.
 
@@ -174,9 +174,10 @@ Update the code as above (the `git submodule update --init` step is required, be
 ├── assets/                        (telemetry-architecture.png and its .drawio source, used above)
 ├── SETUP.md                       (building a telemetry laptop: Ubuntu / VirtualBox, InfluxDB, Grafana, VS Code)
 ├── Grafana                        (dashboards to import into Grafana, see Grafana/README.md)
-│   ├── Peri - *.json              (Battery, Electrical, Race Strategy, Race Engineer, Telemetry Board)
+│   ├── Peri - *.json              (Battery, Electrical, Race Strategy, Race Engineer, Telemetry Board, Weather)
 │   ├── README.md                  (what each dashboard shows, importing, changes made)
-│   └── build_telemetry_dashboard.py (generates the Telemetry Board dashboard and Race Engineer's Telemetry board row)
+│   ├── build_telemetry_dashboard.py (generates the Telemetry Board dashboard and Race Engineer's Telemetry board row)
+│   └── build_weather_dashboard.py   (generates the Weather dashboard)
 ├── gpstime/                       (setting the laptop clock from the car's GPS time)
 │   ├── README.md                  (how it works, set-up, checks, troubleshooting)
 │   ├── setup_chrony.py            (sets chrony up for it: sudo python3 gpstime/setup_chrony.py)
@@ -204,6 +205,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   ├── __init__.py
 │   ├── LiveTelemetry.py           (live receiver: start-up questions, serial → decode → storage plugins)
 │   ├── gps_clock.py               (sends GPS time to chrony; records laptop clock − GPS time)
+│   ├── weather_forecast.py        (Open-Meteo forecast for the car's GPS position, every minute, for the Weather dashboard)
 │   ├── serial_port.py             (lists the serial ports and suggests which is the XBee)
 │   ├── config.yml                 (receiver settings: serial port, output on/off switches and folders, InfluxDB credentials, DBC file list)
 │   ├── receiver_config.py         (reads and checks config.yml)
