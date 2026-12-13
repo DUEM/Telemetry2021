@@ -74,7 +74,7 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 0
       },
@@ -102,13 +102,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Driver Set Speed 22",
+          "alias": "Set speed (Driver controls)",
           "rawQuery": true,
           "query": "SELECT last(\"DriverSetSpeed\")*3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Set Speed",
+      "title": "Set speed (km/h) \u2013 Driver controls",
       "type": "gauge"
     },
     {
@@ -140,8 +140,8 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 5,
-        "x": 4,
+        "w": 3,
+        "x": 3,
         "y": 0
       },
       "id": 1,
@@ -168,13 +168,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Motor Velocity 22",
+          "alias": "Velocity (Tritium/MotorController)",
           "rawQuery": true,
           "query": "SELECT last(\"MotorVelocity\")*3.6*0.558*3.141/60 FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Velocity",
+      "title": "Velocity (km/h) \u2013 Tritium/MotorController",
       "type": "gauge"
     },
     {
@@ -270,7 +270,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "Velocity",
-          "alias": "Motor Velocity 22",
+          "alias": "Velocity (Tritium/MotorController)",
           "rawQuery": true,
           "query": "SELECT mean(\"MotorVelocity\")*3.6*0.558*3.141/60 FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
@@ -281,13 +281,24 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "Set Speed",
-          "alias": "Driver Set Speed 22",
+          "alias": "Set speed (Driver controls)",
           "rawQuery": true,
           "query": "SELECT mean(\"DriverSetSpeed\")*3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "GPS",
+          "rawQuery": true,
+          "query": "SELECT mean(\"GpsSpeed\")*1.852 FROM \"Telemetry/SpeedAndAngle\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "GPS speed (GPS)"
         }
       ],
-      "title": "Set Speed vs Velocity",
+      "title": "Set speed vs velocity vs GPS speed (km/h) \u2013 Driver controls, Tritium/MotorController, GPS",
       "type": "timeseries"
     },
     {
@@ -351,13 +362,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Driver Set Dial Current",
+          "alias": "Set dial current (Driver controls)",
           "rawQuery": true,
           "query": "SELECT mean(\"DriverSetDialCurrent\")*100 FROM \"DriverControls/DialCurrent\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Set Dial Current (AVG)",
+      "title": "Set dial current, average (%) \u2013 Driver controls",
       "type": "gauge",
       "description": "Average over the dashboard's whole time range (the time picker, top right)."
     },
@@ -422,13 +433,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Driver Set Dial Current",
+          "alias": "Set dial current (Driver controls)",
           "rawQuery": true,
           "query": "SELECT last(\"DriverSetDialCurrent\")*100 FROM \"DriverControls/DialCurrent\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Set Dial Current (ABS)",
+      "title": "Set dial current now (%) \u2013 Driver controls",
       "type": "gauge"
     },
     {
@@ -493,7 +504,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Set Dial Current"
+              "options": "Set dial current (Driver controls)"
             },
             "properties": [
               {
@@ -513,7 +524,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Phase B Current 22"
+              "options": "Phase B current (Tritium/MotorController)"
             },
             "properties": [
               {
@@ -554,7 +565,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "Set Current",
-          "alias": "Set Dial Current",
+          "alias": "Set dial current (Driver controls)",
           "rawQuery": true,
           "query": "SELECT mean(\"DriverSetDialCurrent\") *100 FROM \"DriverControls/DialCurrent\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
@@ -565,13 +576,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Phase B Current 22",
+          "alias": "Phase B current (Tritium/MotorController)",
           "rawQuery": true,
           "query": "SELECT mean(\"PhaseBCurrent\") FROM /^Tritium\\/PhaseCurrent(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Set Current vs Current",
+      "title": "Set dial current (%) vs phase B current (A) \u2013 Driver controls, Tritium/MotorController",
       "type": "timeseries"
     },
     {
@@ -640,13 +651,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack SOC",
+          "alias": "State of charge (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"PackSoc\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "SoC",
+      "title": "State of charge (%) \u2013 Orion/BMS",
       "type": "gauge"
     },
     {
@@ -711,13 +722,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Phase B Current 22",
+          "alias": "Phase B current (Tritium/MotorController)",
           "rawQuery": true,
           "query": "SELECT last(\"PhaseBCurrent\") FROM /^Tritium\\/PhaseCurrent(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Motor Phase Currents",
+      "title": "Phase B current (A) \u2013 Tritium/MotorController",
       "type": "gauge"
     },
     {
@@ -840,7 +851,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack SOC",
+          "alias": "State of charge (Orion/BMS)",
           "rawQuery": true,
           "resultFormat": "time_series",
           "query": "SELECT mean(\"PackSoc\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)"
@@ -851,120 +862,14 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "B",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         }
       ],
-      "title": "SoC + Pack Voltage",
+      "title": "State of charge (%) and pack voltage (V) \u2013 Orion/BMS",
       "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "description": "The Sum of Tritium 20 power and Tritium 22 power",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 0,
-          "mappings": [],
-          "max": 5000,
-          "min": -5000,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 0
-              }
-            ]
-          },
-          "unit": "watt"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 3,
-        "x": 0,
-        "y": 16
-      },
-      "id": 7,
-      "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": true,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "C",
-          "alias": "Bus Current 22",
-          "rawQuery": true,
-          "query": "SELECT last(\"BusCurrent\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
-          "resultFormat": "time_series",
-          "hide": true
-        },
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "D",
-          "alias": "Bus Voltage 22",
-          "rawQuery": true,
-          "query": "SELECT last(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
-          "resultFormat": "time_series",
-          "hide": true
-        },
-        {
-          "datasource": {
-            "name": "Expression",
-            "type": "__expr__",
-            "uid": "__expr__"
-          },
-          "expression": "$C*$D",
-          "hide": true,
-          "refId": "F",
-          "type": "math"
-        },
-        {
-          "datasource": {
-            "name": "Expression",
-            "type": "__expr__",
-            "uid": "__expr__"
-          },
-          "expression": "$F",
-          "hide": false,
-          "refId": "Drive Power",
-          "type": "math"
-        }
-      ],
-      "title": "Drive Power",
-      "type": "gauge"
     },
     {
       "datasource": {
@@ -1035,13 +940,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Pack Voltage",
+      "title": "Pack voltage (V) \u2013 Orion/BMS",
       "type": "gauge"
     },
     {
@@ -1109,13 +1014,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "LowCellVoltage",
+          "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Min Cell",
+      "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge"
     },
     {
@@ -1176,7 +1081,20 @@
           },
           "unit": "watt"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "Trit_22_Power"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Motor controller power (Tritium/MotorController)"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 5,
@@ -1240,12 +1158,12 @@
             "uid": "__expr__"
           },
           "expression": "$Trit_22_Power",
-          "hide": false,
+          "hide": true,
           "refId": "Driver Power",
           "type": "math"
         }
       ],
-      "title": "Power Flow",
+      "title": "Motor controller power over time (W) \u2013 Tritium/MotorController",
       "type": "timeseries"
     },
     {
@@ -1275,11 +1193,24 @@
           },
           "unit": "watt"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "Orion Power"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Battery power (Orion/BMS)"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 5,
-        "w": 3,
+        "w": 6,
         "x": 0,
         "y": 21
       },
@@ -1307,7 +1238,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series",
@@ -1337,7 +1268,7 @@
           "type": "math"
         }
       ],
-      "title": "Orion Power",
+      "title": "Battery power (W) \u2013 Orion/BMS",
       "type": "gauge"
     },
     {
@@ -1345,7 +1276,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Motor Power",
+      "description": "Power the motor controller draws from the battery (DC bus voltage x DC bus current, Tritium/BusMeasurement). Negative while regenerating.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1370,13 +1301,26 @@
           },
           "unit": "watt"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Motor controller power (Tritium/MotorController)"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 5,
         "w": 3,
-        "x": 3,
-        "y": 21
+        "x": 0,
+        "y": 16
       },
       "id": 9,
       "options": {
@@ -1432,7 +1376,7 @@
           "type": "math"
         }
       ],
-      "title": "Tritium 22 Power",
+      "title": "Motor controller power (W) \u2013 Tritium/MotorController",
       "type": "gauge"
     },
     {
@@ -1491,50 +1435,31 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "unit": "watt"
         },
         "overrides": [
           {
             "matcher": {
-              "id": "byName",
+              "id": "byFrameRefID",
               "options": "OrionPower"
             },
             "properties": [
               {
-                "id": "custom.axisPlacement",
-                "value": "left"
-              },
-              {
-                "id": "max",
-                "value": 10000
-              },
-              {
-                "id": "custom.axisCenteredZero",
-                "value": true
-              },
-              {
-                "id": "min",
-                "value": -10000
+                "id": "displayName",
+                "value": "Battery power (Orion/BMS)"
               }
             ]
           },
           {
             "matcher": {
-              "id": "byName",
+              "id": "byFrameRefID",
               "options": "SolarPower"
             },
             "properties": [
               {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              },
-              {
-                "id": "custom.axisCenteredZero",
-                "value": true
-              },
-              {
-                "id": "min",
-                "value": -1000
+                "id": "displayName",
+                "value": "Solar power (Tritium/MotorController + Orion/BMS)"
               }
             ]
           }
@@ -1602,7 +1527,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "F",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
@@ -1643,7 +1568,7 @@
           "type": "math"
         }
       ],
-      "title": "Solar Power and Orion Power",
+      "title": "Solar and battery power (W) \u2013 Tritium/MotorController, Orion/BMS",
       "type": "timeseries",
       "description": "Solar power estimate = motor controller power + battery (Orion) power. Battery power is negative while the battery is discharging, positive while it is charging."
     },
@@ -1712,13 +1637,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Motor Temp 22",
+          "alias": "Motor (Tritium/MotorController)",
           "rawQuery": true,
           "query": "SELECT last(\"MotorTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "MotorTemperature22",
+      "title": "Motor temperature (\u00b0C) \u2013 Tritium/MotorController",
       "type": "gauge"
     },
     {
@@ -1747,7 +1672,32 @@
           },
           "unit": "watt"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "SolarPower"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Solar power (Tritium/MotorController + Orion/BMS)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "ControllerPower"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Motor controller power (Tritium/MotorController)"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 5,
@@ -1814,7 +1764,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "F",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series",
@@ -1855,9 +1805,1048 @@
           "type": "math"
         }
       ],
-      "title": "Solar Power",
+      "title": "Solar power (W) \u2013 Tritium/MotorController, Orion/BMS",
       "type": "gauge",
       "description": "Solar power estimate = motor controller power + battery (Orion) power. Battery power is negative while the battery is discharging, positive while it is charging."
+    },
+    {
+      "type": "row",
+      "title": "Motor controller (Tritium WaveSculptor)",
+      "id": 34,
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Motor controller errors (ErrorFlags, 0x301). Should be No errors (green). One bit each; a single bit is shown by name, several at once as 'Several' (hover the graph below for the value). Bits: 1 Hardware over current, 2 Software over current, 4 DC bus over voltage, 8 Bad motor position hall sequence, 16 Watchdog caused the last reset, 32 Config read error, 64 15 V rail under voltage lock out.",
+      "id": 35,
+      "type": "stat",
+      "title": "Error flags \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 0,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No errors",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Hardware over current",
+                  "color": "red",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Software over current",
+                  "color": "red",
+                  "index": 2
+                },
+                "4": {
+                  "text": "DC bus over voltage",
+                  "color": "red",
+                  "index": 3
+                },
+                "8": {
+                  "text": "Bad motor position hall sequence",
+                  "color": "red",
+                  "index": 4
+                },
+                "16": {
+                  "text": "Watchdog caused the last reset",
+                  "color": "red",
+                  "index": 5
+                },
+                "32": {
+                  "text": "Config read error",
+                  "color": "red",
+                  "index": 6
+                },
+                "64": {
+                  "text": "15 V rail under voltage lock out",
+                  "color": "red",
+                  "index": 7
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": 65535,
+                "result": {
+                  "color": "red",
+                  "index": 50,
+                  "text": "Several errors"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"ErrorFlags\") FROM \"Tritium/StatusInformation\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "What is limiting the motor controller's output right now (LimitFlags, 0x301). Velocity and motor current are normal while driving; bus voltage and heatsink temperature are worth watching. One bit each; a single bit is shown by name, several at once as 'Several' (hover the graph below for the value). Bits: 1 Bridge PWM, 2 Motor current, 4 Velocity, 8 Bus current, 16 Bus voltage upper, 32 Bus voltage lower, 64 Heatsink temperature.",
+      "id": 36,
+      "type": "stat",
+      "title": "Limit flags \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 5,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No limit",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Bridge PWM",
+                  "color": "orange",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Motor current",
+                  "color": "orange",
+                  "index": 2
+                },
+                "4": {
+                  "text": "Velocity",
+                  "color": "orange",
+                  "index": 3
+                },
+                "8": {
+                  "text": "Bus current",
+                  "color": "orange",
+                  "index": 4
+                },
+                "16": {
+                  "text": "Bus voltage upper",
+                  "color": "orange",
+                  "index": 5
+                },
+                "32": {
+                  "text": "Bus voltage lower",
+                  "color": "orange",
+                  "index": 6
+                },
+                "64": {
+                  "text": "Heatsink temperature",
+                  "color": "orange",
+                  "index": 7
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": 65535,
+                "result": {
+                  "color": "orange",
+                  "index": 50,
+                  "text": "Several limits"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"LimitFlags\") FROM \"Tritium/StatusInformation\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "The motor controller's CAN transmit and receive error counters. 0 is normal; they rise with wiring or termination problems on the CAN bus (above 96 the controller warns, at 256 it stops sending).",
+      "id": 37,
+      "type": "stat",
+      "title": "CAN error counts (tx / rx) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 10,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 96
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"TransmitErrorCount\") FROM \"Tritium/StatusInformation\" WHERE $timeFilter",
+          "resultFormat": "time_series",
+          "alias": "Transmit (Tritium/MotorController)"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"ReceiveErrorCount\") FROM \"Tritium/StatusInformation\" WHERE $timeFilter",
+          "resultFormat": "time_series",
+          "alias": "Receive (Tritium/MotorController)"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Temperature of the motor controller's processor (DSP) board (0x30C). 37 to 62 C at iESC 2026.",
+      "id": 38,
+      "type": "stat",
+      "title": "DSP board temperature (\u00b0C) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 14,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "celsius",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"DspBoardTemp\") FROM \"Tritium/DspBoardTemperature\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "The motor controller's internal 15 V supply rail (0x308): about 14.9 V. Below about 14 V the controller can lock out (error flag 64).",
+      "id": 39,
+      "type": "stat",
+      "title": "15 V supply (V) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 17,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 14.0
+              },
+              {
+                "color": "red",
+                "value": 16.0
+              }
+            ]
+          },
+          "unit": "volt",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"FifteenVSupply\") FROM \"Tritium/Rail_15V\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Motor phase C current, RMS (0x304). Should match phase B (Motor Phase Currents).",
+      "id": 40,
+      "type": "stat",
+      "title": "Phase C current (A) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "amp",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"PhaseCCurrent\") FROM \"Tritium/PhaseCurrent\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "When the motor controller had errors (red) and which limit restricted its output (orange) over the time range. Hover for the value; several bits at once show as Several.",
+      "id": 41,
+      "type": "state-timeline",
+      "title": "Error and limit flags over time \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 70,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors (Tritium/MotorController)"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No errors",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Hardware over current",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Software over current",
+                        "color": "red",
+                        "index": 2
+                      },
+                      "4": {
+                        "text": "DC bus over voltage",
+                        "color": "red",
+                        "index": 3
+                      },
+                      "8": {
+                        "text": "Bad motor position hall sequence",
+                        "color": "red",
+                        "index": 4
+                      },
+                      "16": {
+                        "text": "Watchdog caused the last reset",
+                        "color": "red",
+                        "index": 5
+                      },
+                      "32": {
+                        "text": "Config read error",
+                        "color": "red",
+                        "index": 6
+                      },
+                      "64": {
+                        "text": "15 V rail under voltage lock out",
+                        "color": "red",
+                        "index": 7
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1,
+                      "to": 65535,
+                      "result": {
+                        "color": "red",
+                        "index": 50,
+                        "text": "Several errors"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Limits (Tritium/MotorController)"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No limit",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Bridge PWM",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Motor current",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "4": {
+                        "text": "Velocity",
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "8": {
+                        "text": "Bus current",
+                        "color": "orange",
+                        "index": 4
+                      },
+                      "16": {
+                        "text": "Bus voltage upper",
+                        "color": "orange",
+                        "index": 5
+                      },
+                      "32": {
+                        "text": "Bus voltage lower",
+                        "color": "orange",
+                        "index": 6
+                      },
+                      "64": {
+                        "text": "Heatsink temperature",
+                        "color": "orange",
+                        "index": 7
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1,
+                      "to": 65535,
+                      "result": {
+                        "color": "orange",
+                        "index": 50,
+                        "text": "Several limits"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.9,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"ErrorFlags\") FROM \"Tritium/StatusInformation\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "Errors (Tritium/MotorController)"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"LimitFlags\") FROM \"Tritium/StatusInformation\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "Limits (Tritium/MotorController)"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Motor phase currents, RMS (0x304). The two should follow each other; a gap between them points to a problem in a motor phase or its wiring.",
+      "id": 42,
+      "type": "timeseries",
+      "title": "Phase currents B and C (A) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 42
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none",
+            "pointSize": 4,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "amp",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT mean(\"PhaseBCurrent\") FROM \"Tritium/PhaseCurrent\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Phase B (Tritium/MotorController)"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT mean(\"PhaseCCurrent\") FROM \"Tritium/PhaseCurrent\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Phase C (Tritium/MotorController)"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Motor controller processor board (0x30C), heatsink and motor (0x30B) temperatures.",
+      "id": 43,
+      "type": "timeseries",
+      "title": "Motor controller temperatures (\u00b0C) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 42
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none",
+            "pointSize": 4,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT mean(\"DspBoardTemp\") FROM \"Tritium/DspBoardTemperature\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "DSP board (Tritium/MotorController)"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT mean(\"HeatSinkTemp\") FROM \"Tritium/SinkMotorTemperature\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Heatsink (Tritium/MotorController)"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "C",
+          "rawQuery": true,
+          "query": "SELECT mean(\"MotorTemp\") FROM \"Tritium/SinkMotorTemperature\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "Motor (Tritium/MotorController)"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "velocitykmh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 3,
+        "x": 6,
+        "y": 0
+      },
+      "id": 44,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"GpsSpeed\")*1.852 FROM \"Telemetry/SpeedAndAngle\" WHERE $timeFilter",
+          "resultFormat": "time_series",
+          "alias": "GPS speed (GPS)"
+        }
+      ],
+      "title": "GPS speed (km/h) \u2013 GPS",
+      "type": "gauge",
+      "description": "Speed over the ground measured by the GPS (Telemetry/SpeedAndAngle, knots x 1.852), updated once a second. It should match Velocity when the wheels are not slipping."
     }
   ],
   "refresh": "1s",
@@ -1870,7 +2859,7 @@
     "list": []
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-5m",
     "to": "now"
   },
   "timepicker": {

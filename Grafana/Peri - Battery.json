@@ -110,13 +110,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "AVG PACK VOLTAGE",
+      "title": "Average pack voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
       "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
@@ -214,13 +214,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         }
       ],
-      "title": "PACK VOLTAGE",
+      "title": "Pack voltage (V) \u2013 Orion/BMS",
       "type": "timeseries",
       "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
@@ -291,7 +291,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Heat Sink Temp 22",
+          "alias": "Heatsink (Tritium/MotorController)",
           "rawQuery": true,
           "query": "SELECT last(\"HeatSinkTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
@@ -302,7 +302,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "B",
-          "alias": "InternalTemperature (max)",
+          "alias": "BMS internal, highest (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT max(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
@@ -313,7 +313,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "C",
-          "alias": "InternalTemperature (mean)",
+          "alias": "BMS internal (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
@@ -324,7 +324,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "D",
-          "alias": "Low Temperature Sensors",
+          "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"LowTemperatureSensors\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter",
           "resultFormat": "time_series"
@@ -335,13 +335,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "E",
-          "alias": "High Temperature Sensor",
+          "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"HighTemperatureSensor\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Temps",
+      "title": "Temperatures (\u00b0C) \u2013 Orion/BMS, Tritium/MotorController",
       "type": "bargauge"
     },
     {
@@ -438,7 +438,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Low Temperature Sensors",
+          "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"LowTemperatureSensors\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
@@ -449,7 +449,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "B",
-          "alias": "High Temperature Sensor",
+          "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"HighTemperatureSensor\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
@@ -460,13 +460,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "C",
-          "alias": "InternalTemperature",
+          "alias": "BMS internal (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Cell Temperatures",
+      "title": "Cell temperatures (\u00b0C) \u2013 Orion/BMS",
       "type": "timeseries"
     },
     {
@@ -534,13 +534,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack Inst. Voltage",
+          "alias": "Pack voltage (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "LAST PACK VOLTAGE",
+      "title": "Pack voltage now (V) \u2013 Orion/BMS",
       "type": "gauge",
       "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
@@ -638,13 +638,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Pack SOC",
+          "alias": "State of charge (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"PackSoc\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         }
       ],
-      "title": "SOC",
+      "title": "State of charge (%) \u2013 Orion/BMS",
       "type": "timeseries"
     },
     {
@@ -712,13 +712,13 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "LowCellVoltage",
+          "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"LowCellVoltage\")*30 FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Min Pack insta Voltage",
+      "title": "Minimum pack voltage, 30 \u00d7 lowest cell (V) \u2013 Orion/BMS",
       "type": "gauge",
       "description": "Estimated pack voltage if every cell were at the lowest cell voltage: LowCellVoltage x 30, i.e. assumes 30 cells in series. Check this matches Peri's pack."
     },
@@ -808,7 +808,7 @@
           "resultFormat": "time_series"
         }
       ],
-      "title": "HIGH CELL VOLTAGE",
+      "title": "Highest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge"
     },
     {
@@ -897,7 +897,7 @@
           "resultFormat": "time_series"
         }
       ],
-      "title": "LOW CELL VOLTAGE",
+      "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge"
     },
     {
@@ -923,7 +923,20 @@
           },
           "unit": "volt"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "Pack Delta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cell voltage spread (Orion/BMS)"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 9,
@@ -957,7 +970,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "HighCellVoltage",
+          "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series",
@@ -969,7 +982,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "B",
-          "alias": "LowCellVoltage",
+          "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series",
@@ -987,7 +1000,7 @@
           "type": "math"
         }
       ],
-      "title": "PACK DELTA",
+      "title": "Cell voltage spread, highest \u2212 lowest (V) \u2013 Orion/BMS",
       "type": "stat"
     },
     {
@@ -1077,7 +1090,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "HighCellVoltage",
-          "alias": "HighCellVoltage",
+          "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
@@ -1088,7 +1101,7 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "LowCellVoltage",
-          "alias": "LowCellVoltage",
+          "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
@@ -1105,8 +1118,233 @@
           "type": "math"
         }
       ],
-      "title": "CELL VOLTAGES",
+      "title": "Highest and lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "timeseries"
+    },
+    {
+      "type": "row",
+      "title": "Relays and energy",
+      "id": 22,
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Orion BMS relay state (RelayState, Orion/PackParameters), one bit per output, shown as a number. The usual Orion meanings, still to be confirmed from the BMS profile on Peri: 1 discharge relay enabled, 2 charge relay enabled, 4 charger safety enabled, 8 malfunction indicator active, 16 multi-purpose input, 32 always-on signal, 64 is-ready signal, 128 is-charging signal (so e.g. 75 = 64 + 8 + 2 + 1). A change means a relay opened or closed.",
+      "id": 23,
+      "type": "stat",
+      "title": "Relay state \u2013 Orion/BMS",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"RelayState\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Charge drawn from the battery by the motor controller today (since local midnight), across motor controller restarts: the increases of its amp-hour counter (DcBusAmpHours, which restarts from 0 at each power-up) added up in 10 s steps. Regenerative braking lowers the counter; those drops are not subtracted, so this is slightly more than the net charge used. Not the solar input or the BMS's own count.",
+      "id": 24,
+      "type": "stat",
+      "title": "Amp-hours used today (Ah) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: Ah",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT sum(\"d\") FROM (SELECT non_negative_difference(last(\"DcBusAmpHours\")) AS \"d\" FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter GROUP BY time(10s)) WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ],
+      "timeFrom": "now/d"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Orion BMS relay state (RelayState, Orion/PackParameters), one bit per output, shown as a number. The usual Orion meanings, still to be confirmed from the BMS profile on Peri: 1 discharge relay enabled, 2 charge relay enabled, 4 charger safety enabled, 8 malfunction indicator active, 16 multi-purpose input, 32 always-on signal, 64 is-ready signal, 128 is-charging signal (so e.g. 75 = 64 + 8 + 2 + 1). A change means a relay opened or closed.",
+      "id": 25,
+      "type": "timeseries",
+      "title": "Relay state over time \u2013 Orion/BMS",
+      "gridPos": {
+        "h": 4,
+        "w": 16,
+        "x": 8,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none",
+            "pointSize": 4,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"RelayState\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "Relay state (Orion/BMS)"
+        }
+      ]
     }
   ],
   "refresh": "1s",
@@ -1119,7 +1357,7 @@
     "list": []
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-5m",
     "to": "now"
   },
   "timepicker": {
