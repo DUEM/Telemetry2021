@@ -4,7 +4,6 @@
 #include <SD.h>
 #include <SPI.h>
 #include "StatusMsg.hpp"
-#include "SendMessage.hpp"
 #include <ArduinoJson.h>
 #include "src/CANApi/CanApiv04.hpp"
 
@@ -69,70 +68,27 @@ uint16_t sdForcedWrites = 0;        // blocks written without waiting for a quie
 static bool sdFlushDue = false;
 static uint32_t sdFlushDueSince = 0;
 
-// TEMPORARY SOLUTION: SD wait test (branch PERI-DEVELOPMENT-BBJ-1226SDwaitTest).
-// Finds out whether the quiet-time writes below really happen, or whether the
-// card always looks busy and every block ends up as a forced write. Run 1 (13
-// Dec 2026): always busy. cardReady() below is the fix being tried. The results are sent as message 0x112 (radio and SD log, not the
-// CAN bus) after each status message; read them with tools/read_sd_test.py.
-#define SD_TEST_ID 0x112
-#define SD_TEST_STUCK_MS 50  // a card should be free again this long after a write
-struct {
-    uint8_t quietWrites;    // blocks written in a quiet moment, as intended
-    uint8_t forcedWrites;   // blocks written because the buffer was full
-    uint8_t busyAnswers;    // times availableForWrite() said 0 (stops at 255)
-    uint8_t longestWrite;   // longest block write, in 0.1 ms (stops at 255)
-    uint8_t longestFlush;   // longest flush, in ms (stops at 255)
-    uint8_t thrownAway;     // first byte from the card, 50 ms or more after a write (see cardReady) ...
-    uint8_t thenReady;      // ... and whether the library then said it was ready (1) or busy (0)
-    uint8_t checked;        // 1 if thrownAway and thenReady were filled in, else 0
-} sdTest;
-static uint32_t lastWriteMs = 0;
-
-static uint8_t cap255(uint32_t n) { return n > 255 ? 255 : n; }
-
 static bool cardReady(File& file) {
     /* Whether the card can take a block now, without waiting.
      *
      * The SD library's availableForWrite() decides from the first byte the
      * card sends after it is selected (0xFF = not busy). On the car that first
-     * byte is wrong even when the card is free, so the library always said
-     * busy and no block was ever written in a quiet moment (13 Dec 2026 test).
-     * The bytes after it are right. So select the card and throw one byte away
-     * first; the library then reads a good one. */
+     * byte is 0x3F even when the card is free (13 Dec 2026 test), so the
+     * library always said busy and no block was ever written in a quiet
+     * moment. The bytes after it are right. So select the card and throw one
+     * byte away first; the library then reads a good one. */
     SPI.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0)); // as the SD library
     digitalWrite(SD_SS, LOW);
-    uint8_t thrownAway = SPI.transfer(0xFF);
+    SPI.transfer(0xFF);
     digitalWrite(SD_SS, HIGH);
     SPI.endTransaction();
-    bool ready = file.availableForWrite() != 0;
-
-    // SD wait test: what was thrown away, long after the last write
-    if (!ready && sdTest.busyAnswers < 255) sdTest.busyAnswers++;
-    if (!sdTest.checked && millis() - lastWriteMs >= SD_TEST_STUCK_MS) {
-        sdTest.thrownAway = thrownAway;
-        sdTest.thenReady = ready;
-        sdTest.checked = 1;
-    }
-    return ready;
-}
-
-void sendSDTest() {
-    /* Send the results since the last call, then start again from 0. */
-    CANHelper::Messages::Telemetry::_SystemStatusMessages msg; // any 8-byte message will do
-    msg.metadata.id = SD_TEST_ID;
-    memcpy(&msg.data, &sdTest, 8);
-    memset(&sdTest, 0, sizeof(sdTest)); // first: sendMessage() may itself write a block
-    sendMessage(msg);
+    return file.availableForWrite() != 0;
 }
 
 static void writeBlock(BlockLog& log) {
     /* Write the oldest whole block. head is always the start of a block and
      * the buffer is a whole number of blocks, so the block is contiguous. */
-    uint32_t start = micros();
     log.file->write(log.buf + log.head, SD_BLOCK_SIZE);
-    uint8_t took = cap255((micros() - start) / 100);
-    if (took > sdTest.longestWrite) sdTest.longestWrite = took;
-    lastWriteMs = millis();
     log.head += SD_BLOCK_SIZE;
     if (log.head >= log.size) log.head = 0;
     log.count -= SD_BLOCK_SIZE;
@@ -143,7 +99,6 @@ static void append(BlockLog& log, const uint8_t* data, uint8_t len) {
     if (log.count + len > log.size) {
         writeBlock(log);  // full: no quiet moment came in time
         sdForcedWrites++;
-        sdTest.forcedWrites++;
     }
     uint16_t tail = log.head + log.count;
     if (tail >= log.size) tail -= log.size;
@@ -201,15 +156,10 @@ void serviceSDLogs(bool canBusQuiet) {
         // mode (it is kept per file), so the write does not wait for the card.
         if (!cardReady(*log->file)) return;
         writeBlock(*log);
-        sdTest.quietWrites++;
     } else if (sdFlushDue) {
         if (dataFile) {
             if (!flushOverdue && !cardReady(dataFile)) return;
-            uint32_t start = millis();
             flushSDLogs();
-            uint8_t took = cap255(millis() - start);
-            if (took > sdTest.longestFlush) sdTest.longestFlush = took;
-            lastWriteMs = millis();
         }
         sdFlushDue = false;
     }

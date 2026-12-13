@@ -122,7 +122,6 @@ void loop() {
     setMaxLoopTimeStatus(maxLoopMs > 255 ? 255 : maxLoopMs);
     setRadioDropsStatus(xbeeDrops > 255 ? 255 : xbeeDrops);
     updateStatus();
-    sendSDTest();  // TEMPORARY SOLUTION: SD wait test (SD.cpp)
     if (sdForcedWrites) {
       DEBUG_PRINT("SD blocks written without a quiet moment: ");
       DEBUG_PRINTLN(sdForcedWrites);

@@ -11,7 +11,6 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 | [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
 | [csv_filter.py](csv_filter.py) | Filters `hex2csv.py` CSV files down to one message, saves those rows, and plots one of its fields against time (by Ben Jennery) | [below](#csv_filterpy) |
-| [read_sd_test.py](read_sd_test.py) | TEMPORARY SOLUTION, for this branch only: reads the results of the SD wait test from a BIN file | [below](#read_sd_testpy) |
 
 The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry XBees' settings: readouts, what was changed and why, results, and how to undo it.
 
@@ -93,16 +92,6 @@ python3 tools/csv_filter.py 230718.csv -c 3 -m Orion --no-plot      # every mess
 Only numeric values are plotted: text values, such as the hex `Data` of a `CRCFail` row, are skipped. Times are as `hex2csv.py` wrote them, in UTC.
 
 It only reads the CSV layout of `hex2csv.py` (no header row; time, item, source, then name/value pairs, CRC result and `millis`). The live receiver's CSV output (`session-logs/csv/`, with a `Timestamp,Source,Item,Message Body,CRC` header) has a different layout, and the tool stops with a message if it is given one: decode the session's BIN file with `hex2csv.py` and use that CSV instead. All the files read together must have the same number of columns, as `hex2csv.py` always writes.
-
-## read_sd_test.py
-
-TEMPORARY SOLUTION, for branch `PERI-DEVELOPMENT-BBJ-1226SDwaitTest` only (not for merging). The firmware on this branch is `PERI-DEVELOPMENT-TPB-1226-sd-buffer` plus measurements: every half second it sends message `0x112` (radio and SD log, not the CAN bus), saying how many SD blocks were written in a quiet moment, how many were forced because the buffer was full, how long the writes took, and what the card answers if it still seems busy long after a write. This shows why the quiet-time writes do not seem to be happening on the bench.
-
-```shell
-python3 tools/read_sd_test.py session-logs/BIN/my-test.BIN   # the receiver's BIN, or the car's SD card BIN
-```
-
-The receiver shows `0x112` as `ID UNRECOGNISED`: that is expected.
 
 ## check_xbee_settings.py
 
