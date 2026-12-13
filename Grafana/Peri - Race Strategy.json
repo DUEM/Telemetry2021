@@ -81,7 +81,7 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 6,
+        "h": 4,
         "w": 4,
         "x": 0,
         "y": 0
@@ -119,153 +119,6 @@
       "title": "Pack voltage now (V) \u2013 Orion/BMS",
       "type": "gauge",
       "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 2,
-          "fieldMinMax": false,
-          "mappings": [],
-          "max": 130,
-          "min": 90,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "dark-red",
-                "value": null
-              },
-              {
-                "color": "#EAB839",
-                "value": 100
-              },
-              {
-                "color": "dark-green",
-                "value": 110
-              }
-            ]
-          },
-          "unit": "volt"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 4,
-        "x": 4,
-        "y": 0
-      },
-      "id": 1,
-      "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": true,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "A",
-          "alias": "Pack voltage (Orion/BMS)",
-          "rawQuery": true,
-          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        }
-      ],
-      "title": "Average pack voltage (V) \u2013 Orion/BMS",
-      "type": "gauge",
-      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 1,
-          "mappings": [],
-          "min": 0,
-          "noValue": "Distance",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "lengthkm"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 3,
-        "x": 8,
-        "y": 0
-      },
-      "id": 2,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "A",
-          "alias": "Distance today (Tritium/MotorController)",
-          "rawQuery": true,
-          "query": "SELECT sum(\"d\") / 1000 FROM (SELECT non_negative_difference(last(\"Odometer\")) AS \"d\" FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter GROUP BY time(10s)) WHERE $timeFilter",
-          "resultFormat": "time_series"
-        }
-      ],
-      "title": "Session Distance (today) (km) \u2013 Tritium/MotorController",
-      "type": "stat",
-      "timeFrom": "now/d",
-      "description": "Distance driven today (since local midnight), across restarts of the motor controller. The Tritium odometer restarts from 0 each time the motor controller is powered up, so this adds up its increases in 10 s steps and ignores the drops: the distance driven in the first 10 s after each restart is not counted (about 0.1 km per restart at racing speed)."
     },
     {
       "datasource": {
@@ -360,9 +213,9 @@
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 13,
-        "x": 11,
+        "h": 8,
+        "w": 8,
+        "x": 4,
         "y": 0
       },
       "id": 4,
@@ -416,73 +269,6 @@
             "mode": "thresholds"
           },
           "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "velocitykmh"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 4,
-        "x": 0,
-        "y": 6
-      },
-      "id": 8,
-      "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "A",
-          "alias": "Set speed (Driver controls)",
-          "rawQuery": true,
-          "query": "SELECT last(\"DriverSetSpeed\") *3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter",
-          "resultFormat": "time_series"
-        }
-      ],
-      "title": "Set speed (km/h) \u2013 Driver controls",
-      "type": "gauge"
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
           "max": 135,
           "min": 0,
           "thresholds": {
@@ -507,10 +293,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 4,
-        "x": 4,
-        "y": 6
+        "x": 12,
+        "y": 0
       },
       "id": 6,
       "options": {
@@ -628,10 +414,10 @@
         ]
       },
       "gridPos": {
-        "h": 6,
-        "w": 10,
-        "x": 8,
-        "y": 9
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 0
       },
       "id": 7,
       "options": {
@@ -661,6 +447,176 @@
       ],
       "title": "Motor temperature over time (\u00b0C) \u2013 Tritium/MotorController",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Latest odometer reading (0x30E), in metres as in the graph beside it: distance since the motor controller was last powered up.",
+      "id": 26,
+      "type": "stat",
+      "title": "Odometer now (m) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "lengthm",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"Odometer\") FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Latest DC bus voltage x DC bus current from the motor controller (0x302), as in the graph beside it.",
+      "id": 27,
+      "type": "stat",
+      "title": "Motor controller power now (W) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 8000
+              }
+            ]
+          },
+          "unit": "watt",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "Power"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Motor controller power (Tritium/MotorController)"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "C",
+          "rawQuery": true,
+          "hide": true,
+          "resultFormat": "time_series",
+          "query": "SELECT last(\"BusVoltage\") FROM \"Tritium/BusMeasurement\" WHERE $timeFilter"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "D",
+          "rawQuery": true,
+          "hide": true,
+          "resultFormat": "time_series",
+          "query": "SELECT last(\"BusCurrent\") FROM \"Tritium/BusMeasurement\" WHERE $timeFilter"
+        },
+        {
+          "datasource": {
+            "name": "Expression",
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "refId": "Power",
+          "type": "math",
+          "expression": "$D * $C",
+          "hide": false
+        }
+      ]
     },
     {
       "datasource": {
@@ -740,10 +696,10 @@
         ]
       },
       "gridPos": {
-        "h": 4,
+        "h": 8,
         "w": 8,
-        "x": 12,
-        "y": 15
+        "x": 4,
+        "y": 8
       },
       "id": 5,
       "options": {
@@ -811,72 +767,54 @@
       "type": "timeseries"
     },
     {
-      "type": "row",
-      "title": "Energy, distance and driver",
-      "id": 18,
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 19
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      }
-    },
-    {
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Charge drawn from the battery by the motor controller today (since local midnight), across motor controller restarts: the increases of its amp-hour counter (DcBusAmpHours, which restarts from 0 at each power-up) added up in 10 s steps. Regenerative braking lowers the counter; those drops are not subtracted, so this is slightly more than the net charge used. Not the solar input or the BMS's own count.",
-      "id": 19,
-      "type": "stat",
-      "title": "Amp-hours used today (Ah) \u2013 Tritium/MotorController",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "velocitykmh"
+        },
+        "overrides": []
+      },
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 0,
-        "y": 20
+        "x": 12,
+        "y": 8
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "unit": "suffix: Ah",
-          "decimals": 2
-        },
-        "overrides": []
-      },
+      "id": 8,
       "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
+        "minVizHeight": 75,
+        "minVizWidth": 75,
         "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
       },
       "pluginVersion": "11.2.0",
       "targets": [
@@ -886,271 +824,14 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
+          "alias": "Set speed (Driver controls)",
           "rawQuery": true,
-          "query": "SELECT sum(\"d\") FROM (SELECT non_negative_difference(last(\"DcBusAmpHours\")) AS \"d\" FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter GROUP BY time(10s)) WHERE $timeFilter",
+          "query": "SELECT last(\"DriverSetSpeed\") *3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "timeFrom": "now/d"
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "description": "The motor controller's odometer (0x30E): distance since it was last powered up. It restarts from 0 when the car is switched off and on; Session Distance (today) adds the restarts up.",
-      "id": 20,
-      "type": "stat",
-      "title": "Odometer since motor controller power-up (km) \u2013 Tritium/MotorController",
-      "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 4,
-        "y": 20
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "unit": "lengthkm",
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "A",
-          "rawQuery": true,
-          "query": "SELECT last(\"Odometer\") / 1000 FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "description": "Charge drawn from the battery by the motor controller since it was last powered up (DcBusAmpHours, 0x30E); restarts from 0 with the odometer.",
-      "id": 21,
-      "type": "stat",
-      "title": "Amp-hours since motor controller power-up (Ah) \u2013 Tritium/MotorController",
-      "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 9,
-        "y": 20
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "unit": "suffix: Ah",
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "A",
-          "rawQuery": true,
-          "query": "SELECT last(\"DcBusAmpHours\") FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "description": "Motor current the driver is asking for, as a percentage of the controller's maximum current setting (DriverSetCurrent, 0x101).",
-      "id": 22,
-      "type": "stat",
-      "title": "Driver set current (%) \u2013 Driver controls",
-      "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 14,
-        "y": 20
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "unit": "percent",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "A",
-          "rawQuery": true,
-          "query": "SELECT last(\"DriverSetCurrent\") * 100 FROM \"DriverControls/SpeedValCurrVal\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "influxdb",
-        "uid": "${DS_INFLUXDB}"
-      },
-      "description": "Orion BMS relay state (RelayState, Orion/PackParameters), one bit per output, shown as a number. The usual Orion meanings, still to be confirmed from the BMS profile on Peri: 1 discharge relay enabled, 2 charge relay enabled, 4 charger safety enabled, 8 malfunction indicator active, 16 multi-purpose input, 32 always-on signal, 64 is-ready signal, 128 is-charging signal (so e.g. 75 = 64 + 8 + 2 + 1). A change means a relay opened or closed.",
-      "id": 23,
-      "type": "stat",
-      "title": "Relay state \u2013 Orion/BMS",
-      "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 19,
-        "y": 20
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "A",
-          "rawQuery": true,
-          "query": "SELECT last(\"RelayState\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        }
-      ]
+      "title": "Set speed (km/h) \u2013 Driver controls",
+      "type": "gauge"
     },
     {
       "datasource": {
@@ -1163,9 +844,9 @@
       "title": "Driver set speed (km/h) and set current (%) \u2013 Driver controls",
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 24
+        "w": 8,
+        "x": 16,
+        "y": 8
       },
       "fieldConfig": {
         "defaults": {
@@ -1283,15 +964,145 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
+      "description": "Motor current the driver is asking for, as a percentage of the controller's maximum current setting (DriverSetCurrent, 0x101).",
+      "id": 22,
+      "type": "stat",
+      "title": "Driver set current (%) \u2013 Driver controls",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"DriverSetCurrent\") * 100 FROM \"DriverControls/SpeedValCurrVal\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "The motor controller's odometer (0x30E): distance since it was last powered up. It restarts from 0 when the car is switched off and on; Session Distance (today) adds the restarts up.",
+      "id": 20,
+      "type": "stat",
+      "title": "Odometer since motor controller power-up (km) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "lengthkm",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"Odometer\") / 1000 FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
       "description": "The motor controller's odometer and amp-hour counter (0x30E). Both restart from 0 when the motor controller is powered up; the slope of amp-hours against distance is the charge used per km.",
       "id": 25,
       "type": "timeseries",
       "title": "Odometer (km) and amp-hours (Ah) since motor controller power-up \u2013 Tritium/MotorController",
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 24
+        "w": 8,
+        "x": 4,
+        "y": 16
       },
       "fieldConfig": {
         "defaults": {
@@ -1401,6 +1212,348 @@
           "query": "SELECT mean(\"DcBusAmpHours\") FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series",
           "alias": "Amp-hours, Ah (Tritium/MotorController)"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "min": 0,
+          "noValue": "Distance",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "lengthkm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 16
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Distance today (Tritium/MotorController)",
+          "rawQuery": true,
+          "query": "SELECT sum(\"d\") / 1000 FROM (SELECT non_negative_difference(last(\"Odometer\")) AS \"d\" FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter GROUP BY time(10s)) WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ],
+      "title": "Session Distance (today) (km) \u2013 Tritium/MotorController",
+      "type": "stat",
+      "timeFrom": "now/d",
+      "description": "Distance driven today (since local midnight), across restarts of the motor controller. The Tritium odometer restarts from 0 each time the motor controller is powered up, so this adds up its increases in 10 s steps and ignores the drops: the distance driven in the first 10 s after each restart is not counted (about 0.1 km per restart at racing speed)."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Charge drawn from the battery by the motor controller today (since local midnight), across motor controller restarts: the increases of its amp-hour counter (DcBusAmpHours, which restarts from 0 at each power-up) added up in 10 s steps. Regenerative braking lowers the counter; those drops are not subtracted, so this is slightly more than the net charge used. Not the solar input or the BMS's own count.",
+      "id": 19,
+      "type": "stat",
+      "title": "Amp-hours used today (Ah) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: Ah",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT sum(\"d\") FROM (SELECT non_negative_difference(last(\"DcBusAmpHours\")) AS \"d\" FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter GROUP BY time(10s)) WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ],
+      "timeFrom": "now/d"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Charge drawn from the battery by the motor controller since it was last powered up (DcBusAmpHours, 0x30E); restarts from 0 with the odometer.",
+      "id": 21,
+      "type": "stat",
+      "title": "Amp-hours since motor controller power-up (Ah) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: Ah",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"DcBusAmpHours\") FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "fieldMinMax": false,
+          "mappings": [],
+          "max": 130,
+          "min": 90,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-red",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 100
+              },
+              {
+                "color": "dark-green",
+                "value": 110
+              }
+            ]
+          },
+          "unit": "volt"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 20
+      },
+      "id": 1,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Pack voltage (Orion/BMS)",
+          "rawQuery": true,
+          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ],
+      "title": "Average pack voltage (V) \u2013 Orion/BMS",
+      "type": "gauge",
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Orion BMS relay state (RelayState, Orion/PackParameters), one bit per output, shown as a number. The usual Orion meanings, still to be confirmed from the BMS profile on Peri: 1 discharge relay enabled, 2 charge relay enabled, 4 charger safety enabled, 8 malfunction indicator active, 16 multi-purpose input, 32 always-on signal, 64 is-ready signal, 128 is-charging signal (so e.g. 75 = 64 + 8 + 2 + 1). A change means a relay opened or closed.",
+      "id": 23,
+      "type": "stat",
+      "title": "Relay state \u2013 Orion/BMS",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"RelayState\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
+          "resultFormat": "time_series"
         }
       ]
     }

@@ -99,11 +99,13 @@
         },
         "layers": [
           {
+            "type": "route",
+            "name": "Track line",
             "config": {
-              "showLegend": true,
+              "arrow": 0,
               "style": {
                 "color": {
-                  "fixed": "dark-purple"
+                  "fixed": "light-blue"
                 },
                 "opacity": 1,
                 "rotation": {
@@ -113,7 +115,57 @@
                   "mode": "mod"
                 },
                 "size": {
-                  "fixed": 5,
+                  "fixed": 2,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                },
+                "lineWidth": 2
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "tooltip": false
+          },
+          {
+            "type": "markers",
+            "name": "Last GPS points",
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "light-purple"
+                },
+                "opacity": 1,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 4,
                   "max": 15,
                   "min": 2
                 },
@@ -139,9 +191,60 @@
               "longitude": "longitude",
               "mode": "coords"
             },
-            "name": "solar car",
-            "tooltip": true,
-            "type": "markers"
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "tooltip": true
+          },
+          {
+            "type": "markers",
+            "name": "Current position",
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "red"
+                },
+                "opacity": 1,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 10,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            },
+            "tooltip": true
           }
         ],
         "tooltip": {
@@ -149,10 +252,12 @@
         },
         "view": {
           "allLayers": true,
-          "id": "coords",
-          "lat": 54.909523,
-          "lon": -1.475401,
-          "zoom": 16.35
+          "id": "fit",
+          "lastOnly": false,
+          "padding": 10,
+          "zoom": 17,
+          "lat": 0,
+          "lon": 0
         }
       },
       "pluginVersion": "11.2.0",
@@ -165,14 +270,37 @@
           "refId": "A",
           "rawQuery": true,
           "resultFormat": "table",
-          "query": "SELECT mean(\"GpsLatitudeDeg\") AS \"latitude\", mean(\"GpsLongitudeDeg\") AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE $timeFilter GROUP BY time($__interval) fill(none)"
+          "query": "SELECT \"GpsLatitudeDeg\" AS \"latitude\", \"GpsLongitudeDeg\" AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE $timeFilter ORDER BY time DESC LIMIT 300"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "resultFormat": "table",
+          "query": "SELECT \"GpsLatitudeDeg\" AS \"latitude\", \"GpsLongitudeDeg\" AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE $timeFilter ORDER BY time DESC LIMIT 1"
         }
       ],
       "title": "Location \u2013 GPS",
-      "transformations": [],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
       "transparent": true,
       "type": "geomap",
-      "description": "Car position from GpsPosition (0x0FB): latitude and longitude from the same fix, in signed decimal degrees (north and east positive). Sent only with a position fix. Needs firmware with GpsPosition (December 2026 or later)."
+      "description": "Car position from GpsPosition (0x0FB), signed decimal degrees (north and east positive). Light purple: the last 300 GPS fixes in the selected time range (5 minutes at the default gps_update of 1000 ms), joined in time order by a light blue line; red: the latest fix. The map zooms to fit them, so it follows the car. Sent only with a position fix. Needs firmware with GpsPosition (December 2026 or later)."
     },
     {
       "datasource": {
