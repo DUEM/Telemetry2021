@@ -6,7 +6,7 @@ receiver's ERROR measurements, as written by the PERI-PRODUCTION receiver.
     python3 build_telemetry_dashboard.py .
 
 rewrites 'Peri - Telemetry Board.json' and replaces the "Telemetry board" row
-at the bottom of 'Peri - Race Engineer - WORKING.json' (its other panels are
+at the bottom of 'Peri - Race Engineer.json' (its other panels are
 kept). Edit this script, not the generated JSON, to change those panels.
 """
 import json
@@ -302,5 +302,5 @@ def add_health_to_race_engineer(path):
 
 if __name__ == "__main__":
     (OUT / "Peri - Telemetry Board.json").write_text(json.dumps(telemetry_dashboard(), indent=2) + "\n")
-    add_health_to_race_engineer(OUT / "Peri - Race Engineer - WORKING.json")
+    add_health_to_race_engineer(OUT / "Peri - Race Engineer.json")
     print("written")

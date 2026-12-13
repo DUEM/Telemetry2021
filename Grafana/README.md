@@ -4,7 +4,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 
 | File | What it is |
 |---|---|
-| `Peri - Battery.json`, `Peri - Electrical.json`, `Peri - Race Strategy.json`, `Peri - Race Engineer - WORKING.json` | The converted dashboards, ready to import |
+| `Peri - Battery.json`, `Peri - Electrical.json`, `Peri - Race Strategy.json`, `Peri - Race Engineer.json` | The converted dashboards, ready to import |
 | `Peri - Telemetry Board.json` | The telemetry board's health, status bytes and GPS, and the receiver's decoding errors (see [Telemetry Board dashboard](#telemetry-board-dashboard)) |
 | `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json` and the "Telemetry board" row of Race Engineer: edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` |
 | (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
@@ -154,7 +154,7 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * Motor Temp: override for 'Motor Temp 22.mean' now matches series 'Motor Temp 22'
 * Controller Power : removed the second motor controller ("20") from this panel: Peri has one controller, and a sum with a series that has no data shows no data
 
-**Race Engineer - WORKING**
+**Race Engineer** (then named Race Engineer - WORKING)
 
 * LOCATION: rebuilt: ESC 'location' measurement (decimal degrees) does not exist on this branch. Latitude and longitude now come from Telemetry/Latitude and Telemetry/Longitude, converted from NMEA ddmm.mmmm to decimal degrees in the query, signed by the N/S and E/W dashboard variables, and joined on time
 * LOCATION: removed: query B (Motor Velocity 22, field 'value', which never existed), the field type conversion of non-existent fields 'last'/'last_1', marker size taken from the Time field, and a second OpenStreetMap layer on top of the base map
@@ -164,7 +164,8 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 
 * Telemetry Board: new dashboard (see [Telemetry Board dashboard](#telemetry-board-dashboard)), made by `build_telemetry_dashboard.py`
 * Race Engineer LOCATION and the Telemetry Board position: read `Telemetry/GpsPosition` (signed decimal degrees) instead of converting `Telemetry/Latitude` and `Telemetry/Longitude` from NMEA; the N/S and E/W selectors are gone
-* Race Engineer - WORKING: added a "Telemetry board" row under the map, with the board health panels from the Telemetry Board dashboard. The map is unchanged
+* Race Engineer: added a "Telemetry board" row under the map, with the board health panels from the Telemetry Board dashboard. The map is unchanged
+* Race Engineer: renamed from "Peri - Race Engineer - WORKING" (file `Peri - Race Engineer - WORKING.json`); the UID is unchanged, so importing it with **Overwrite** replaces the old one in Grafana
 
 **All dashboards**
 
