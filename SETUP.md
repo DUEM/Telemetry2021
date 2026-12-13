@@ -97,7 +97,7 @@ Select the VM and click **Settings**:
 
 ### 1.6 Install the VirtualBox Guest Additions (recommended)
 
-These make the VM window resizable, keep the VM's clock in sync, and let you copy and paste between your computer and the VM.
+These make the VM window resizable, keep the VM's clock in sync with your computer's, and let you copy and paste between your computer and the VM. (If the receiver is to set the VM's clock from the car's GPS time, turn the clock syncing off: see [gpstime/README.md](gpstime/README.md#in-a-virtualbox-vm).)
 
 1. In the VM, open a terminal and install the tools needed to build them:
    ```shell
@@ -341,6 +341,11 @@ The code is cloned over **SSH**, so that changes made on this machine can be com
    pytest
    ```
    The last line should say that all tests **passed**.
+9. Let the receiver set the laptop's clock from the car's GPS time. Grafana's "now" is the laptop's clock, but the data is stamped with the car's GPS time, so a laptop clock that is behind makes the dashboards lag; at the track there is usually no internet time to correct it. This sets up chrony (installing it if needed) to take the time from the receiver, with the internet time servers as a backup:
+   ```shell
+   sudo python3 gpstime/setup_chrony.py
+   ```
+   Then answer `true` to `Set the laptop clock from GPS time` when the receiver starts. See [gpstime/README.md](gpstime/README.md), which also explains how to undo it (`--undo`). In a VirtualBox VM, also turn off the Guest Additions clock syncing, as that README explains.
 
 ---
 
@@ -467,6 +472,7 @@ It then appears as **USB Serial Port (COM*n*)**: use that port name (e.g. `COM4`
 | The XBee works in the VM but no data arrives | Is the car's telemetry board powered and transmitting? Is the baud rate 115200 (see [Receiver/README.md](Receiver/README.md#configuration))? Try the other USB controller type in the VM settings (USB 2.0 instead of 3.0) |
 | `curl ... /ping` fails, or `influx` says connection refused | `systemctl status influxdb`. To see its log: `journalctl -u influxdb -n 50` |
 | Grafana does not load at `http://localhost:3000` | `systemctl status grafana-server`, and `journalctl -u grafana-server -n 50` |
+| Dashboards lag behind, or the "Laptop clock − GPS time" panel on Telemetry Board is not near 0 | The laptop clock is not following GPS time: see [gpstime/README.md](gpstime/README.md#troubleshooting) |
 | Grafana **Save & test** fails | Check the URL is `http://localhost:8086`, the query language is InfluxQL, and the database `DUSCiESC` exists (`influx -execute 'SHOW DATABASES'`) |
 | A Grafana dashboard will not refresh faster than every 5 seconds | `min_refresh_interval` is not set: repeat step 3 of [Part 5](#part-5-install-grafana) |
 | A Grafana panel shows "No data" | Most often the **time range**: check it covers the time the data was recorded. Then check the measurement name in double quotes, e.g. `"Tritium/Velocity"`, exactly as in [dbc/SIGNALS.md](dbc/SIGNALS.md) |

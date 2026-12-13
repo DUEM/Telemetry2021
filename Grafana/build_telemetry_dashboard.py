@@ -143,6 +143,8 @@ TITLES = {
     "CAN bus used": "CAN bus used, estimated (%) – Receiver",
     "Peak radio bandwidth": "Peak radio bandwidth (kB/s) – Receiver",
     "Peak CAN bus load": "Peak CAN bus load, estimated (kbit/s) – Receiver",
+    "Laptop clock vs GPS time": "Laptop clock − GPS time (s) – Receiver",
+    "Laptop clock vs GPS time over time": "Laptop clock − GPS time over time (s) – Receiver",
 }
 
 
@@ -323,6 +325,8 @@ def telemetry_dashboard():
     y += 8
 
     p += bandwidth_panels(y)
+    y += 13
+    p += clock_panels(y)
 
     return {
         "__inputs": [{"name": "DS_INFLUXDB", "label": "InfluxDB", "description": "InfluxDB 1.x, database DUSCiESC",
@@ -398,6 +402,37 @@ def bandwidth_panels(y):
                           "CAN bus (kbit/s)")],
                         12, y, 12, unit="suffix: kbit/s", min_=0, th=graph_th,
                         description="Estimated CAN bus load. The bus runs at 122.07 kbit/s (125,000 bit/s)." + RECORDED))
+    return p
+
+
+CLOCK = ("Recorded by the receiver every bandwidthLogInterval seconds (5 s by default) as the average over the "
+         "GPS time messages (TimeAndFix, with a position fix) received in that time: the laptop clock when each "
+         "arrived, minus the GPS time in it plus half a second (the board sends the time in whole seconds, on a "
+         "timer), so it is only good to about +-0.5 s. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 "
+         "(December 2026) or later.")
+
+
+def clock_panels(y):
+    """The laptop clock against the car's GPS time (Receiver/RadioLink LaptopClockOffsetSeconds)."""
+    # green within 1 s either way, orange within 5 s, red beyond
+    th = thresholds(("red", None), ("orange", -5), ("green", -1), ("orange", 1), ("red", 5))
+    p = [row("Laptop clock vs GPS time", y)]
+    y += 1
+    p.append(stat("Laptop clock vs GPS time",
+                  [(f'SELECT last("LaptopClockOffsetSeconds") FROM {RADIO} WHERE $timeFilter', None)],
+                  0, y, 6, 8, unit="s", decimals=1, th=th,
+                  description="How far the laptop clock is from the car's GPS time: positive, the laptop clock "
+                              "is ahead (the latest values look older than they are); negative, it is behind "
+                              "(the newest data is in the laptop's future, so Grafana does not show it until the "
+                              "clock catches up and the dashboards seem to lag). With the receiver setting the "
+                              "laptop clock from GPS time (see gpstime/README.md), it should settle within about "
+                              "0.5 s of 0 within a minute of the first GPS time message. " + CLOCK))
+    p.append(timeseries("Laptop clock vs GPS time over time",
+                        [(f'SELECT mean("LaptopClockOffsetSeconds") FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
+                          "Laptop clock − GPS time (Receiver)")],
+                        6, y, 18, unit="s", th=th, threshold_style="line",
+                        description="The laptop clock minus GPS time over time. A step to near 0 is chrony "
+                                    "setting the clock from GPS time. " + CLOCK))
     return p
 
 

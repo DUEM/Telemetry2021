@@ -30,6 +30,7 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
 * [dbc/SIGNALS.md](dbc/SIGNALS.md): **what every CAN message and signal means**, its unit, and what to query in Grafana (generated from the DBC files; [dbc/README.md](dbc/README.md) introduces CAN and DBC files for non-specialists)
 * [Receiver/live_calculations/README.md](Receiver/live_calculations/README.md): extra values calculated from the live data (route distance, incline, power)
 * [Grafana/README.md](Grafana/README.md): the Grafana dashboards, what each shows, and how to import them
+* [gpstime/README.md](gpstime/README.md): setting the laptop's clock from the car's GPS time, through chrony, so Grafana's "now" matches the data
 * [Client/README.md](Client/README.md): uploading a SolarSim race strategy to InfluxDB
 
 ## Branches
@@ -108,7 +109,7 @@ The [live calculations](Receiver/live_calculations/README.md) and the [SolarSim 
    ```shell
    ./RunTelem.sh
    ```
-   It first asks for the serial port, the session name (used in the output file names), which outputs to turn on (Excel, BIN, CSV, InfluxDB) and, if InfluxDB is on, its database name, username and password. The session name cannot contain spaces. If the InfluxDB database does not exist, it offers to create it or use the default (see [Receiver/README.md](Receiver/README.md#running)). Each question shows its default from [Receiver/config.yml](Receiver/config.yml), e.g. `Serial port [ default: /dev/ttyUSB0 ]:`; press Enter to use it. The answers are saved in `.env` in the directory you started it from, and from then on each question also shows the last used value, e.g. `[ default: /dev/ttyUSB0, last used: /dev/ttyUSB1 ]`: type `l` to use it, or `d` (or Enter) for the default.
+   It first asks for the serial port, the session name (used in the output file names), which outputs to turn on (Excel, BIN, CSV, InfluxDB), if InfluxDB is on, its database name, username and password, and whether to set the laptop clock from GPS time (answer `true` at the track, once chrony is set up with `sudo python3 gpstime/setup_chrony.py`, so the dashboards are not behind: see [gpstime/README.md](gpstime/README.md); `false` when replaying an old log). The session name cannot contain spaces. If the InfluxDB database does not exist, it offers to create it or use the default (see [Receiver/README.md](Receiver/README.md#running)). Each question shows its default from [Receiver/config.yml](Receiver/config.yml), e.g. `Serial port [ default: /dev/ttyUSB0 ]:`; press Enter to use it. The answers are saved in `.env` in the directory you started it from, and from then on each question also shows the last used value, e.g. `[ default: /dev/ttyUSB0, last used: /dev/ttyUSB1 ]`: type `l` to use it, or `d` (or Enter) for the default.
    Every decoded message is then printed to the terminal, with `CRC OK` or `CRC FAIL`.
    If it says `Cannot open serial port`, follow the advice it prints (usually the XBee is not plugged in, or it is a different port in the list), then type the right port, or plug the XBee in and press Enter, when it asks again.
 
@@ -176,6 +177,9 @@ Update the code as above (the `git submodule update --init` step is required, be
 ├── Grafana                        (dashboards to import into Grafana, see Grafana/README.md)
 │   ├── Peri - *.json              (Battery, Electrical, Race Strategy, Race Engineer, Telemetry Board)
 │   └── build_telemetry_dashboard.py (generates the Telemetry Board dashboard)
+├── gpstime/                       (setting the laptop clock from the car's GPS time, see gpstime/README.md)
+│   ├── setup_chrony.py            (sets chrony up for it: sudo python3 gpstime/setup_chrony.py)
+│   └── 20-telemetry-gps.conf      (chrony's GPS time source, copied into /etc/chrony/conf.d/)
 ├── dbc/                           (CAN database files used to decode messages, by the receiver and the tests)
 │   ├── README.md                  (CAN and DBC files explained, how to change them)
 │   ├── SIGNALS.md                 (generated reference: every message and signal; do not edit)
@@ -250,7 +254,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 * If the serial port is lost (e.g. the XBee's USB is unplugged, or a [software-in-the-loop replay](Receiver/README.md#testing-without-hardware-software-in-the-loop-sil) ends), the receiver logs "Serial port lost" and stops as if Ctrl-C had been pressed, saving and closing its outputs. It does not reconnect: plug the XBee back in and start the receiver again.
 
 **Timestamps**
-* Grafana's time range ends at "now" by the laptop's clock, but the data is stamped with the car's GPS time. If the laptop's clock is behind GPS time, the newest data is not shown until the clock catches up, so the dashboards seem to lag. At the track there is usually no internet time to set it from: set it by hand from the GPS time before the session (see [Grafana/README.md](Grafana/README.md#prerequisites)).
+* Grafana's time range ends at "now" by the laptop's clock, but the data is stamped with the car's GPS time. If the laptop's clock is behind GPS time, the newest data is not shown until the clock catches up, so the dashboards seem to lag. At the track there is usually no internet time to set it from, so the receiver can set it from the car's GPS time, through chrony, once chrony is set up with `sudo python3 gpstime/setup_chrony.py` (answer `true` to "Set the laptop clock from GPS time" when the receiver starts): see [gpstime/README.md](gpstime/README.md). This is only good to about ±0.5 s, because the board sends the GPS time in whole seconds, on a timer; the Telemetry Board dashboard shows how far the laptop clock is from GPS time.
 * Until the first valid GPS time message arrives (non-zero day, year 2020 to 2079), timestamps are based on the laptop's clock when the first frame arrived, so they are only as accurate as the laptop's clock. The board sends the GPS time as soon as the GPS module has it, without waiting for a position fix, including in its first message after start-up; with a working backup battery in the GPS module that is within a few seconds of power-up. Without one, the module can take a minute or more to get the time from the satellites.
 
 **Usability**

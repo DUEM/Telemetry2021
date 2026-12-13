@@ -74,6 +74,19 @@ influxRetryAfter: 5.0
 # averages over that time. Must be more than 0.
 bandwidthLogInterval: 5.0
 
+# Set the laptop clock from the car's GPS time (true/false; also asked at
+# start-up). The receiver sends the GPS time in each TimeAndFix message to
+# chrony, which sets the laptop clock from it, with internet time servers as
+# a backup. chrony must first be set up with gpstime/setup_chrony.py: see
+# gpstime/README.md. Answer false when replaying an old log, or the laptop
+# clock is set to the time of the log. Whether this is on or not, the
+# receiver records how far the laptop clock is from GPS time in InfluxDB
+# (Receiver/RadioLink, LaptopClockOffsetSeconds).
+gpsSetsLaptopClock: false
+# chrony's socket for the GPS time samples: must match the refclock line in
+# gpstime/20-telemetry-gps.conf (not asked at start-up)
+chronySocket: /run/chrony.telemetry.sock
+
 # CAN database files used to decode the messages, in dbc_folder
 dbc_folder: dbc
 dbc_files:

@@ -5,11 +5,13 @@ from requests.exceptions import RequestException
 from Receiver import receiver_config
 from Receiver.can_bus_load import CanBusLoad
 from Receiver.frame_reader import END_OF_FRAME_MARKER, FrameAssembler
+from Receiver.gps_clock import GpsClock
 from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports, suggest_port
 from Receiver.telemetry_storer import store_data, store_receiver_stats, end_session
 import atexit
 import errno
 import logging
+import os
 import re
 import signal
 import sys
@@ -43,7 +45,7 @@ IDLE_SLEEP = 0.005
 
 
 def receive(connection, store=store_data, keep_running=lambda: keepLooping,
-            store_stats=store_receiver_stats):
+            store_stats=store_receiver_stats, gps_clock=None):
     """Radio listen loop: split the byte stream on the end of frame marker and
     pass each frame to `store`.
 
@@ -65,8 +67,14 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
     * CanBusEstimatedKilobitsPerSecond: the estimated CAN bus load on the car, kilobits
       per second, from the exact bus length of each frame received plus one
       full-length frame per CAN overflow the board reports (see
-      can_bus_load.py).
-    They are not printed on the terminal.
+      can_bus_load.py);
+    * LaptopClockOffsetSeconds: with a `gps_clock` (a GpsClock), the laptop
+      clock minus GPS time, averaged over the TimeAndFix messages received in
+      that time (positive: the laptop clock is ahead). Left out if none
+      arrived.
+    They are not printed on the terminal. Each frame is also passed to
+    `gps_clock`, with the laptop time it arrived, which can set the laptop
+    clock from GPS time (see gps_clock.py).
     """
     assembler = FrameAssembler()
     frameBuffer = bytearray()
@@ -78,6 +86,8 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
         try:
             waiting = connection.in_waiting  # number of bytes ready to be processed
             data = connection.read(waiting) if waiting else b""
+            if gps_clock is not None:
+                arrived = time.time()  # laptop clock, for comparing with GPS time
         except OSError as e:  # port gone: USB unplugged, or the SIL replay ended (serial.SerialException is an OSError)
             logging.error("Serial port lost (%s): stopping the receiver", e)
             break
@@ -89,6 +99,8 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
                     can_load.add_frame(frame)
                     frames_received += 1
                     store(frame)
+                    if gps_clock is not None:
+                        gps_clock.frame(frame, arrived)
                 frameBuffer = bytearray()  # reset buffer
             else:
                 frameBuffer.append(byte)
@@ -98,9 +110,13 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
         if elapsed >= receiver_config.bandwidthLogInterval:
             kilobytes_per_second = bytes_received / elapsed / 1024.0  # kB/s (1 kB = 1024 bytes), always a float
             can_kilobits_per_second = can_load.take_bits() / elapsed / 1024.0  # kbit/s (1 kbit = 1024 bits)
-            store_stats({"KilobytesPerSecond": kilobytes_per_second,
-                         "FramesPerSecond": frames_received / elapsed,
-                         "CanBusEstimatedKilobitsPerSecond": can_kilobits_per_second}, datetime.now(timezone.utc))
+            stats = {"KilobytesPerSecond": kilobytes_per_second,
+                     "FramesPerSecond": frames_received / elapsed,
+                     "CanBusEstimatedKilobitsPerSecond": can_kilobits_per_second}
+            offset = None if gps_clock is None else gps_clock.take_offset()
+            if offset is not None:
+                stats["LaptopClockOffsetSeconds"] = offset
+            store_stats(stats, datetime.now(timezone.utc))
             bytes_received = 0
             frames_received = 0
             last_bandwidth_log = time.monotonic()
@@ -336,6 +352,7 @@ _LAST_USED_KEYS = {
     "influxDb": "INFLUX_DATABASE",
     "influxUsername": "INFLUX_USERNAME",
     "influxPassword": "INFLUX_PASSWORD",
+    "gpsSetsLaptopClock": "GPS_SETS_LAPTOP_CLOCK",
 }
 
 
@@ -373,6 +390,18 @@ def write_last_used(path, values):
         Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
     except OSError as e:
         print(f"  Cannot save these settings as the last used ones in {path} ({e})")
+
+
+def warn_if_chrony_not_set_up(socket_path):
+    """Say so if chrony has no socket for GPS time samples (it is not set up
+    for them, or not running): the receiver still runs, without setting the
+    laptop clock."""
+    if not os.path.exists(socket_path):
+        print(
+            f"  chrony is not ready for GPS time: there is no {socket_path}. The laptop clock will not be set "
+            "until it is. Set chrony up with: sudo python3 gpstime/setup_chrony.py (see gpstime/README.md). "
+            "Answer false when replaying an old log."
+        )
 
 
 class SessionAnswers(NamedTuple):
@@ -435,10 +464,15 @@ def prompt_settings(ask=input, last_used_file=None):
         )
         influx = check_influx_database(influx, cfg.ifCredentials.db, ask)
     cfg.ifCredentials = influx._replace(enabled=enabled)
+    cfg.gpsSetsLaptopClock = _ask("Set the laptop clock from GPS time (true/false)", cfg.gpsSetsLaptopClock, ask,
+                                  _true_or_false, last("gpsSetsLaptopClock", _true_or_false))
+    if cfg.gpsSetsLaptopClock:
+        warn_if_chrony_not_set_up(cfg.chronySocket)
 
     used = dict(saved or {})  # keeps the InfluxDB ones if not asked this time
     used.update(serialPort=cfg.serialPort, sessionLogName=cfg.sessionLogName, xlsxEnabled=cfg.xlsxEnabled,
-                binEnabled=cfg.binEnabled, csvEnabled=cfg.csvEnabled, influxEnabled=enabled)
+                binEnabled=cfg.binEnabled, csvEnabled=cfg.csvEnabled, influxEnabled=enabled,
+                gpsSetsLaptopClock=cfg.gpsSetsLaptopClock)
     if enabled:
         used.update(influxDb=influx.db, influxUsername=influx.username, influxPassword=influx.password)
     return SessionAnswers(path, used, port_default, port_last)
@@ -489,8 +523,10 @@ if __name__ == "__main__":
     atexit.register(onProgramExit)
     signal.signal(signal.SIGINT, sigintHandler)
 
-    assembler = receive(serialConnection)
+    gpsClock = GpsClock(receiver_config.gpsSetsLaptopClock, receiver_config.chronySocket)
+    assembler = receive(serialConnection, gps_clock=gpsClock)
 
+    gpsClock.close()
     end_session()
     serialConnection.close()
     print(

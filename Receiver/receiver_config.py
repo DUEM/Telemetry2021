@@ -54,6 +54,8 @@ _SETTINGS = {
     "influxTimeout": float,
     "influxRetryAfter": float,
     "bandwidthLogInterval": float,
+    "gpsSetsLaptopClock": bool,
+    "chronySocket": str,
     "dbc_folder": "path",
     "dbc_files": List[str],
 }
@@ -167,6 +169,11 @@ influxTimeout: float = _settings["influxTimeout"]
 influxRetryAfter: float = _settings["influxRetryAfter"]
 # How often the radio bandwidth and CAN bus load are recorded (seconds)
 bandwidthLogInterval: float = _settings["bandwidthLogInterval"]
+
+# Setting the laptop clock from the car's GPS time, through chrony (see
+# Receiver/gps_clock.py and gpstime/README.md)
+gpsSetsLaptopClock: bool = _settings["gpsSetsLaptopClock"]
+chronySocket: str = _settings["chronySocket"]
 
 # CAN database files (full paths)
 dbc_folder: Path = _settings["dbc_folder"]

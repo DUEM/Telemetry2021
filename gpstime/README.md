@@ -1,0 +1,109 @@
+# Laptop clock from the car's GPS time (chrony)
+
+Grafana's time range ends at "now" by the **laptop's clock**, but the receiver stamps the data with the **car's GPS time**. If the laptop's clock is behind GPS time, the newest data is in the laptop's future, so Grafana does not show it until the clock catches up and the dashboards seem to lag. If it is ahead, the latest values look old. At home the laptop sets its clock from internet time servers, but at the track there is usually no internet.
+
+This folder sets the laptop's time service, **chrony**, to take its time from the car's GPS, through the telemetry receiver, with the internet time servers as a backup:
+
+```
+GPS ─► telemetry board ─► XBee radio ─► receiver (LiveTelemetry.py) ─► chrony ─► laptop clock
+                                                                          ▲
+                                       internet time servers (backup) ────┘
+```
+
+* The receiver compares the GPS time in each GPS time message from the car (TimeAndFix, 0x0F6, about once a second) with the laptop clock as the message arrives, and sends the difference to chrony as a time sample, through a local socket (chrony's SOCK reference clock, the same interface the `gpsd` GPS service uses). See [Receiver/gps_clock.py](../Receiver/gps_clock.py).
+* chrony uses the car's GPS time as its main time source (`prefer`) whenever it is coming in. It steps the clock straight to GPS time if it is more than 1 s out, and slews it (speeds it up or slows it down slightly) for smaller differences.
+* When the GPS time stops (car off, out of radio range, receiver stopped), chrony goes back to the internet time servers after about a minute, if there is internet. With neither, it keeps time on its own, typically within a fraction of a second per hour.
+* Only GPS time messages with a **position fix** and a plausible date are used: before a fix, the GPS module's time may come from its own backup clock, which can be wrong.
+
+## Set up chrony (once per laptop)
+
+From the top of the repository:
+
+```shell
+sudo python3 gpstime/setup_chrony.py
+```
+
+It needs `sudo` because chrony's settings are in `/etc`. It uses only Python's standard library, so it runs with the system `python3`, without the telemetry virtual environment. It:
+
+1. **installs chrony** if it is not installed (after asking). On Ubuntu this replaces `systemd-timesyncd`, the simpler time service Ubuntu has by default; System76 Pop!_OS already uses chrony;
+2. **copies [20-telemetry-gps.conf](20-telemetry-gps.conf)** into chrony's `conf.d` folder (`/etc/chrony/conf.d/`): the GPS time source, marked `prefer`, so it is used whenever it is available. The socket path in it is taken from `chronySocket` in [Receiver/config.yml](../Receiver/config.yml), so the two always match;
+3. **marks every internet time server `trust`, not `prefer`**: the `server`, `pool` and `peer` lines in `/etc/chrony/chrony.conf`, `/etc/chrony/conf.d/*.conf` and `/etc/chrony/sources.d/*.sources`. On a System76 laptop, the five System76 NTS servers in `sources.d/system76-nts.sources` are `prefer trust`; if they stayed `prefer`, chrony would choose between them and the GPS, and the internet servers, being more accurate, would win;
+4. **changes `makestep 1 3` to `makestep 1 -1`** in `/etc/chrony/chrony.conf`: step the clock whenever it is more than 1 s out, not only in chrony's first three updates. At the track the laptop may start minutes or hours out, and the receiver may be started long after chrony, by when those three updates have passed: chrony would then only slew the clock, which takes hours for a large difference. This must be in `chrony.conf` itself, as it is read after `conf.d` and its own `makestep` line would win;
+5. **on Ubuntu, allows chrony to create the socket**: chrony is confined by AppArmor, so the socket is added to `/etc/apparmor.d/local/usr.sbin.chronyd` and the profile reloaded;
+6. **checks the new settings** with `chronyd -p` (and puts everything back if chrony rejects them), **restarts chrony**, checks that the socket exists and that the receiver can write to it, and shows chrony's time sources.
+
+Before changing a file, it copies it to `/var/backups/telemetry-gpstime/<date-time>/`. Running it again changes nothing unless something has changed, e.g. after editing `20-telemetry-gps.conf` (edit the copy in this folder, not the one in `/etc`, and run the script again).
+
+To see what it would change, without changing anything:
+
+```shell
+python3 gpstime/setup_chrony.py --dry-run      # add sudo if chrony's settings can only be read by root
+```
+
+To **undo** it, putting back every file as it was before the first set-up, removing the GPS time source, and restarting chrony:
+
+```shell
+sudo python3 gpstime/setup_chrony.py --undo
+```
+
+## Use it
+
+Start the receiver as usual (`./RunTelem.sh`) and answer `true` to:
+
+```
+Set the laptop clock from GPS time (true/false) [ default: false ]:
+```
+
+The answer is remembered in `.env` as the last used value (type `l` next time). To make `true` the default, set `gpsSetsLaptopClock: true` in [Receiver/config.yml](../Receiver/config.yml). The socket, `chronySocket` in the same file, is not asked for; if you change it, run `setup_chrony.py` again so chrony uses the same one.
+
+**Answer `false` when replaying an old log** (e.g. the software-in-the-loop replay in [Receiver/README.md](../Receiver/README.md#testing-without-hardware-software-in-the-loop-sil)): the GPS time in the log is the time it was recorded, so chrony would set the laptop clock back to then.
+
+If chrony is not set up, the receiver says so after the question, and again (once) when the first GPS time arrives, then carries on without setting the clock. When it first sends chrony a sample, it logs how far the laptop clock was out, e.g. `Laptop clock is 37.2 s behind GPS time: chrony is setting it from GPS time`.
+
+## Check it works
+
+```shell
+chronyc sources
+```
+
+Within about half a minute of the first GPS time message with a fix, the `GPS` line starts with `#*`: chrony is using it. The internet servers show as `^+` or `^-` (in use as a cross-check, or not used), or `^?` without internet. `chronyc tracking` shows `Reference ID ... (GPS)`.
+
+The **Telemetry Board** dashboard's "Laptop clock vs GPS time" row shows the laptop clock minus GPS time, recorded by the receiver whether or not it is setting the clock: it should settle within about 0.5 s of 0. The receiver also records it in InfluxDB, in `Receiver/RadioLink`, field `LaptopClockOffsetSeconds`.
+
+## Accuracy, and calibrating it
+
+About **±0.5 s**. That is plenty for Grafana, but not for timing laps. The board copies the latest GPS time into the TimeAndFix message every `gps_update` ms (1000 by default, set in the board's `config.txt`), on a timer that is not lined up with the GPS second. The time is in whole seconds, so it is 0.1 to 1.5 s old when the message is sent. The receiver adds half a second, the average delay from the timer alone, and chrony evens out the rest over several messages.
+
+What is left is a constant delay of typically 0.1 to 0.4 s: the GPS module sends the time a little after the second begins, and the radio takes a moment. To calibrate it, connect the laptop to the internet with the receiver running and the car's GPS having a fix. After about 10 minutes, run `chronyc sources`: the internet servers' offsets in the `Last sample` column show how far the GPS time is out. Put that number into the `offset 0.0` option of [20-telemetry-gps.conf](20-telemetry-gps.conf), run `sudo python3 gpstime/setup_chrony.py`, and check again: the servers' offsets should now be near 0. If they doubled instead, use the opposite sign.
+
+For better accuracy, the board's firmware could send the GPS time as soon as each new GPS time sentence is read, rather than on a timer (about ±50 ms after calibrating). Wiring the GPS module's PPS (pulse per second) output to the board would do better still.
+
+## In a VirtualBox VM
+
+chrony must run where Grafana is viewed, as Grafana's "now" is that machine's clock. With the VM set up as in [SETUP.md](../SETUP.md) (Grafana opened in a browser inside the VM), that is the VM: run `setup_chrony.py` in the VM. Also stop the VirtualBox Guest Additions from setting the VM's clock from your computer's, or the two will fight. With the VM shut down, run this on your computer, the host (not in the VM), with your VM's name:
+
+```shell
+VBoxManage setextradata "<VM name>" "VBoxInternal/Devices/VMMDev/0/Config/GetHostTimeDisabled" 1
+```
+
+(Set it back to `0` to undo it.)
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Receiver says `there is no chrony GPS socket /run/chrony.telemetry.sock` | chrony is not set up, or not running: run `sudo python3 gpstime/setup_chrony.py`; check `systemctl status chrony` |
+| `chrony is not reading /run/chrony.telemetry.sock` | chrony was stopped after creating the socket: `sudo systemctl restart chrony` |
+| `no permission to write to /run/chrony.telemetry.sock` | `sudo chmod 666 /run/chrony.telemetry.sock` (chrony normally creates it writable by everyone) |
+| `setup_chrony.py` warns that chrony has not created the socket | `journalctl -u chrony -n 50`. On Ubuntu, check AppArmor allowed it: `sudo dmesg \| grep -i apparmor \| grep chrony` |
+| `GPS` stays `#?` in `chronyc sources` | Is the receiver running, with `true` at the clock question? Does the car's GPS have a position fix (Telemetry Board, GPS fix)? |
+| `GPS` shows `#x` (rejected) | With internet, chrony found that the GPS time disagrees with the internet servers by more than both their error allowances: calibrate the `offset` (see above) |
+| The laptop clock is still out | `chronyc tracking` shows what chrony is doing. `Leap status : Not synchronised` means it has no usable source yet |
+
+## Files
+
+| File | What it is |
+|---|---|
+| [setup_chrony.py](setup_chrony.py) | Sets chrony up for GPS time (`--dry-run`, `--undo`); tested by [Tests/test_setup_chrony.py](../Tests/test_setup_chrony.py) |
+| [20-telemetry-gps.conf](20-telemetry-gps.conf) | chrony's GPS time source (copied to `/etc/chrony/conf.d/`), with each option explained |
+| [../Receiver/gps_clock.py](../Receiver/gps_clock.py) | The receiver's side: reads the GPS time, works out the offset, sends chrony the samples; tested by [Tests/test_gps_clock.py](../Tests/test_gps_clock.py) |

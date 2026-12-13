@@ -2939,6 +2939,194 @@
           "alias": "CAN bus (kbit/s)"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "Laptop clock vs GPS time",
+      "id": 41,
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 61
+      }
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "How far the laptop clock is from the car's GPS time: positive, the laptop clock is ahead (the latest values look older than they are); negative, it is behind (the newest data is in the laptop's future, so Grafana does not show it until the clock catches up and the dashboards seem to lag). With the receiver setting the laptop clock from GPS time (see gpstime/README.md), it should settle within about 0.5 s of 0 within a minute of the first GPS time message. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default) as the average over the GPS time messages (TimeAndFix, with a position fix) received in that time: the laptop clock when each arrived, minus the GPS time in it plus half a second (the board sends the time in whole seconds, on a timer), so it is only good to about +-0.5 s. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later.",
+      "id": 42,
+      "type": "stat",
+      "title": "Laptop clock \u2212 GPS time (s) \u2013 Receiver",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 62
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -5
+              },
+              {
+                "color": "green",
+                "value": -1
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"LaptopClockOffsetSeconds\") FROM \"Receiver/RadioLink\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "The laptop clock minus GPS time over time. A step to near 0 is chrony setting the clock from GPS time. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default) as the average over the GPS time messages (TimeAndFix, with a position fix) received in that time: the laptop clock when each arrived, minus the GPS time in it plus half a second (the board sends the time in whole seconds, on a timer), so it is only good to about +-0.5 s. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later.",
+      "id": 43,
+      "type": "timeseries",
+      "title": "Laptop clock \u2212 GPS time over time (s) \u2013 Receiver",
+      "gridPos": {
+        "h": 8,
+        "w": 18,
+        "x": 6,
+        "y": 62
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none",
+            "pointSize": 4,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -5
+              },
+              {
+                "color": "green",
+                "value": -1
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT mean(\"LaptopClockOffsetSeconds\") FROM \"Receiver/RadioLink\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "Laptop clock \u2212 GPS time (Receiver)"
+        }
+      ]
     }
   ],
   "refresh": "1s",
