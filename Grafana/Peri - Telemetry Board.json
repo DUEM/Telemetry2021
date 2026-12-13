@@ -215,7 +215,7 @@
       "description": "Longest pass of the board's main loop over the selected time range. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (mostly SD card writes) are when messages can be lost. Firmware from before December 2026 always sends 0 here.",
       "id": 4,
       "type": "stat",
-      "title": "Longest loop (ms) \u2013 Telemetry board",
+      "title": "Longest Loop Delay Onboard (CAN incoming vs. SD Card Write) (ms) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -1134,7 +1134,7 @@
       "description": "Max Loop Time status byte: the longest pass of the board's main loop in each interval. Spikes every sd_update ms are the SD card flush. Firmware from before December 2026 always sends 0 here.",
       "id": 17,
       "type": "timeseries",
-      "title": "Longest loop (ms) \u2013 Telemetry board",
+      "title": "Longest Loop Delay Onboard (CAN incoming vs. SD Card Write) (ms) \u2013 Telemetry board",
       "gridPos": {
         "h": 8,
         "w": 8,

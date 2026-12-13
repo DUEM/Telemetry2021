@@ -116,7 +116,7 @@ def last(field, meas=STATUS):
 TITLES = {
     "CAN overflows": "CAN overflows (count) – Telemetry board",
     "Radio drops": "Radio drops (count) – Telemetry board",
-    "Longest loop": "Longest loop (ms) – Telemetry board",
+    "Longest loop": "Longest Loop Delay Onboard (CAN incoming vs. SD Card Write) (ms) – Telemetry board",
     "Status msgs / s": "Status messages (per s) – Telemetry board",
     "GPS time": "GPS time obtained – GPS",
     "GPS fix": "GPS fix – GPS",
