@@ -225,6 +225,8 @@ def session_settings(monkeypatch, fake_influx, serial_ports, tmp_path):
         "xlsxEnabled": False,
         "binEnabled": True,
         "csvEnabled": True,
+        "gpsSetsLaptopClock": False,
+        "chronySocket": str(tmp_path / "chrony.telemetry.sock"),
     }.items():
         monkeypatch.setattr(f"Receiver.receiver_config.{name}", value)
     monkeypatch.setattr(
@@ -248,7 +250,7 @@ def answering(*answers):
 def test_prompts_show_the_config_defaults(session_settings):
     from Receiver.LiveTelemetry import prompt_settings
 
-    ask = answering(*[""] * 9)
+    ask = answering(*[""] * 10)
     prompt_settings(ask)
 
     assert ask.prompts == [
@@ -261,6 +263,7 @@ def test_prompts_show_the_config_defaults(session_settings):
         "InfluxDB database name [ default: DUSCiESC ]: ",
         "InfluxDB username [ default: admin ]: ",
         "InfluxDB password [ default: password ]: ",
+        "Set the laptop clock from GPS time (true/false) [ default: false ]: ",
     ]
 
 
@@ -270,7 +273,7 @@ def test_blank_answers_keep_the_defaults(session_settings):
 
     before = {n: getattr(receiver_config, n) for n in
               ("serialPort", "sessionLogName", "xlsxEnabled", "binEnabled", "csvEnabled", "ifCredentials")}
-    prompt_settings(answering(*["", "  "] * 4, ""))
+    prompt_settings(answering(*["", "  "] * 4, "", ""))
 
     assert {n: getattr(receiver_config, n) for n in before} == before
 
@@ -283,6 +286,7 @@ def test_answers_are_used_for_this_session(session_settings):
         "/tmp/ttyV0", "qualifying-day1", "yes", "n", "FALSE", "y", "OldSession", "dusc", "secret",
         "create",  # OldSession is not in the fake InfluxDB
         "",  # Return after the Grafana reminder
+        "",  # laptop clock from GPS time: default
     ))
 
     assert receiver_config.serialPort == "/tmp/ttyV0"
@@ -299,12 +303,12 @@ def test_bad_answers_are_asked_again(session_settings, capsys):
     from Receiver import receiver_config
     from Receiver.LiveTelemetry import prompt_settings
 
-    ask = answering("", "race day1", "race/day1", "race-day1", "maybe", "true", *[""] * 6)
+    ask = answering("", "race day1", "race/day1", "race-day1", "maybe", "true", *[""] * 7)
     prompt_settings(ask)
 
     assert receiver_config.sessionLogName == "race-day1"
     assert receiver_config.xlsxEnabled is True
-    assert len(ask.prompts) == 12  # session name asked three times, Excel twice
+    assert len(ask.prompts) == 13  # session name asked three times, Excel twice
     out = capsys.readouterr().out
     assert "cannot contain spaces" in out
     assert "cannot contain / \\" in out
@@ -315,11 +319,12 @@ def test_influx_database_and_credentials_only_asked_if_influx_is_on(session_sett
     from Receiver import receiver_config
     from Receiver.LiveTelemetry import prompt_settings
 
-    ask = answering("", "", "", "", "", "false")
+    ask = answering("", "", "", "", "", "false", "")
     prompt_settings(ask)
 
-    assert ask.prompts[-1] == "InfluxDB logging (true/false) [ default: true ]: "
-    assert len(ask.prompts) == 6
+    assert ask.prompts[-2] == "InfluxDB logging (true/false) [ default: true ]: "
+    assert ask.prompts[-1].startswith("Set the laptop clock from GPS time")
+    assert len(ask.prompts) == 7
     credentials = receiver_config.ifCredentials
     assert credentials.enabled is False
     # left as in config.yml
@@ -340,9 +345,10 @@ def test_no_input_uses_the_defaults(session_settings):
     assert receiver_config.ifCredentials.db == "DUSCiESC"
 
 
-def influx_settings(db, answers_after_db=()):
-    """Answers: defaults for everything, InfluxDB on, database `db`, then `answers_after_db`."""
-    return answering("", "", "", "", "", "", db, "", "", *answers_after_db)
+def influx_settings(db, answers_after_db=(), then=("",)):
+    """Answers: defaults for everything, InfluxDB on, database `db`, then
+    `answers_after_db`, then `then` (by default Enter at the laptop clock question)."""
+    return answering("", "", "", "", "", "", db, "", "", *answers_after_db, *then)
 
 
 def test_existing_database_is_used(session_settings, fake_influx, capsys):
@@ -352,7 +358,7 @@ def test_existing_database_is_used(session_settings, fake_influx, capsys):
     ask = influx_settings("DUSCiESC")
     prompt_settings(ask)
 
-    assert len(ask.prompts) == 9  # no question about creating it
+    assert len(ask.prompts) == 10  # no question about creating it
     assert receiver_config.ifCredentials.db == "DUSCiESC"
     assert fake_influx.created == []
     assert "InfluxDB database 'DUSCiESC' found" in capsys.readouterr().out
@@ -365,8 +371,8 @@ def test_new_database_is_created_if_asked(session_settings, fake_influx, capsys)
     ask = influx_settings("Race2027", ["create", ""])
     prompt_settings(ask)
 
-    assert ask.prompts[-1] == "Press Return to continue, or q to quit: "
-    assert ask.prompts[-2] == (
+    assert ask.prompts[-2] == "Press Return to continue, or q to quit: "
+    assert ask.prompts[-3] == (
         "InfluxDB database 'Race2027' does not exist. Create it, or use the default "
         "'DUSCiESC'? (create/default) [ default: default ]: "
     )
@@ -398,7 +404,7 @@ def test_missing_default_database_is_created_without_the_grafana_reminder(sessio
     ask = influx_settings("", [""])
     prompt_settings(ask)
 
-    assert ask.prompts[-1] == "InfluxDB database 'DUSCiESC' does not exist. Create it? (true/false) [ default: true ]: "
+    assert ask.prompts[-2] == "InfluxDB database 'DUSCiESC' does not exist. Create it? (true/false) [ default: true ]: "
     assert fake_influx.created == ["DUSCiESC"]
     assert receiver_config.ifCredentials.db == "DUSCiESC"
     assert "Reminder: Grafana" not in capsys.readouterr().out
@@ -423,8 +429,8 @@ def test_influx_not_running_is_reported_and_the_receiver_carries_on(session_sett
     ask = influx_settings("Race2027", [""])
     prompt_settings(ask)
 
-    assert len(ask.prompts) == 10
-    assert ask.prompts[-1] == "Press Return to continue, or q to quit: "
+    assert len(ask.prompts) == 11
+    assert ask.prompts[-2] == "Press Return to continue, or q to quit: "
     assert receiver_config.ifCredentials.db == "Race2027"
     assert "Cannot check the InfluxDB databases at localhost:8086" in capsys.readouterr().out
 
@@ -454,7 +460,7 @@ def test_database_check_uses_the_credentials_given(session_settings, fake_influx
             seen.update(connection)
 
     monkeypatch.setattr("Receiver.LiveTelemetry.InfluxDBClient", Recording)
-    prompt_settings(answering("", "", "", "", "", "", "", "dusc", "secret"))
+    prompt_settings(answering("", "", "", "", "", "", "", "dusc", "secret", ""))
 
     assert (seen["host"], seen["port"], seen["username"], seen["password"]) == ("localhost", 8086, "dusc", "secret")
 
@@ -496,7 +502,7 @@ def test_pause_waits_for_return_or_q(session_settings, fake_influx, capsys):
     from Receiver.LiveTelemetry import prompt_settings
 
     fake_influx.error = ConnectionError("Connection refused")
-    ask = influx_settings("DUSCiESC", ["x", "yes", "continue"])
+    ask = influx_settings("DUSCiESC", ["x", "yes", "continue"], then=())
     with pytest.raises(StopIteration):  # still waiting after three other answers
         prompt_settings(ask)
     assert ask.prompts[-3:] == ["Press Return to continue, or q to quit: "] * 3
@@ -508,12 +514,12 @@ def test_pause_waits_for_return_or_q(session_settings, fake_influx, capsys):
 
     ask = influx_settings("DUSCiESC", ["x", ""])
     prompt_settings(ask)  # Return carries on
-    assert ask.prompts[-2:] == ["Press Return to continue, or q to quit: "] * 2
+    assert ask.prompts[-3:-1] == ["Press Return to continue, or q to quit: "] * 2
 
 
 # --- last used settings, in .env in the directory the receiver is run from ---
 
-ALL_DEFAULTS = [""] * 9  # Enter at every question (InfluxDB on, database found)
+ALL_DEFAULTS = [""] * 10  # Enter at every question (InfluxDB on, database found)
 
 
 def first_run_then_defaults_back(monkeypatch):
@@ -523,13 +529,13 @@ def first_run_then_defaults_back(monkeypatch):
 
     before = {n: getattr(receiver_config, n) for n in
               ("serialPort", "sessionLogName", "xlsxEnabled", "binEnabled", "csvEnabled", "ifCredentials")}
-    start_receiver(answering("/dev/ttyUSB1", "race-day1", "yes", "no", "no", "", "", "dusc", "secret"))
+    start_receiver(answering("/dev/ttyUSB1", "race-day1", "yes", "no", "no", "", "", "dusc", "secret", ""))
     for name, value in before.items():
         monkeypatch.setattr(f"Receiver.receiver_config.{name}", value)
 
 
 def test_settings_are_saved_in_env_in_the_run_directory(session_settings, tmp_path):
-    start_receiver(answering("/dev/ttyUSB1", "race-day1", "yes", "", "no", "", "", "dusc", "secret"))
+    start_receiver(answering("/dev/ttyUSB1", "race-day1", "yes", "", "no", "", "", "dusc", "secret", "yes"))
 
     lines = [l for l in (tmp_path / ".env").read_text().splitlines() if not l.startswith("#")]
     assert lines == [
@@ -542,6 +548,7 @@ def test_settings_are_saved_in_env_in_the_run_directory(session_settings, tmp_pa
         "INFLUX_DATABASE=DUSCiESC",
         "INFLUX_USERNAME=dusc",
         "INFLUX_PASSWORD=secret",
+        "GPS_SETS_LAPTOP_CLOCK=true",
     ]
 
 
@@ -571,6 +578,7 @@ def test_with_env_the_prompts_show_the_last_used_values(session_settings, monkey
         "InfluxDB database name [ default: DUSCiESC, last used: DUSCiESC ]: ",
         "InfluxDB username [ default: admin, last used: dusc ]: ",
         "InfluxDB password [ default: password, last used: secret ]: ",
+        "Set the laptop clock from GPS time (true/false) [ default: false, last used: false ]: ",
     ]
 
 
@@ -579,7 +587,7 @@ def test_l_uses_the_last_used_value_and_d_or_enter_the_default(session_settings,
     from Receiver.LiveTelemetry import prompt_settings
 
     first_run_then_defaults_back(monkeypatch)
-    prompt_settings(answering("l", "L", "l", "d", "", "l", "d", "l", "D"))
+    prompt_settings(answering("l", "L", "l", "d", "", "l", "d", "l", "D", "l"))
 
     assert receiver_config.serialPort == "/dev/ttyUSB1"
     assert receiver_config.sessionLogName == "race-day1"
@@ -595,7 +603,7 @@ def test_d_and_l_are_ordinary_answers_without_a_last_used_value(session_settings
     from Receiver import receiver_config
     from Receiver.LiveTelemetry import prompt_settings
 
-    prompt_settings(answering("l", "d", *[""] * 7))  # no .env yet
+    prompt_settings(answering("l", "d", *[""] * 8))  # no .env yet
 
     assert receiver_config.serialPort == "l"
     assert receiver_config.sessionLogName == "d"
@@ -604,8 +612,8 @@ def test_d_and_l_are_ordinary_answers_without_a_last_used_value(session_settings
 def test_influx_settings_are_kept_when_influx_is_off(session_settings, tmp_path):
     from Receiver.LiveTelemetry import read_last_used
 
-    start_receiver(answering("", "", "", "", "", "", "", "dusc", "secret"))
-    start_receiver(answering("", "", "", "", "", "false"))  # not asked this time
+    start_receiver(answering("", "", "", "", "", "", "", "dusc", "secret", ""))
+    start_receiver(answering("", "", "", "", "", "false", ""))  # not asked this time
 
     saved = read_last_used(tmp_path / ".env")
     assert saved["influxEnabled"] == "false"

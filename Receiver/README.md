@@ -56,6 +56,7 @@ InfluxDB logging (true/false) [ default: true ]:
 InfluxDB database name [ default: DUSCiESC ]:
 InfluxDB username [ default: admin ]:
 InfluxDB password [ default: password ]:
+Set the laptop clock from GPS time (true/false) [ default: false ]:
 ```
 
 The InfluxDB database name, username and password are only asked for if you answer `true` to `InfluxDB logging`. The receiver then checks that the database exists:
@@ -66,6 +67,8 @@ The InfluxDB database name, username and password are only asked for if you answ
 * If creating a database fails, it says so and, if the name was not the default, uses the default database instead.
 * If InfluxDB cannot be reached (not running, or wrong username or password with authentication on), it says so and waits until you press Return on its own to start anyway, or `q` (or `Q`) then Return to quit; any other answer asks again. If you start anyway, messages are not stored in InfluxDB until it can be reached and the database exists: the receiver logs `InfluxDB cannot be reached` once, keeps running and saving its other outputs, tries again every 5 s (`influxRetryAfter` in [config.yml](config.yml)), and logs when InfluxDB can be reached again.
 * Messages are written to InfluxDB in batches, one request every 0.5 s (or every 500 messages, if sooner), not one request per message, so Grafana shows them up to about 0.5 s later. The rest are written when the receiver stops. A batch InfluxDB refuses or fails to write is logged and dropped (the BIN, CSV and Excel outputs still have it, and `tools/hex2influx.py` can load it afterwards). Change the timing with `influxBatchSeconds` and `influxBatchPoints` in [config.yml](config.yml).
+
+**Set the laptop clock from GPS time.** Answer `true` to have chrony set the laptop's clock from the car's GPS time, as it arrives in the GPS time messages (TimeAndFix), with the internet time servers as a backup. Grafana's "now" is the laptop's clock while the data is stamped with GPS time, so this keeps the dashboards up to date at the track, where there is usually no internet time. chrony must be set up for it once per laptop, with `sudo python3 gpstime/setup_chrony.py`: see [gpstime/README.md](../gpstime/README.md). If it is not, the receiver says so after the question, and once more when the first GPS time arrives, and carries on without setting the clock. Answer `false` when replaying an old log, or the laptop clock is set to the time in the log. The default is `gpsSetsLaptopClock` in [config.yml](config.yml); chrony's socket, `chronySocket`, is not asked for. How the clock is set is in [gps_clock.py](gps_clock.py).
 
 The session name starts each output file's name (`<session name>-YEAR-MONTH-DAY-HHMMSS.csv`), so it cannot contain spaces (use `-` or `_`) or `/ \ : * ? " < > |`. The other settings in the table below are always taken from `config.yml`. If there is no keyboard input (for example, the receiver is started as a service), the defaults are used.
 
@@ -86,6 +89,8 @@ In the same measurement, field `CanBusEstimatedKilobitsPerSecond` is the estimat
 * frames lost or damaged on the radio are not counted. Only the lowest 16 bits of each CAN ID are sent, so for an extended (29-bit) ID the stuff bits are worked out from the full ID of the DBC message with the same lowest 16 bits; for one in no DBC file (e.g. the Orion thermistor module, 0xF380 and 0xFF80), the top 13 ID bits are taken as 0, which can change its length by a few bits. No CAN IDs are set in the code.
 
 For example, in Grafana: `SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval)`.
+
+Field `LaptopClockOffsetSeconds`, in the same measurement, is how far the laptop clock is from the car's GPS time, in seconds, as a float: positive when the laptop clock is ahead, negative when it is behind. It is recorded whether or not the receiver is setting the laptop clock, as the average over the GPS time messages with a position fix received in that interval, and left out when none arrived. For each message it is the laptop clock when the frame arrived minus the GPS time in it plus 0.5 s (the board sends the time in whole seconds, on a timer, so the time in a message is on average about half a second old), so it is only good to about ±0.5 s. The Telemetry Board dashboard shows it (row "Laptop clock vs GPS time").
 
 Press **Ctrl-C** to stop it. The output files and the InfluxDB connection are closed cleanly. Ctrl-C at one of the questions quits without starting the receiver.
 
@@ -111,6 +116,8 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | InfluxDB write timeout | `influxTimeout` | **2** seconds |
 | Wait before trying InfluxDB again after it could not be reached | `influxRetryAfter` | **5** seconds |
 | How often the radio bandwidth and CAN bus load are recorded in InfluxDB | `bandwidthLogInterval` | **5** seconds |
+| Set the laptop clock from GPS time, through chrony (see [gpstime/README.md](../gpstime/README.md)) | `gpsSetsLaptopClock` | `false` (off) |
+| chrony's socket for the GPS time samples: must match [gpstime/20-telemetry-gps.conf](../gpstime/20-telemetry-gps.conf) | `chronySocket` | `/run/chrony.telemetry.sock` |
 | CSV on / off | `csvEnabled` | `true` (on) |
 | CSV folder, inside `sessionLogsFolder` | `csvOutputFolder` | `csv` |
 | BIN (raw) on / off | `binEnabled` | `true` (on) |
@@ -196,6 +203,7 @@ Points are stamped with the **vehicle's GPS time**, not the laptop's receive tim
 * Each `TimeAndFix` message (CAN ID 0xF6) with a valid date sets the reference time to the GPS time, along with the board's `millis` value when it was sent. The receiver finds this message by its name, `TimeAndFix`, in the DBC files, so its CAN ID is not set in the code. A valid date has a non-zero day and a year from 2020 to 2079 (`GpsYear` 20 to 79, the signal's range in [Telemetry.dbc](../dbc/Telemetry.dbc)): before it has the time, the GPS module reports a default date with year 80 (2080 as the receiver reads it), which is ignored, with one warning. A position fix is not needed.
 * Every frame is stamped with that GPS time plus the difference between its `millis` and the reference `millis`. The `TimeAndFix` frame itself is stamped with its own GPS time.
 * Until the first valid GPS time arrives, the first frame received sets the reference: the laptop's clock when it arrived, at that frame's `millis`. Timestamps from before the first GPS time are therefore only as accurate as the laptop's clock (plus the radio delay), however long the board has been running. When reading an SD card log or a replay with the offline tools, the laptop's clock is the time of the conversion, so frames before the first GPS time in the file are stamped with that.
+* The laptop's clock does not affect these timestamps once the first GPS time has arrived, but it is Grafana's "now": if it is behind GPS time, the newest data is not shown until it catches up. The receiver can set it from GPS time: see [gpstime/README.md](../gpstime/README.md).
 * Timestamps are in UTC, in InfluxDB, the CSV (ISO 8601 ending `+00:00`) and Excel (where they are shown without a time zone). Only the output file names use the laptop's local time.
 
 ## Output files
