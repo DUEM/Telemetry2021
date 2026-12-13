@@ -41,7 +41,7 @@ So every query was rewritten. The mapping used:
 | `Bus Voltage 20`, `Bus Current 20`, `Phase B Current 20` | none: Peri has one motor controller | removed (see below) |
 | `Thermistor Value #1` | none: neither branch's decoder produces it | panel removed |
 
-The motor controller queries are written as patterns such as `FROM /^Tritium\/BusMeasurement(22)?$/`, which read `Tritium/BusMeasurement` (this branch, controller at CAN base address 0x300). The series keep their ESC names (e.g. `Bus Voltage 22`) as display names, so the panels look the same.
+The motor controller queries are written as patterns such as `FROM /^Tritium\/BusMeasurement(22)?$/`, which read `Tritium/BusMeasurement` (this branch, controller at CAN base address 0x300). The legend entries are now `Name (Source)`; the ESC names `Bus Voltage 22` and `Bus Current 22` survive only as internal aliases used by the power expressions (Electrical, Race Strategy).
 
 ### One motor controller
 
@@ -67,7 +67,7 @@ Shows the telemetry board itself, from its own messages in `dbc/Telemetry.dbc` (
 | **Board status** (latest status message) | Power, SD log file, Marker flag, GPS date and time (UTC) | SD log file is `NN` of the board's SD card log `YYMMDDNN.BIN` for this session (the Loaded Config status byte minus 100), so you know which file to take off the card, e.g. for `tools/compare_bins.py`. |
 | **Keeping up** | CAN overflows, Longest Loop Delay Onboard (CAN incoming vs. SD Card Write), Radio drops (over time); Messages received per second; Receiver errors | Overflows line up with long loops, mostly SD card writes; spikes every `sd_update` ms (10 s) are the SD card flush. Dips in messages per second are radio losses or dropouts. Unrecognised CAN IDs are expected from the Orion thermistor module. |
 | **GPS** | Fix quality, GPS speed, Heading, Altitude, Latitude and Longitude (decimal degrees, from GpsPosition); GPS speed vs motor controller speed; Satellites and fix; Altitude; Board status over time | GPS speed and the motor controller's speed should agree when the wheels are not slipping. |
-| **Bandwidth** | Radio bandwidth, Radio link used, CAN bus load, CAN bus used, and their peaks; radio bandwidth and CAN bus load over time | Recorded by the receiver (`Receiver/RadioLink`). |
+| **Bandwidth** | Radio bandwidth, Radio link used, CAN bus load, CAN bus used, peak radio bandwidth and peak CAN bus load; radio bandwidth and CAN bus load over time | Recorded by the receiver (`Receiver/RadioLink`). |
 | **Laptop clock vs GPS time** | Laptop clock − GPS time (s), now and over time | Within 1 s of 0 (green): the laptop clock follows GPS time, so the dashboards show the latest data. Negative means the laptop clock is behind, so the newest data is not shown yet. With the receiver setting the clock (see [gpstime/README.md](../gpstime/README.md)) it settles near 0 within a minute of the first GPS time message. Recorded by the receiver from December 2026 (`LaptopClockOffsetSeconds` in `Receiver/RadioLink`), good to about ±0.5 s. |
 
 Every panel has a description (hover over the `i` next to its title) saying what it shows and what it should read. Every signal of the board's messages is shown: all 8 status bytes, all of `TimeAndFix`, and the speed, heading, position, altitude and satellites.
@@ -100,17 +100,17 @@ The dashboards no longer contain the ESC Grafana's data source ID (which would n
 
 * **Speeds** are calculated from motor rpm as `rpm x 3.6 x 0.558 x 3.141 / 60` (km/h, for a 0.558 m wheel). The recordings confirm that the motor controller is set up with the same wheel size, so `Tritium/Velocity` field `VehicleVelocity` (m/s) could be used directly instead.
 * **Battery, Minimum pack voltage, 30 × lowest cell** is the lowest cell voltage x 30, i.e. assumes 30 cells in series. The recordings agree (pack voltage / average cell voltage = 30).
-* **Battery, Temps** mixes the motor controller heatsink temperature with battery temperatures on a 0 to 40 degC scale.
+* **Battery, Temperatures (°C)** mixes the motor controller heatsink temperature with battery temperatures on a 0 to 40 degC scale.
 * **Orion BMS profile of December 2026** (`dbc/Orion.dbc`, from `20261312_Orion_CANBUS.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are sent as **1 byte** at 0.0001 V, so they read at most 0.0255 V. The cell voltage panels (Battery; Lowest cell voltage on Electrical) show no useful value until the profile sends them as 2 bytes and `dbc/Orion.dbc` is updated to match. Pack current and the temperatures are decoded as signed, as the Orion BMS sends them; check them, the new charge current limit and pack power, and the 200 ms pack summary on the car.
 * The BMS internal temperature (`InternalTemperature`) and the discharge current limit (`PackDcl`) are no longer sent, so the Battery temperature panels no longer show the BMS internal temperature.
 
-## Not tested
+## Checks
 
 The conversion was checked automatically against the DBC files of `PERI-DEVELOPMENT-TPB-1126`, and checked again on 15 November 2026 against those of `PERI-PRODUCTION`: each of the 64 queries in the four converted dashboards reads exactly one measurement the receiver writes, with fields that exist; no query scales an already-scaled value; every override and expression refers to something that exists; the NMEA to decimal degrees formula gives 54.909523 for 5454.5714 (the centre of the original map view); and the solar power formula was checked on recorded data (above).
 
 Checked again on 6 December 2026 against the DBC files of `PERI-PRODUCTION` (with the status message signals `CanOverflows`, `MaxLoopTime` and `RadioDrops`): all the existing queries still read measurements and fields the receiver writes, and so do the new Telemetry Board queries (the `ERROR/...` measurements and their `ID` field are written by the receiver itself, see `Receiver/README.md`, InfluxDB schema).
 
-The dashboards have **not** been imported into Grafana, and the queries have **not** been run against InfluxDB. On first use, check that the map and the pattern `FROM` clauses give data, and check the December 2026 queries that use InfluxQL subqueries: Session Distance (today) (`non_negative_difference` in a subquery, and the panel's relative time `now/d`) and the status and GPS time lines of Messages received per second (`elapsed` in a subquery).
+On 13 December 2026 all the dashboards were imported into Grafana and run against a live InfluxDB with data from the car, and all of them work, including the map, the pattern `FROM` clauses and the queries that use InfluxQL subqueries (Session Distance (today), Amp-hours used today, and the status and GPS time lines of Messages received per second).
 
 ## Changes made
 
@@ -165,6 +165,7 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 
 **December 2026**
 
+* Grafana README: the dashboards have been run against a live InfluxDB (13 December 2026): "Not tested" is now "Checks"
 * Telemetry Board: new dashboard (see [Telemetry Board dashboard](#telemetry-board-dashboard)), made by `build_telemetry_dashboard.py`
 * Race Engineer LOCATION and the Telemetry Board position: read `Telemetry/GpsPosition` (signed decimal degrees) instead of converting `Telemetry/Latitude` and `Telemetry/Longitude` from NMEA; the N/S and E/W selectors are gone
 * Race Engineer: added a "Telemetry board" row under the map, with the board health panels from the Telemetry Board dashboard. The map is unchanged

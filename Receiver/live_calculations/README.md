@@ -18,7 +18,7 @@ All the scripts read their settings from [config.py](config.py):
 |---|---|---|
 | `influxCredentials` | all | InfluxDB host, port, user, password and database: read from `ifCredentials` in [Receiver/config.yml](../config.yml), so they are always the receiver's |
 | `ROAD_FILE_PATH` | `road_lookup.py` | SolarSim road file, relative to the directory the script is run from |
-| `TDELTA`, `NPOINTS` | `live_power.py` | How far back to query (e.g. `"2h"`) and the maximum number of points |
+| `TDELTA`, `NPOINTS` | `live_power.py` | How far back to query (default `"180d"`; e.g. `"2h"`) and the maximum number of points (default 100000) |
 | `VEHICLE_MASS`, `MOTOR_EFF`, `CRR`, `CDA`, `RHO`, `G` | `live_power.py` | Vehicle and physical constants for the power model |
 
 The InfluxDB settings are not in `config.py`: it reads them from the receiver's [Receiver/config.yml](../config.yml), so the live calculations always use the database the receiver writes to. Change them there.

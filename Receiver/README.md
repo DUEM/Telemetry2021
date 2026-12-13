@@ -86,7 +86,7 @@ In the same measurement, field `CanBusEstimatedKilobitsPerSecond` is the estimat
 * each frame received that was on the CAN bus counts at its exact length on the bus, in bits: start of frame, ID, control bits, data, the CAN CRC, the stuff bits the CAN controller inserts, and the ACK, end of frame and 3-bit gap after it (a standard frame with 8 data bytes is 111 bits before stuffing, up to 135 with it);
 * messages marked `SentOnCanBus` 0 in the DBC files are not counted: the board's own GPS and status messages (in [Telemetry.dbc](../dbc/Telemetry.dbc)), which it sends only to the radio and SD card, not onto the CAN bus. Every other message is counted, including the board's MPPT polls, which do go on the bus. A new message the board only logs needs `SentOnCanBus` 0 too (see [dbc/README.md](../dbc/README.md));
 * each CAN overflow the board reports (the `CanOverflows` signal of its status message, found by that name in the DBC files) is added as one full-length frame (135 bits), because frames lost to an overflow never reach the radio. One overflow can lose more than one frame, so this is still an underestimate when there are overflows;
-* frames lost or damaged on the radio are not counted. Only the lowest 16 bits of each CAN ID are sent, so for an extended (29-bit) ID the stuff bits are worked out from the full ID of the DBC message with the same lowest 16 bits; for one in no DBC file (e.g. the Orion thermistor module, 0xF380 and 0xFF80), the top 13 ID bits are taken as 0, which can change its length by a few bits. No CAN IDs are set in the code.
+* frames lost or damaged on the radio are not counted. Only the lowest 16 bits of each CAN ID are sent, so for an extended (29-bit) ID the stuff bits are worked out from the full ID of the DBC message with the same lowest 16 bits; for an ID above 0x7FF in no DBC file (e.g. the Orion thermistor module, 0xF380 and 0xFF80), the top 13 ID bits are taken as 0, which can change its length by a few bits. No CAN IDs are set in the code.
 
 For example, in Grafana: `SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval)`.
 
@@ -151,7 +151,7 @@ Messages are decoded with [cantools](https://cantools.readthedocs.io/) from the 
 | [wavesculptor_22.dbc](../dbc/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller, driver controls | motor, bus and status messages |
 | [Orion.dbc](../dbc/Orion.dbc) | Orion BMS | `PackParameters` (0x700), `CellTempsDCL` (0x701), `CellVoltages` (0x702) |
 | [MPPT.dbc](../dbc/MPPT.dbc) | MPPTs `Javed` and `Woof`, plus the board's MPPT poll requests | `Javed` (0x771), `Woof` (0x772), `MpptPollJaved` (0x711), `MpptPollWoof` (0x712) |
-| [Telemetry.dbc](../dbc/Telemetry.dbc) | The telemetry board itself | GPS `TimeAndFix` (0xF6), `SpeedAndAngle` (0xF7), `Latitude` (0xF8), `Longitude` (0xF9), `AltitudeAndSatellites` (0xFA), `SystemStatusMessages` (0x111) |
+| [Telemetry.dbc](../dbc/Telemetry.dbc) | The telemetry board itself | GPS `TimeAndFix` (0xF6), `SpeedAndAngle` (0xF7), `AltitudeAndSatellites` (0xFA), `GpsPosition` (0xFB), `SystemStatusMessages` (0x111); `Latitude` (0xF8) and `Longitude` (0xF9) in logs from before December 2026 only |
 
 **What every message and signal means, its unit and scaling, and what to query in Grafana:** see the generated [CAN signal reference (dbc/SIGNALS.md)](../dbc/SIGNALS.md). For an introduction to CAN and DBC files, and how this documentation is maintained, see [dbc/README.md](../dbc/README.md).
 
@@ -160,10 +160,10 @@ How a DBC entry maps to the output:
 * The message name (`BO_ <id> <name>`) becomes the **Item**, e.g. `PackParameters`.
 * The message's sender (the last word of the `BO_` line) becomes the **Source**, e.g. `Orion`.
 * Each signal (`SG_`) becomes one field, using the DBC's scaling, offset and byte order.
-* A signal with the unit `"ascii"` is decoded as a single character instead of a number. This is used for the GPS hemisphere characters `GpsLat` (N/S) and `GpsLon` (E/W).
+* A signal with the unit `"ascii"` is decoded as a single character instead of a number. This is used for the GPS hemisphere characters `GpsLat` (N/S) and `GpsLon` (E/W), in the `Latitude` and `Longitude` messages of logs from before December 2026.
 * Value tables (`VAL_`, e.g. 255 = "Good") are documentation only: the receiver always stores the number, so InfluxDB fields stay numeric.
 
-GPS latitude and longitude are stored **as sent by the GPS**, in NMEA `ddmm.mmmm` format, with the sign in the separate hemisphere character. They are not converted to decimal degrees by the receiver ([live_calculations/road_lookup.py](live_calculations/road_lookup.py) does this conversion).
+The GPS position arrives in `Telemetry/GpsPosition` (0xFB), fields `GpsLatitudeDeg` and `GpsLongitudeDeg`, in signed decimal degrees. Logs from before December 2026 have it instead in `Telemetry/Latitude` and `Telemetry/Longitude`, in NMEA `ddmm.mmmm` format with the sign in the separate hemisphere character; the receiver stores those as sent, and [live_calculations/road_lookup.py](live_calculations/road_lookup.py) converts them.
 
 The tests decode with the same `dbc/` files, so `pytest` catches a DBC change that breaks the expected output.
 

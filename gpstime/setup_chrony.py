@@ -327,7 +327,7 @@ def report_socket(socket_path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Set chrony up to take the laptop's time from the car's GPS "
                                                  "(see gpstime/README.md)")
-    parser.add_argument("--undo", action="store_true", help="put back the files changed by the last set-up")
+    parser.add_argument("--undo", action="store_true", help="put back every file as it was before the first set-up")
     parser.add_argument("--dry-run", action="store_true", help="only show what would change")
     parser.add_argument("--root", type=Path, default=Path("/"), help=argparse.SUPPRESS)  # for the tests
     args = parser.parse_args(argv)

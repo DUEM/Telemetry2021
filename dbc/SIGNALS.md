@@ -463,7 +463,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | From | `Telemetry` |
 | CAN ID | 0x0F6 (246) |
 | Length | 8 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/TimeAndFix"` |
 
@@ -537,7 +537,7 @@ Speed and direction of travel from the GPS. Sent every gps_update ms while the G
 | From | `Telemetry` |
 | CAN ID | 0x0F7 (247) |
 | Length | 8 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/SpeedAndAngle"` |
 
@@ -693,7 +693,7 @@ GPS altitude and the number of satellites in use. Sent every gps_update ms while
 | From | `Telemetry` |
 | CAN ID | 0x0FA (250) |
 | Length | 5 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/AltitudeAndSatellites"` |
 
@@ -743,7 +743,7 @@ GPS position: latitude and longitude from the same fix in one message, so they c
 | From | `Telemetry` |
 | CAN ID | 0x0FB (251) |
 | Length | 8 bytes |
-| Sent every | 2000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | no: the telemetry board only logs it and sends it to the radio |
 | InfluxDB measurement | `"Telemetry/GpsPosition"` |
 
