@@ -34,7 +34,7 @@
         <mxCell id="gpsdata" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeWidth=2;align=left;spacingLeft=10;spacingRight=10;verticalAlign=top;spacingTop=8;fillColor=#ffffff;dashed=1;strokeColor=#b85450;" value="&lt;b&gt;GPS data - NMEA&lt;/b&gt;&lt;br&gt;• Latitude (HH.MM)&lt;br&gt;• Longitude (HHH.MM)&lt;br&gt;• Time - UTC" vertex="1">
           <mxGeometry height="90" width="170" x="50" y="540" as="geometry" />
         </mxCell>
-        <mxCell id="sd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeWidth=2;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;b&gt;SD card&lt;/b&gt;&lt;br&gt;CAN bus log (.bin)" vertex="1">
+        <mxCell id="sd" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeWidth=2;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;b&gt;SD card&lt;/b&gt;&lt;br&gt;CAN bus log (.BIN)&lt;br&gt;GPS NMEA log (.GPS)" vertex="1">
           <mxGeometry height="60" width="170" x="260" y="440" as="geometry" />
         </mxCell>
         <mxCell id="script" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeWidth=2;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;hex CANbus2CSV&lt;/b&gt; (.py)&lt;br&gt;offline conversion" vertex="1">
@@ -79,7 +79,7 @@
         <mxCell id="e4" edge="1" parent="1" source="telem" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endSize=8;strokeWidth=2;fontSize=13;labelBackgroundColor=#ffffff;strokeColor=#b85450;exitX=0.82;exitY=0;entryX=0.5;entryY=1;" target="zigTx" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e5" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endSize=8;strokeWidth=2;fontSize=13;labelBackgroundColor=#ffffff;strokeColor=#333333;exitX=0.7;exitY=1;entryX=0.5;entryY=0;" value="write .bin">
+        <mxCell id="e5" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endSize=8;strokeWidth=2;fontSize=13;labelBackgroundColor=#ffffff;strokeColor=#333333;exitX=0.7;exitY=1;entryX=0.5;entryY=0;" value="write .BIN&lt;br&gt;and .GPS">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="299" y="340" as="sourcePoint" />
             <mxPoint x="300" y="440" as="targetPoint" />
