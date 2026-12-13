@@ -110,14 +110,15 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Bus Voltage 22",
+          "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
       "title": "AVG PACK VOLTAGE",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
     {
       "datasource": {
@@ -213,14 +214,15 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Bus Voltage 22",
+          "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         }
       ],
       "title": "PACK VOLTAGE",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
     {
       "datasource": {
@@ -291,7 +293,7 @@
           "refId": "A",
           "alias": "Heat Sink Temp 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"HeatSinkTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"HeatSinkTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         },
         {
@@ -302,7 +304,7 @@
           "refId": "B",
           "alias": "InternalTemperature (max)",
           "rawQuery": true,
-          "query": "SELECT max(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT max(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         },
         {
@@ -313,7 +315,7 @@
           "refId": "C",
           "alias": "InternalTemperature (mean)",
           "rawQuery": true,
-          "query": "SELECT mean(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         },
         {
@@ -324,7 +326,7 @@
           "refId": "D",
           "alias": "Low Temperature Sensors",
           "rawQuery": true,
-          "query": "SELECT mean(\"LowTemperatureSensors\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"LowTemperatureSensors\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter",
           "resultFormat": "time_series"
         },
         {
@@ -335,7 +337,7 @@
           "refId": "E",
           "alias": "High Temperature Sensor",
           "rawQuery": true,
-          "query": "SELECT mean(\"HighTemperatureSensor\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"HighTemperatureSensor\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -532,14 +534,15 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Bus Voltage 22",
+          "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT last(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
       "title": "LAST PACK VOLTAGE",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
     {
       "datasource": {
@@ -711,7 +714,7 @@
           "refId": "A",
           "alias": "LowCellVoltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"LowCellVoltage\")*30 FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"LowCellVoltage\")*30 FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -790,7 +793,7 @@
           "refId": "A",
           "alias": "Mean",
           "rawQuery": true,
-          "query": "SELECT mean(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         },
         {
@@ -801,7 +804,7 @@
           "refId": "B",
           "alias": "Absolute",
           "rawQuery": true,
-          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -879,7 +882,7 @@
           "refId": "A",
           "alias": "Mean",
           "rawQuery": true,
-          "query": "SELECT mean(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         },
         {
@@ -890,7 +893,7 @@
           "refId": "B",
           "alias": "Absolute",
           "rawQuery": true,
-          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -956,7 +959,7 @@
           "refId": "A",
           "alias": "HighCellVoltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -968,7 +971,7 @@
           "refId": "B",
           "alias": "LowCellVoltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1106,7 +1109,7 @@
       "type": "timeseries"
     }
   ],
-  "refresh": "500ms",
+  "refresh": "1s",
   "schemaVersion": 39,
   "tags": [
     "peri",

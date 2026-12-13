@@ -21,7 +21,7 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
    ▼
  InfluxDB 1.x (database "DUSCiESC")  ◄──►  Receiver/live_calculations (optional)
    ▼
- Grafana dashboards (kept separately, in the peri-grafana folder)
+ Grafana dashboards (Grafana/, to import into Grafana)
 ```
 
 * [SETUP.md](SETUP.md): **building a telemetry laptop from scratch**: Ubuntu (on a laptop, or in a VirtualBox VM with the XBee USB passed through), InfluxDB 1.x, Grafana, and VS Code for development
@@ -29,6 +29,7 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
 * [Receiver/README.md](Receiver/README.md): laptop receiver (configuration, DBC decoding, InfluxDB schema, offline tools, testing without hardware)
 * [dbc/SIGNALS.md](dbc/SIGNALS.md): **what every CAN message and signal means**, its unit, and what to query in Grafana (generated from the DBC files; [dbc/README.md](dbc/README.md) introduces CAN and DBC files for non-specialists)
 * [Receiver/live_calculations/README.md](Receiver/live_calculations/README.md): extra values calculated from the live data (route distance, incline, power)
+* [Grafana/README.md](Grafana/README.md): the Grafana dashboards, what each shows, and how to import them
 * [Client/README.md](Client/README.md): uploading a SolarSim race strategy to InfluxDB
 
 ## Branches
@@ -50,7 +51,7 @@ Both branches' firmware uses the same CANApi submodule commit and the same radio
 | CRC check | **Yes**: corrupted frames are not written to InfluxDB | No |
 | Timestamps | Vehicle GPS time plus the board's `millis()` | Laptop receive time |
 | InfluxDB measurements | One per CAN message, `<Source>/<Item>` (e.g. `Orion/PackParameters`), one field per signal ([schema](Receiver/README.md#influxdb-schema)) | One per signal (e.g. `Pack SOC`), field `Float_value` ([schema](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/README.md#influxdb-schema)) |
-| GPS position | Stored as sent (NMEA `ddmm.mmmm` plus N/S, E/W); converted by `live_calculations` | Converted to decimal degrees in a `location` measurement |
+| GPS position | One `Telemetry/GpsPosition` message from the board, latitude and longitude together in signed decimal degrees (older logs: separate NMEA `ddmm.mmmm` Latitude and Longitude messages) | Separate NMEA Latitude and Longitude messages, converted to decimal degrees in a `location` measurement |
 | Unknown CAN IDs | Stored as `ERROR/ID UNRECOGNISED` | Flagged with sentinel row `99` |
 | Settings | Defaults in [Receiver/config.yml](Receiver/config.yml); the serial port, session name, outputs and InfluxDB database and credentials are asked for at start-up, and the last used answers remembered in `.env` | Prompted for port and file names on each run; InfluxDB settings hardwired in the script |
 | Live output files | Optional Excel, CSV and/or raw `.BIN` (same format as the SD card log), each switched on or off when the receiver starts (defaults in `config.yml`: CSV and BIN on, Excel off); a new date-and-time-named file in `session-logs/` every session | Raw `.BIN` and decoded `.csv` every session (overwritten) |
@@ -62,7 +63,7 @@ For the ESC-CODE version of the race-day steps and limitations, see its [README]
 
 ## First-time setup (telemetry laptop)
 
-_This assumes Ubuntu, InfluxDB 1.x and Grafana are already installed and set up. If they are not, or you are new to Linux, follow [SETUP.md](SETUP.md) instead, which covers everything from a fresh Ubuntu install (including in a VirtualBox VM) to a working test. The Grafana dashboards are not stored in this repository: they are kept in a separate `peri-grafana` folder, with its own README on importing them._
+_This assumes Ubuntu, InfluxDB 1.x and Grafana are already installed and set up. If they are not, or you are new to Linux, follow [SETUP.md](SETUP.md) instead, which covers everything from a fresh Ubuntu install (including in a VirtualBox VM) to a working test. The Grafana dashboards are in [Grafana/](Grafana/); its [README](Grafana/README.md#importing) says how to import them._
 
 ```shell
 git clone -b PERI-PRODUCTION --recurse-submodules git@github.com:DUEM/Telemetry2021.git
@@ -116,7 +117,7 @@ The [live calculations](Receiver/live_calculations/README.md) and the [SolarSim 
    influx -database DUSCiESC -execute 'SHOW MEASUREMENTS'
    ```
 
-5. Open the Grafana dashboard in a browser (Grafana's default address is <http://localhost:3000>).
+5. Open the Grafana dashboards in a browser (Grafana's default address is <http://localhost:3000>). If they are not there yet, import them from [Grafana/](Grafana/README.md#importing).
 
 6. Press **Ctrl-C** to stop the receiver. Any Excel, CSV or BIN output files are closed and saved.
 
@@ -172,6 +173,9 @@ Update the code as above (the `git submodule update --init` step is required, be
 ├── RunTelem.sh                    (starts the receiver: activates ~/virtualenvs/telemetry, runs python3 -m Receiver.LiveTelemetry)
 ├── assets/                        (telemetry-architecture.png and its .drawio source, used above)
 ├── SETUP.md                       (building a telemetry laptop: Ubuntu / VirtualBox, InfluxDB, Grafana, VS Code)
+├── Grafana                        (dashboards to import into Grafana, see Grafana/README.md)
+│   ├── Peri - *.json              (Battery, Electrical, Race Strategy, Race Engineer, Telemetry Board)
+│   └── build_telemetry_dashboard.py (generates the Telemetry Board dashboard)
 ├── dbc/                           (CAN database files used to decode messages, by the receiver and the tests)
 │   ├── README.md                  (CAN and DBC files explained, how to change them)
 │   ├── SIGNALS.md                 (generated reference: every message and signal; do not edit)
@@ -242,19 +246,23 @@ Update the code as above (the `git submodule update --init` step is required, be
 
   To test one MPPT on the bench, power it, connect it to the telemetry board and look for 0x771 (or 0x772) in the board's SD card log. The board also ignores whether its polls were actually sent; checking that in the firmware would rule out the board's side completely.
 * The Orion scalings come from the recorded data and the usual Orion settings, and still need confirming from the Orion BMS profile loaded on Peri. Orion `PackCurrent` is **negative when the battery is discharging**. The MPPT `VoltageOut` and `AmbientTemperature` are still stored as raw values. These and the other gaps are marked `TODO: add ...` in the DBC files and listed at the end of [dbc/SIGNALS.md](dbc/SIGNALS.md#still-to-be-documented).
-* GPS latitude and longitude are stored as sent (NMEA `ddmm.mmmm` with a separate N/S, E/W character), not as decimal degrees, so they cannot be used directly by a Grafana map panel. [road_lookup.py](Receiver/live_calculations/road_lookup.py) does the conversion.
-* Latitude and longitude are sent as separate CAN messages, which can lead to mismatched positions.
+* Logs from before December 2026 (including all iESC 2026 recordings) have the GPS position as separate Latitude and Longitude messages in NMEA `ddmm.mmmm`, with the sign in a separate N/S, E/W character, which a Grafana map panel cannot use directly. The board now sends one GpsPosition message in signed decimal degrees, which the dashboards use. [road_lookup.py](Receiver/live_calculations/road_lookup.py) reads both.
 * If the serial port is lost (e.g. the XBee's USB is unplugged, or a [software-in-the-loop replay](Receiver/README.md#testing-without-hardware-software-in-the-loop-sil) ends), the receiver logs "Serial port lost" and stops as if Ctrl-C had been pressed, saving and closing its outputs. It does not reconnect: plug the XBee back in and start the receiver again.
 
 **Timestamps**
+* Grafana's time range ends at "now" by the laptop's clock, but the data is stamped with the car's GPS time. If the laptop's clock is behind GPS time, the newest data is not shown until the clock catches up, so the dashboards seem to lag. At the track there is usually no internet time to set it from: set it by hand from the GPS time before the session (see [Grafana/README.md](Grafana/README.md#prerequisites)).
 * Until the first valid GPS time message arrives (non-zero day, year 2020 to 2079), timestamps are based on the laptop's clock when the first frame arrived, so they are only as accurate as the laptop's clock. The board sends the GPS time as soon as the GPS module has it, without waiting for a position fix, including in its first message after start-up; with a working backup battery in the GPS module that is within a few seconds of power-up. Without one, the module can take a minute or more to get the time from the satellites.
 
 **Usability**
 * InfluxDB details (host, port, user `admin`, password) are stored in plain text, in [Receiver/config.yml](Receiver/config.yml) (also used by `tools/hex2influx.py`), and separately in `Receiver/live_calculations/config.py` and `Client/upload_solarsim.py`. All use the database `DUSCiESC`; keep them in step if you change it.
 * The Excel output is saved every 10 s (`xlsxSaveInterval`) and when the receiver stops. If the receiver is killed without Ctrl-C, up to that many seconds of rows are missing from the Excel file (the SD card log still has them).
-* The Grafana dashboards are not stored in this repository, but in a separate `peri-grafana` folder.
+* The dashboards in [Grafana/](Grafana/) are not loaded into Grafana automatically: import them again after changing them (see [Grafana/README.md](Grafana/README.md#importing)).
+
+**Dependencies**
+* InfluxDB is reached through the `influxdb` Python client (pinned to 5.3.1 in [Receiver/requirements.txt](Receiver/requirements.txt) and [Receiver/live_calculations/requirements.txt](Receiver/live_calculations/requirements.txt)), which only supports InfluxDB 1.x and is no longer maintained. It works now, but already gives a deprecation warning on recent Python (it uses `datetime.utcfromtimestamp()`) and may stop working on a future Python version. The receiver ([LiveTelemetry.py](Receiver/LiveTelemetry.py), [storer_extension.py](Receiver/storer_extension.py)), [tools/hex2influx.py](tools/hex2influx.py), the live calculations and [Client/upload_solarsim.py](Client/upload_solarsim.py) all use it, so moving to InfluxDB 2.x or later (and its `influxdb-client` library) means changing all of them.
 
 **Firmware**
+* **A few CAN frames are still lost on the car before they are logged or sent: about 0.04 to 0.1% on the bench** (13 December 2026, car parked; about 1 CAN overflow per minute), down from about 3% with the firmware before December 2026 (4 to 21% of the WaveSculptor messages 0x304 to 0x30E). The MCP2515 CAN controller holds only two frames and its interrupt pin is not wired, so the board must read it about every 2 ms during a burst of CAN frames. The board now keeps its SD card log in RAM and writes it to the card between bursts, without waiting for the card (see [Telemetry/README.md](Telemetry/README.md#when-the-sd-card-is-written)); the frames still lost are probably when the SD card flush every `sd_update` ms (10 to 17 ms) coincides with a burst. The status message's CAN Overflows byte counts them. Not yet measured while driving.
 * The firmware has not been updated to the newer CANApi v1.0-beta.3 firmware on the `nick-22Library` branch.
 
 ## History

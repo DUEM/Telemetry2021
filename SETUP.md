@@ -222,7 +222,7 @@ These steps follow the official InfluxData instructions at <https://docs.influxd
 3. Install InfluxDB, and set it up as a **service that starts automatically at every boot**:
    ```shell
    sudo apt update
-   sudo apt install -y influxdb
+   sudo apt install -y influxdb influxdb-client
    sudo systemctl unmask influxdb.service
    sudo systemctl enable --now influxdb
    ```

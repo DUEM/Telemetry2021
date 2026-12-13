@@ -21,6 +21,11 @@ CANHelper::CanMsgHandler CANHandler(MCP_SS);
 // handles on the same chip are safe.
 MCP2515 canController(MCP_SS);
 #define MAX_CAN_FRAMES_PER_LOOP 8 // so GPS, SD and status still run during long bursts
+// The SD card is written only when no CAN frame has been read for this long.
+// The longest gap inside a WaveSculptor burst is about 8 ms (0x307 to 0x317,
+// 12 Dec 2026), and the bursts are 40 to 200 ms apart (see SD.cpp).
+#define CAN_QUIET_MICROS 10000UL
+uint32_t lastCanFrameMicros = 0;  // when readCAN() last read a frame
 
 // Health measurements, sent in the status message and reset after each one
 uint16_t canOverflows = 0;    // times the MCP2515 had to drop a frame (both receive buffers full)
@@ -91,12 +96,14 @@ void loop() {
   flagStatus();   // Check flag
   serviceXBee();  // Send queued radio bytes, without waiting
   readCAN();      // Read all waiting CAN messages and treat accordingly
+  serviceSDLogs(micros() - lastCanFrameMicros > CAN_QUIET_MICROS); // SD writes, between CAN bursts
   //pollSensor();   // Poll additional sensors
 
-  /* Flush SD file at interval defined in config file */
+  /* Flush SD files (save their sizes) at the interval defined in the config
+   * file, at the next quiet moment on the CAN bus */
   if ((millis() - sd_timer) > config.sd_update) {
     sd_timer = millis();
-    flushSDLogs(); // CAN binary log + raw NMEA log
+    requestSDFlush(); // CAN binary log + raw NMEA log
     DEBUG_PRINTLN("SD Flush");
   }
 
@@ -115,6 +122,11 @@ void loop() {
     setMaxLoopTimeStatus(maxLoopMs > 255 ? 255 : maxLoopMs);
     setRadioDropsStatus(xbeeDrops > 255 ? 255 : xbeeDrops);
     updateStatus();
+    if (sdForcedWrites) {
+      DEBUG_PRINT("SD blocks written without a quiet moment: ");
+      DEBUG_PRINTLN(sdForcedWrites);
+      sdForcedWrites = 0;
+    }
     canOverflows = 0;
     maxLoopMicros = 0;
     xbeeDrops = 0;
@@ -178,6 +190,7 @@ void readCAN()
    * SD card and status work in loop(). */
   for (uint8_t n = 0; n < MAX_CAN_FRAMES_PER_LOOP && canController.checkReceive(); n++) {
     CANHandler.read();
+    lastCanFrameMicros = micros();
   }
 
   /* Count frames the MCP2515 had to drop because both receive buffers were

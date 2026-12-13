@@ -104,7 +104,7 @@
           "refId": "A",
           "alias": "Driver Set Speed 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"DriverSetSpeed\")*3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"DriverSetSpeed\")*3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -170,7 +170,7 @@
           "refId": "A",
           "alias": "Motor Velocity 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"MotorVelocity\")*3.6*0.558*3.141/60 FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"MotorVelocity\")*3.6*0.558*3.141/60 FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -353,12 +353,13 @@
           "refId": "A",
           "alias": "Driver Set Dial Current",
           "rawQuery": true,
-          "query": "SELECT mean(\"DriverSetDialCurrent\")*100 FROM \"DriverControls/DialCurrent\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"DriverSetDialCurrent\")*100 FROM \"DriverControls/DialCurrent\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
       "title": "Set Dial Current (AVG)",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Average over the dashboard's whole time range (the time picker, top right)."
     },
     {
       "datasource": {
@@ -423,7 +424,7 @@
           "refId": "A",
           "alias": "Driver Set Dial Current",
           "rawQuery": true,
-          "query": "SELECT last(\"DriverSetDialCurrent\")*100 FROM \"DriverControls/DialCurrent\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"DriverSetDialCurrent\")*100 FROM \"DriverControls/DialCurrent\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -641,7 +642,7 @@
           "refId": "A",
           "alias": "Pack SOC",
           "rawQuery": true,
-          "query": "SELECT mean(\"PackSoc\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackSoc\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -712,7 +713,7 @@
           "refId": "A",
           "alias": "Phase B Current 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"PhaseBCurrent\") FROM /^Tritium\\/PhaseCurrent(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PhaseBCurrent\") FROM /^Tritium\\/PhaseCurrent(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -923,7 +924,7 @@
           "refId": "C",
           "alias": "Bus Current 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusCurrent\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"BusCurrent\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -935,7 +936,7 @@
           "refId": "D",
           "alias": "Bus Voltage 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1036,7 +1037,7 @@
           "refId": "A",
           "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -1110,7 +1111,7 @@
           "refId": "A",
           "alias": "LowCellVoltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -1308,7 +1309,7 @@
           "refId": "A",
           "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1320,7 +1321,7 @@
           "refId": "B",
           "alias": "Pack Current",
           "rawQuery": true,
-          "query": "SELECT mean(\"PackCurrent\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackCurrent\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1403,7 +1404,7 @@
           "refId": "A",
           "alias": "Bus Current 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusCurrent\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"BusCurrent\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1415,7 +1416,7 @@
           "refId": "B",
           "alias": "Bus Voltage 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1713,7 +1714,7 @@
           "refId": "A",
           "alias": "Motor Temp 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"MotorTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"MotorTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -1780,7 +1781,7 @@
           "refId": "D",
           "alias": "Bus Voltage 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1792,7 +1793,7 @@
           "refId": "E",
           "alias": "Bus Current 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusCurrent\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"BusCurrent\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1815,7 +1816,7 @@
           "refId": "F",
           "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1827,7 +1828,7 @@
           "refId": "G",
           "alias": "Pack Current",
           "rawQuery": true,
-          "query": "SELECT mean(\"PackCurrent\") FROM \"Orion/PackParameters\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackCurrent\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -1859,7 +1860,7 @@
       "description": "Solar power estimate = motor controller power + battery (Orion) power. Battery power is negative while the battery is discharging, positive while it is charging."
     }
   ],
-  "refresh": "",
+  "refresh": "1s",
   "schemaVersion": 39,
   "tags": [
     "peri",
