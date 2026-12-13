@@ -60,6 +60,8 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
     records them in InfluxDB (measurement Receiver/RadioLink, laptop time)
     once the first frame has arrived, both as floats with 1 k = 1024:
     * KilobytesPerSecond: the radio bandwidth, kilobytes received per second;
+    * FramesPerSecond: frames received per second, every message from the
+      board whether or not it then passes its CRC check;
     * CanBusEstimatedKilobitsPerSecond: the estimated CAN bus load on the car, kilobits
       per second, from the exact bus length of each frame received plus one
       full-length frame per CAN overflow the board reports (see
@@ -69,6 +71,7 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
     assembler = FrameAssembler()
     frameBuffer = bytearray()
     bytes_received = 0  # since the last bandwidth log line
+    frames_received = 0  # since the last bandwidth log line
     can_load = CanBusLoad()  # CAN bus bits since the last bandwidth log line
     last_bandwidth_log = time.monotonic()
     while keep_running():
@@ -84,6 +87,7 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
             if byte == END_OF_FRAME_MARKER[0]:
                 for frame in assembler.push(frameBuffer):
                     can_load.add_frame(frame)
+                    frames_received += 1
                     store(frame)
                 frameBuffer = bytearray()  # reset buffer
             else:
@@ -95,8 +99,10 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
             kilobytes_per_second = bytes_received / elapsed / 1024.0  # kB/s (1 kB = 1024 bytes), always a float
             can_kilobits_per_second = can_load.take_bits() / elapsed / 1024.0  # kbit/s (1 kbit = 1024 bits)
             store_stats({"KilobytesPerSecond": kilobytes_per_second,
+                         "FramesPerSecond": frames_received / elapsed,
                          "CanBusEstimatedKilobitsPerSecond": can_kilobits_per_second}, datetime.now(timezone.utc))
             bytes_received = 0
+            frames_received = 0
             last_bandwidth_log = time.monotonic()
     for frame in assembler.flush():  # pieces held back when the loop stopped
         store(frame)
