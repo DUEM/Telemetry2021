@@ -35,7 +35,7 @@ So every query was rewritten. The mapping used:
 | `Driver Set Speed 22` | `DriverControls/SpeedValCurrVal` | `DriverSetSpeed` (motor rpm) |
 | `Driver Set Dial Current` | `DriverControls/DialCurrent` | `DriverSetDialCurrent` (0 to 1) |
 | `Pack Inst. Voltage`, `Pack Current`, `Pack SOC` | `Orion/PackParameters` | `PackInstVoltage` (V), `PackCurrent` (A), `PackSoc` (%) |
-| `LowCellVoltage`, `HighCellVoltage`, `InternalTemperature` | `Orion/CellVoltages` | same names (V, V, degC) |
+| `LowCellVoltage`, `HighCellVoltage`, `InternalTemperature` | `Orion/CellVoltages` | `LowCellVoltage`, `HighCellVoltage` (V); `InternalTemperature` is no longer sent (December 2026 Orion profile) |
 | `High Temperature Sensor`, `Low Temperature Sensors` | `Orion/CellTempsDCL` | `HighTemperatureSensor`, `LowTemperatureSensors` (degC) |
 | `location` | `Telemetry/GpsPosition` | `GpsLatitudeDeg`, `GpsLongitudeDeg` |
 | `Bus Voltage 20`, `Bus Current 20`, `Phase B Current 20` | none: Peri has one motor controller | removed (see below) |
@@ -101,8 +101,8 @@ The dashboards no longer contain the ESC Grafana's data source ID (which would n
 * **Speeds** are calculated from motor rpm as `rpm x 3.6 x 0.558 x 3.141 / 60` (km/h, for a 0.558 m wheel). The recordings confirm that the motor controller is set up with the same wheel size, so `Tritium/Velocity` field `VehicleVelocity` (m/s) could be used directly instead.
 * **Battery, Minimum pack voltage, 30 × lowest cell** is the lowest cell voltage x 30, i.e. assumes 30 cells in series. The recordings agree (pack voltage / average cell voltage = 30).
 * **Battery, Temps** mixes the motor controller heatsink temperature with battery temperatures on a 0 to 40 degC scale.
-* The Orion scalings (pack current, cell voltages, temperatures) come from the recordings and the usual Orion settings; they still need confirming from the Orion BMS profile loaded on Peri.
-* **Orion message IDs:** the receiver decodes `Orion/CellTempsDCL` at CAN ID 0x701 and `Orion/CellVoltages` at 0x702 (`dbc/Orion.dbc`). The receiver log of 15 November 2026 has neither ID, but has an Orion message at 0x6F9 whose contents look like `CellTempsDCL`. If the Orion profile now sends these messages at different IDs, the panels that use them (the cell voltage, cell temperature and Orion internal temperature panels, mostly on Battery) show no data until `dbc/Orion.dbc` is updated to match. The dashboards need no change: they use message names, not IDs.
+* **Orion BMS profile of December 2026** (`dbc/Orion.dbc`, from `20261312_Orion_CANBUS.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are sent as **1 byte** at 0.0001 V, so they read at most 0.0255 V. The cell voltage panels (Battery; Lowest cell voltage on Electrical) show no useful value until the profile sends them as 2 bytes and `dbc/Orion.dbc` is updated to match. Pack current and the temperatures are decoded as signed, as the Orion BMS sends them; check them, the new charge current limit and pack power, and the 200 ms pack summary on the car.
+* The BMS internal temperature (`InternalTemperature`) and the discharge current limit (`PackDcl`) are no longer sent, so the Battery temperature panels no longer show the BMS internal temperature.
 
 ## Not tested
 
@@ -186,6 +186,7 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * Race Engineer map: the last 300 GPS fixes (light purple) joined by a light blue line, the latest fix in red, zoomed to fit them; it used to plot every point in the time range, averaged per pixel, in dark purple, over a fixed view of Durham
 * Telemetry Board: new "Laptop clock vs GPS time" row: the laptop clock minus GPS time, now and over time (`LaptopClockOffsetSeconds` in `Receiver/RadioLink`, recorded by the receiver from December 2026)
 * Race Engineer: renamed from "Peri - Race Engineer - WORKING" (file `Peri - Race Engineer - WORKING.json`); the UID is unchanged, so importing it with **Overwrite** replaces the old one in Grafana
+* Battery, for the December 2026 Orion BMS profile: Temperatures and Cell temperatures no longer show the BMS internal temperature (no longer sent); new Charge current limit and Pack power stats beside the state of charge graph; new "Which sensors and cells" row with the hottest and coldest temperature sensor, the highest and lowest cell, and the charge current limit and pack power over time. The cell voltage panels (Battery, Electrical) say in their descriptions that the profile sends cell voltages as 1 byte
 
 **All dashboards**
 

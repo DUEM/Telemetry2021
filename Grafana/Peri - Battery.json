@@ -301,28 +301,6 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "refId": "B",
-          "alias": "BMS internal, highest (Orion/BMS)",
-          "rawQuery": true,
-          "query": "SELECT max(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        },
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "C",
-          "alias": "BMS internal (Orion/BMS)",
-          "rawQuery": true,
-          "query": "SELECT last(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        },
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
           "refId": "D",
           "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
@@ -349,7 +327,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Displays the highest,lowest and internal temperatures within the battery",
+      "description": "Highest and lowest readings of the battery's temperature sensors (HighTemperatureSensor, LowTemperatureSensors, Orion/CellTempsDCL).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -452,17 +430,6 @@
           "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
           "query": "SELECT mean(\"HighTemperatureSensor\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
-          "resultFormat": "time_series"
-        },
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "C",
-          "alias": "BMS internal (Orion/BMS)",
-          "rawQuery": true,
-          "query": "SELECT mean(\"InternalTemperature\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         }
       ],
@@ -720,7 +687,7 @@
       ],
       "title": "Minimum pack voltage, 30 \u00d7 lowest cell (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Estimated pack voltage if every cell were at the lowest cell voltage: LowCellVoltage x 30, i.e. assumes 30 cells in series. Check this matches Peri's pack."
+      "description": "Estimated pack voltage if every cell were at the lowest cell voltage: LowCellVoltage x 30, i.e. assumes 30 cells in series. Check this matches Peri's pack. With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
     },
     {
       "datasource": {
@@ -809,7 +776,8 @@
         }
       ],
       "title": "Highest cell voltage (V) \u2013 Orion/BMS",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
     },
     {
       "datasource": {
@@ -898,7 +866,8 @@
         }
       ],
       "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
     },
     {
       "datasource": {
@@ -1001,7 +970,8 @@
         }
       ],
       "title": "Cell voltage spread, highest \u2212 lowest (V) \u2013 Orion/BMS",
-      "type": "stat"
+      "type": "stat",
+      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
     },
     {
       "datasource": {
@@ -1119,7 +1089,8 @@
         }
       ],
       "title": "Highest and lowest cell voltage (V) \u2013 Orion/BMS",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
     },
     {
       "type": "row",
@@ -1345,6 +1316,428 @@
           "alias": "Relay state (Orion/BMS)"
         }
       ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "The most current the BMS currently allows into the battery: charging, regenerative braking and the solar array (PackCcl, Orion/CellTempsDCL). At 0 A the BMS allows no charging.",
+      "id": 26,
+      "type": "stat",
+      "title": "Charge current limit (A) \u2013 Orion/BMS",
+      "gridPos": {
+        "h": 9,
+        "w": 3,
+        "x": 12,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "amp"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"PackCcl\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Battery pack power reported by the BMS (PackPower, Orion/CellVoltages), 0.1 kW steps. Always positive: it does not show whether the battery is charging or discharging (see the pack current on Electrical).",
+      "id": 27,
+      "type": "stat",
+      "title": "Pack power (kW) \u2013 Orion/BMS",
+      "gridPos": {
+        "h": 9,
+        "w": 3,
+        "x": 15,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "kwatt",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"PackPower\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "id": 28,
+      "panels": [],
+      "title": "Which sensors and cells",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Numbers of the battery temperature sensors (thermistors) with the highest and lowest readings (HighThermistorId, LowThermistorId, Orion/CellTempsDCL). Their temperatures are in the Temperatures panels.",
+      "id": 29,
+      "type": "stat",
+      "title": "Hottest and coldest temperature sensor \u2013 Orion/BMS",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Hottest",
+          "rawQuery": true,
+          "query": "SELECT last(\"HighThermistorId\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "alias": "Coldest",
+          "rawQuery": true,
+          "query": "SELECT last(\"LowThermistorId\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Numbers of the cells with the highest and lowest voltages (HighCellId, LowCellId, Orion/CellVoltages). Their voltages are in the cell voltage panels.",
+      "id": 30,
+      "type": "stat",
+      "title": "Highest and lowest cell \u2013 Orion/BMS",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Highest",
+          "rawQuery": true,
+          "query": "SELECT last(\"HighCellId\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "alias": "Lowest",
+          "rawQuery": true,
+          "query": "SELECT last(\"LowCellId\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Charge current limit (PackCcl, Orion/CellTempsDCL, left axis) and pack power (PackPower, Orion/CellVoltages, right axis) over time.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 1,
+          "fieldMinMax": false,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "amp"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pack power (kW)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "kwatt"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 12,
+        "y": 33
+      },
+      "id": 31,
+      "options": {
+        "legend": {
+          "calcs": [
+            "last"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Charge current limit (A)",
+          "rawQuery": true,
+          "query": "SELECT mean(\"PackCcl\") FROM \"Orion/CellTempsDCL\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "alias": "Pack power (kW)",
+          "rawQuery": true,
+          "query": "SELECT mean(\"PackPower\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series"
+        }
+      ],
+      "title": "Charge current limit (A) and pack power (kW) \u2013 Orion/BMS",
+      "type": "timeseries"
     }
   ],
   "refresh": "1s",

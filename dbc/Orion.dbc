@@ -40,49 +40,53 @@ BO_ 1792 PackParameters: 8 Orion
  SG_ PackCurrent : 7|16@0- (0.1,0) [-3276.8|3276.7] "A" Vector__XXX
  SG_ PackInstVoltage : 23|16@0+ (0.1,0) [0|6553.5] "V" Vector__XXX
  SG_ PackSoc : 39|8@0+ (0.5,0) [0|100] "%" Vector__XXX
- SG_ RelayState : 47|16@0+ (1,0) [0|0] "" Vector__XXX
- SG_ Checksum : 63|8@0+ (1,0) [0|0] "" Vector__XXX
+ SG_ RelayState : 47|16@0+ (1,0) [0|65535] "" Vector__XXX
+ SG_ Checksum : 63|8@0+ (1,0) [0|255] "" Vector__XXX
 
 BO_ 1793 CellTempsDCL: 8 Orion
- SG_ PackDcl : 7|16@0- (1,0) [0|0] "A" Vector__XXX
- SG_ Unknown : 23|16@0- (1,0) [0|0] "" Vector__XXX
+ SG_ HighThermistorId : 7|16@0+ (1,0) [0|65535] "" Vector__XXX
+ SG_ LowThermistorId : 23|16@0+ (1,0) [0|65535] "" Vector__XXX
  SG_ HighTemperatureSensor : 39|8@0- (1,0) [-128|127] "C" Vector__XXX
  SG_ LowTemperatureSensors : 47|8@0- (1,0) [-128|127] "C" Vector__XXX
- SG_ Blank : 55|8@0- (1,0) [0|0] "" Vector__XXX
- SG_ Checksum : 63|8@0+ (1,0) [0|0] "" Vector__XXX
+ SG_ PackCcl : 55|8@0+ (1,0) [0|255] "A" Vector__XXX
+ SG_ Checksum : 63|8@0+ (1,0) [0|255] "" Vector__XXX
 
 BO_ 1794 CellVoltages: 8 Orion
- SG_ LowCellVoltage : 7|16@0+ (0.0001,0) [0|6.5535] "V" Vector__XXX
- SG_ HighCellVoltage : 23|16@0+ (0.0001,0) [0|6.5535] "V" Vector__XXX
- SG_ InternalTemperature : 39|8@0+ (1,0) [0|255] "C" Vector__XXX
- SG_ Blank5 : 47|8@0+ (1,0) [0|0] "" Vector__XXX
- SG_ Blank : 55|8@0+ (1,0) [0|0] "" Vector__XXX
- SG_ Checksum : 63|8@0+ (1,0) [0|0] "" Vector__XXX
+ SG_ HighCellVoltage : 7|8@0+ (0.0001,0) [0|0.0255] "V" Vector__XXX
+ SG_ LowCellVoltage : 15|8@0+ (0.0001,0) [0|0.0255] "V" Vector__XXX
+ SG_ HighCellId : 23|8@0+ (1,0) [0|255] "" Vector__XXX
+ SG_ LowCellId : 31|8@0+ (1,0) [0|255] "" Vector__XXX
+ SG_ PackPower : 39|8@0+ (0.1,0) [0|25.5] "kW" Vector__XXX
+ SG_ Blank1 : 47|8@0+ (1,0) [0|255] "" Vector__XXX
+ SG_ Blank2 : 55|8@0+ (1,0) [0|255] "" Vector__XXX
+ SG_ Blank3 : 63|8@0+ (1,0) [0|255] "" Vector__XXX
 
 
-CM_ BU_ Orion "Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility, so the scaling of every signal depends on the profile loaded on Peri's BMS.";
-CM_ BO_ 1792 "Battery pack summary: current, voltage, state of charge and relay states.";
-CM_ SG_ 1792 PackCurrent "Battery pack current, signed, 0.1 A per bit. NEGATIVE while the battery is supplying current (discharging), positive while it is charging: the opposite of the usual Orion setting. Evidence: the 16 BIN captures in  (Aug to Nov 2026): 53 % of raw values are above 32767, i.e. negative as a signed value; in iESC2026_raceday1.BIN, while the motor controller draws more than 5 A from the DC bus, the pack current is negative in 4068 of 4083 cases and about 0.95 times the bus current (the rest supplied by the solar array).";
-CM_ SG_ 1792 PackInstVoltage "Total battery pack voltage, measured right now (instantaneous), 0.1 V per bit. Evidence: in the iESC 2026 recording ESC_2026_0638AM.BIN the raw value ranges from 1103 to 1301 while the motor controller's DC bus voltage ranges from 109.4 to 130.1 V, the usual Orion setting.";
-CM_ SG_ 1792 PackSoc "Battery state of charge: how full the battery is, 0.5 % per bit. Evidence: in the iESC 2026 recording ESC_2026_0638AM.BIN the raw value ranges from 11 to 200, i.e. at most 100 %, the usual Orion setting.";
-CM_ SG_ 1792 RelayState "Which of the BMS's relay and contactor outputs are on, one bit each. TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri.";
-CM_ SG_ 1792 Checksum "Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 184) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri.";
-CM_ BO_ 1793 "Discharge current limit and pack temperatures.";
-CM_ SG_ 1793 PackDcl "Discharge current limit: the most current the BMS currently allows to be drawn from the pack, 1 A per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): always 120.";
-CM_ SG_ 1793 Unknown "Not known. Evidence: the 16 BIN captures in  (Aug to Nov 2026): 0 to 120, usually 120 (the same as PackDcl), so it may be the charge current limit. TODO: add what the Orion BMS profile loaded on Peri sends in bytes 2 and 3 of this message.";
-CM_ SG_ 1793 HighTemperatureSensor "Highest reading of the pack's temperature sensors, signed, 1 degC per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 24 to 43 degC.";
-CM_ SG_ 1793 LowTemperatureSensors "Lowest reading of the pack's temperature sensors, signed, 1 degC per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 11 to 26 degC.";
-CM_ SG_ 1793 Blank "Not used.";
-CM_ SG_ 1793 Checksum "Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 185) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri.";
-CM_ BO_ 1794 "Lowest and highest cell voltages in the pack, and the temperature inside the BMS.";
-CM_ SG_ 1794 LowCellVoltage "Voltage of the lowest cell in the pack, 0.0001 V per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 3.33 to 4.39 V; the pack voltage divided by the average cell voltage gives 30 cells in series.";
-CM_ SG_ 1794 HighCellVoltage "Voltage of the highest cell in the pack, 0.0001 V per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 3.70 to 4.46 V.";
-CM_ SG_ 1794 InternalTemperature "Temperature inside the BMS unit, 1 degC per bit (the usual Orion setting; not yet confirmed from the Orion BMS profile loaded on Peri). Evidence: the 16 BIN captures in  (Aug to Nov 2026): 21 to 50 degC.";
-CM_ SG_ 1794 Blank5 "Not used (byte 5).";
-CM_ SG_ 1794 Blank "Not used (byte 6).";
-CM_ SG_ 1794 Checksum "Checksum added by the Orion BMS: in every frame of Tests/data/NRT.BIN (iESC 2026 qualifying) it equals (sum of bytes 0 to 6 + 0) & 0xFF. TODO: add the checksum definition from the Orion BMS profile loaded on Peri.";
+CM_ BU_ Orion "Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility; this file follows the Orion BMS profile 20261312_Orion_CANBUS.dbc (December 2026), with the names kept as they were so the InfluxDB measurements and the Grafana dashboards are unchanged.";
+CM_ BO_ 1792 "Battery pack summary: current, voltage, state of charge and relay states. The profile sends it every 200 ms.";
+CM_ SG_ 1792 PackCurrent "Battery pack current, signed, 0.1 A per bit (the profile's Pack_Current). The profile export marks it unsigned, but the Orion BMS sends the pack current as a signed value, so it is decoded as signed: on Peri it is NEGATIVE while the battery is supplying current (discharging) and positive while it is charging.";
+CM_ SG_ 1792 PackInstVoltage "Total battery pack voltage, measured right now (instantaneous), 0.1 V per bit (the profile's Pack_Inst_Voltage).";
+CM_ SG_ 1792 PackSoc "Battery state of charge: how full the battery is, 0.5 % per bit (the profile's Pack_SOC).";
+CM_ SG_ 1792 RelayState "Which of the BMS's relay and contactor outputs are on, one bit each (the profile's Relay_State). TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri.";
+CM_ SG_ 1792 Checksum "Checksum added by the Orion BMS: (sum of bytes 0 to 6 + 184) & 0xFF. The profile export calls this byte Fan_Speed with an offset of 1720, which is how the Orion utility exports the checksum: 1720 & 0xFF = 184, the checksum seed of this message.";
+CM_ BO_ 1793 "Pack temperatures, which thermistors read them, and the charge current limit. The profile sends it every 504 ms. (The name is kept from the earlier profile, which sent the discharge current limit here.)";
+CM_ SG_ 1793 HighThermistorId "Number of the thermistor (temperature sensor) with the highest reading (the profile's High_Thermistor_ID).";
+CM_ SG_ 1793 LowThermistorId "Number of the thermistor (temperature sensor) with the lowest reading (the profile's Low_Thermistor_ID).";
+CM_ SG_ 1793 HighTemperatureSensor "Highest reading of the pack's temperature sensors, 1 degC per bit (the profile's High_Temperature). The profile export marks it unsigned, but the Orion BMS sends temperatures as signed values, so it is decoded as signed (below 0 degC reads correctly).";
+CM_ SG_ 1793 LowTemperatureSensors "Lowest reading of the pack's temperature sensors, 1 degC per bit (the profile's Low_Temperature). Decoded as signed, as HighTemperatureSensor.";
+CM_ SG_ 1793 PackCcl "Charge current limit: the most current the BMS currently allows into the pack (charging, including regenerative braking and the solar array), 1 A per bit (the profile's Pack_CCL).";
+CM_ SG_ 1793 Checksum "Checksum added by the Orion BMS: (sum of bytes 0 to 6 + 185) & 0xFF. The profile export calls this byte Blank with an offset of 1721: 1721 & 0xFF = 185, the checksum seed of this message.";
+CM_ BO_ 1794 "Highest and lowest cell voltages, which cells they are, and the pack power. The profile sends it every 504 ms.";
+CM_ SG_ 1794 HighCellVoltage "Voltage of the highest cell in the pack, 0.0001 V per bit, 1 byte (the profile's High_Cell_Voltage). One byte at 0.0001 V can only hold 0 to 0.0255 V, so a real cell voltage (about 3 to 4.2 V) cannot be read from it. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it.";
+CM_ SG_ 1794 LowCellVoltage "Voltage of the lowest cell in the pack, 0.0001 V per bit, 1 byte (the profile's Low_Cell_Voltage). Same limit as HighCellVoltage. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it.";
+CM_ SG_ 1794 HighCellId "Number of the cell with the highest voltage (the profile's High_Cell_Voltage_ID).";
+CM_ SG_ 1794 LowCellId "Number of the cell with the lowest voltage (the profile's Low_Cell_Voltage_ID).";
+CM_ SG_ 1794 PackPower "Battery pack power, 0.1 kW per bit, unsigned (the profile's Pack_kW_Power): 0 to 25.5 kW, and it cannot show the direction (charging or discharging).";
+CM_ SG_ 1794 Blank1 "Not used (byte 5; the profile's first Blank).";
+CM_ SG_ 1794 Blank2 "Not used (byte 6; the profile's second Blank).";
+CM_ SG_ 1794 Blank3 "Byte 7 (the profile's third Blank). In the earlier profile this byte held the Orion checksum, (sum of bytes 0 to 6 + 0) & 0xFF, and the profile's zero offset here matches that seed, so it is probably still the checksum.";
 BA_DEF_ BO_  "GenMsgCycleTime" INT 0 65535;
 BA_DEF_DEF_  "GenMsgCycleTime" 0;
-BA_ "GenMsgCycleTime" BO_ 1792 500;
-BA_ "GenMsgCycleTime" BO_ 1793 500;
-BA_ "GenMsgCycleTime" BO_ 1794 500;
+BA_ "GenMsgCycleTime" BO_ 1792 200;
+BA_ "GenMsgCycleTime" BO_ 1793 504;
+BA_ "GenMsgCycleTime" BO_ 1794 504;

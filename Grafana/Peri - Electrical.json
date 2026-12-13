@@ -1021,7 +1021,8 @@
         }
       ],
       "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Voltage of the lowest cell in the pack (LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
     },
     {
       "datasource": {
