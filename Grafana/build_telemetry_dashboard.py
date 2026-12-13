@@ -200,14 +200,25 @@ def telemetry_dashboard():
                         description="Radio Drops status byte, added up per interval: messages left out of the radio "
                                     "stream because the board's radio send queue was full. Should be 0." + OLD_FW))
     y += 8
+    right_axis = [{"matcher": {"id": "byName", "options": name},
+                   "properties": [{"id": "custom.axisPlacement", "value": "right"}]}
+                  for name in ("Status messages (expect 2)", "GPS time messages (expect 1)")]
     p.append(timeseries("Messages received per second (radio link)",
-                        [(f'SELECT count("Power")/10 FROM {STATUS} WHERE $timeFilter GROUP BY time(10s) fill(0)', "Status (expect 2)"),
-                         (f'SELECT count("GpsHour")/10 FROM {TIME} WHERE $timeFilter GROUP BY time(10s) fill(0)', "GPS time (expect 1000 / gps_update)")],
-                        0, y, 12, min_=0, stepped=True,
-                        description="Messages the receiver got from the board per second, in 10 s steps. Status "
-                                    "messages are sent every status_update ms (500 ms, so 2 per second) and GPS time "
-                                    "every gps_update ms (1000 ms, so 1 per second) once the GPS has the time. Dips "
-                                    "are radio losses or dropouts; 0 means the board is off or out of range."))
+                        [('SELECT mean("FramesPerSecond") FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval) fill(none)',
+                          "All messages"),
+                         (f'SELECT 1000 / mean("elapsed") FROM (SELECT elapsed("Power", 1ms) FROM {STATUS} WHERE $timeFilter) '
+                          'WHERE $timeFilter GROUP BY time($__interval) fill(none)', "Status messages (expect 2)"),
+                         (f'SELECT 1000 / mean("elapsed") FROM (SELECT elapsed("GpsHour", 1ms) FROM {TIME} WHERE $timeFilter) '
+                          'WHERE $timeFilter GROUP BY time($__interval) fill(none)', "GPS time messages (expect 1)")],
+                        0, y, 12, min_=0, overrides=right_axis,
+                        description="Left axis: every message (frame) the receiver got from the board per second, "
+                                    "recorded by the receiver every bandwidthLogInterval (5 s) in Receiver/RadioLink "
+                                    "(FramesPerSecond). Right axis: status and GPS time messages per second, worked "
+                                    "out from the time between consecutive messages, so the latest interval is not "
+                                    "shown low just because it has not finished. Status messages are sent every "
+                                    "status_update ms (500 ms, so 2 per second) and GPS time every gps_update ms "
+                                    "(1000 ms, so 1 per second) once the GPS has the time. Dips are radio losses or "
+                                    "dropouts; a gap means the board is off or out of range."))
     p.append(timeseries("Receiver errors",
                         [('SELECT count("ID") FROM "ERROR/ID UNRECOGNISED" WHERE $timeFilter GROUP BY time($__interval) fill(none)', "CAN ID not in the DBC files"),
                          ('SELECT count("ID") FROM "ERROR/DLC MISMATCH" WHERE $timeFilter GROUP BY time($__interval) fill(none)', "DLC mismatch"),
@@ -219,7 +230,7 @@ def telemetry_dashboard():
                                     "they are not counted here."))
     y += 8
 
-    p.append(row("GPS (0xF6 to 0xFA)", y)); y += 1
+    p.append(row("GPS (0xF6 to 0xFB)", y)); y += 1
     p.append(stat("Fix quality", [(last("GpsFixquality", TIME), None)], 0, y, 4,
                   mappings=[vmap({0: ("Invalid", "red"), 1: ("GPS", "green"), 2: ("Differential GPS", "green")})],
                   th=thresholds(("text", None)), description="NMEA fix quality from the TimeAndFix message."))
@@ -233,17 +244,15 @@ def telemetry_dashboard():
     # The hemisphere is sent as an ASCII code (N 78, S 83, E 69, W 87). No valid
     # ddmm.mmmm value is 69, 78, 83 or 87 (the minutes would be over 59), so the
     # mappings cannot change the position value shown next to it.
-    p.append(stat("Latitude (NMEA)",
-                  [('SELECT last("GpsLatitude") AS "ddmm.mmmm", last("GpsLat") AS "N/S" FROM "Telemetry/Latitude" WHERE $timeFilter', None)],
-                  16, y, 4, decimals=4, color_mode="none", text_mode="value_and_name",
-                  mappings=[vmap({78: ("N", "text"), 83: ("S", "text")})],
-                  description="Latitude as sent: NMEA ddmm.mmmm (degrees and minutes) and the hemisphere (GpsLat). "
-                              "The Race Engineer dashboard's map converts it to decimal degrees. Sent only with a fix."))
-    p.append(stat("Longitude (NMEA)",
-                  [('SELECT last("GpsLongitude") AS "dddmm.mmmm", last("GpsLon") AS "E/W" FROM "Telemetry/Longitude" WHERE $timeFilter', None)],
-                  20, y, 4, decimals=4, color_mode="none", text_mode="value_and_name",
-                  mappings=[vmap({69: ("E", "text"), 87: ("W", "text")})],
-                  description="Longitude as sent: NMEA dddmm.mmmm and the hemisphere (GpsLon). Sent only with a fix."))
+    p.append(stat("Latitude",
+                  [('SELECT last("GpsLatitudeDeg") AS "Latitude" FROM "Telemetry/GpsPosition" WHERE $timeFilter', None)],
+                  16, y, 4, decimals=7, color_mode="none", text_mode="value",
+                  description="Latitude in decimal degrees from GpsPosition (0x0FB), positive north. Sent only with a fix."))
+    p.append(stat("Longitude",
+                  [('SELECT last("GpsLongitudeDeg") AS "Longitude" FROM "Telemetry/GpsPosition" WHERE $timeFilter', None)],
+                  20, y, 4, decimals=7, color_mode="none", text_mode="value",
+                  description="Longitude in decimal degrees from GpsPosition (0x0FB), positive east (negative in the UK "
+                              "west of Greenwich). Sent only with a fix."))
     y += 4
     p.append(timeseries("GPS speed vs motor controller speed",
                         [(f'SELECT mean("GpsSpeed")*1.852 FROM {SPEED} WHERE $timeFilter GROUP BY time($__interval) fill(none)', "GPS"),
@@ -269,6 +278,8 @@ def telemetry_dashboard():
                         description="The status bytes over time, as raw values (see each legend entry for what they mean)."))
     y += 8
 
+    p += bandwidth_panels(y)
+
     return {
         "__inputs": [{"name": "DS_INFLUXDB", "label": "InfluxDB", "description": "InfluxDB 1.x, database DUSCiESC",
                       "type": "datasource", "pluginId": "influxdb", "pluginName": "InfluxDB"}],
@@ -281,13 +292,69 @@ def telemetry_dashboard():
                                   "name": "Annotations & Alerts", "type": "dashboard"}]},
         "description": "The telemetry board itself: whether it is keeping up with the CAN bus and the radio, its "
                        "status bytes, the GPS, and the receiver's decoding errors. Needs the PERI-PRODUCTION "
-                       "receiver and firmware from December 2026 or later.",
+                       "receiver and firmware from December 2026 or later. The bandwidth row needs the receiver from "
+                       "PERI-DEVELOPMENT-TPB-1226 or later.",
         "editable": True, "fiscalYearStartMonth": 0, "graphTooltip": 1, "id": None, "links": [],
         "panels": p, "refresh": "1s", "schemaVersion": 39, "tags": ["peri", "PERI-PRODUCTION"],
         "templating": {"list": []}, "time": {"from": "now-15m", "to": "now"}, "timepicker": {},
         "timezone": "browser", "title": "Peri - Telemetry Board", "uid": "telemetry-board-peri",
         "version": 1, "weekStart": "",
     }
+
+
+RADIO = '"Receiver/RadioLink"'
+RADIO_LIMIT = 11.25        # kB/s: what the 115200 baud serial line can carry
+CAN_LIMIT = 122.0703125    # kbit/s (1 kbit = 1024 bits): the 125,000 bit/s CAN bus
+RECORDED = (" Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the "
+            "laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older "
+            "receivers do not record it.")
+
+
+def bandwidth_panels(y):
+    """The receiver's own measurements (Receiver/RadioLink): radio bandwidth and estimated CAN bus load."""
+    radio_th = (("orange", 0.7 * RADIO_LIMIT), ("red", 0.9 * RADIO_LIMIT))
+    can_th = (("orange", 0.5 * CAN_LIMIT), ("red", 0.7 * CAN_LIMIT))
+    p = [row("Bandwidth: radio link and CAN bus", y)]
+    y += 1
+    p.append(stat("Radio bandwidth", [(f'SELECT last("KilobytesPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
+                  0, y, unit="suffix: kB/s", decimals=2, th=thresholds(("red", None), ("green", 0.01), *radio_th),
+                  description="Kilobytes per second received from the XBee (1 kB = 1024 bytes). The 115200 baud "
+                              "serial line carries at most 11.25 kB/s. 0 means nothing is arriving." + RECORDED))
+    p.append(stat("Radio link used",
+                  [(f'SELECT last("KilobytesPerSecond") / {RADIO_LIMIT} * 100 FROM {RADIO} WHERE $timeFilter', None)],
+                  4, y, unit="percent", decimals=1, th=thresholds(("green", None), ("orange", 70), ("red", 90)),
+                  description="Radio bandwidth as a percentage of the 11.25 kB/s the 115200 baud serial line can "
+                              "carry." + RECORDED))
+    p.append(stat("CAN bus load", [(f'SELECT last("CanBusEstimatedKilobitsPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
+                  8, y, unit="suffix: kbit/s", decimals=2, th=thresholds(("green", None), *can_th),
+                  description="Estimated load on the car's CAN bus, kilobits per second (1 kbit = 1024 bits): the "
+                              "exact bus length of each frame received plus one full-length frame per CAN overflow "
+                              "the board reports." + RECORDED))
+    p.append(stat("CAN bus used",
+                  [(f'SELECT last("CanBusEstimatedKilobitsPerSecond") / {CAN_LIMIT} * 100 FROM {RADIO} WHERE $timeFilter', None)],
+                  12, y, unit="percent", decimals=1, th=thresholds(("green", None), ("orange", 50), ("red", 70)),
+                  description="Estimated CAN bus load as a percentage of the 125,000 bit/s bus (122.07 kbit/s in "
+                              "these units)." + RECORDED))
+    p.append(stat("Peak radio bandwidth", [(f'SELECT max("KilobytesPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
+                  16, y, unit="suffix: kB/s", decimals=2, th=thresholds(("green", None), *radio_th),
+                  description="Highest radio bandwidth over the selected time range." + RECORDED))
+    p.append(stat("Peak CAN bus load", [(f'SELECT max("CanBusEstimatedKilobitsPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
+                  20, y, unit="suffix: kbit/s", decimals=2, th=thresholds(("green", None), *can_th),
+                  description="Highest estimated CAN bus load over the selected time range." + RECORDED))
+    y += 4
+    graph_th = thresholds(("green", None), ("orange", 10), ("red", 20))
+    p.append(timeseries("Radio bandwidth",
+                        [(f'SELECT mean("KilobytesPerSecond") FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
+                          "Radio (kB/s)")],
+                        0, y, 12, unit="suffix: kB/s", min_=0, th=graph_th,
+                        description="Kilobytes per second received from the XBee. The serial line's limit (11.25 kB/s) "
+                                    "is far above what the car sends; dips to 0 are radio dropouts." + RECORDED))
+    p.append(timeseries("CAN bus load",
+                        [(f'SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
+                          "CAN bus (kbit/s)")],
+                        12, y, 12, unit="suffix: kbit/s", min_=0, th=graph_th,
+                        description="Estimated CAN bus load. The bus runs at 122.07 kbit/s (125,000 bit/s)." + RECORDED))
+    return p
 
 
 def add_health_to_race_engineer(path):

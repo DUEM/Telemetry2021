@@ -110,14 +110,15 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Bus Voltage 22",
+          "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT last(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
       "title": "Last pack voltage",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
     {
       "datasource": {
@@ -182,14 +183,15 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Bus Voltage 22",
+          "alias": "Pack Inst. Voltage",
           "rawQuery": true,
-          "query": "SELECT mean(\"BusVoltage\") FROM /^Tritium\\/BusMeasurement(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"PackInstVoltage\") FROM \"Orion/PackParameters\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
       "title": "Average Pack Voltage",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
     },
     {
       "datasource": {
@@ -218,7 +220,7 @@
               }
             ]
           },
-          "unit": "lengthm"
+          "unit": "lengthkm"
         },
         "overrides": []
       },
@@ -254,14 +256,16 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Odometer 22",
+          "alias": "Distance today",
           "rawQuery": true,
-          "query": "SELECT mean(\"Odometer\") FROM /^Tritium\\/OdoBusAmphours(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT sum(\"d\") / 1000 FROM (SELECT non_negative_difference(last(\"Odometer\")) AS \"d\" FROM \"Tritium/OdoBusAmphours\" WHERE $timeFilter GROUP BY time(10s)) WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Session Distance",
-      "type": "stat"
+      "title": "Session Distance (today)",
+      "type": "stat",
+      "timeFrom": "now/d",
+      "description": "Distance driven today (since local midnight), across restarts of the motor controller. The Tritium odometer restarts from 0 each time the motor controller is powered up, so this adds up its increases in 10 s steps and ignores the drops: the distance driven in the first 10 s after each restart is not counted (about 0.1 km per restart at racing speed)."
     },
     {
       "datasource": {
@@ -461,7 +465,7 @@
           "refId": "A",
           "alias": "Driver Set Speed 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"DriverSetSpeed\") *3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"DriverSetSpeed\") *3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],
@@ -534,7 +538,7 @@
           "refId": "A",
           "alias": "Motor Temp 22",
           "rawQuery": true,
-          "query": "SELECT mean(\"MotorTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT last(\"MotorTemp\") FROM /^Tritium\\/SinkMotorTemperature(22)?$/ WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ],

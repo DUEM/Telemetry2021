@@ -250,6 +250,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 * If the serial port is lost (e.g. the XBee's USB is unplugged, or a [software-in-the-loop replay](Receiver/README.md#testing-without-hardware-software-in-the-loop-sil) ends), the receiver logs "Serial port lost" and stops as if Ctrl-C had been pressed, saving and closing its outputs. It does not reconnect: plug the XBee back in and start the receiver again.
 
 **Timestamps**
+* Grafana's time range ends at "now" by the laptop's clock, but the data is stamped with the car's GPS time. If the laptop's clock is behind GPS time, the newest data is not shown until the clock catches up, so the dashboards seem to lag. At the track there is usually no internet time to set it from: set it by hand from the GPS time before the session (see [Grafana/README.md](Grafana/README.md#prerequisites)).
 * Until the first valid GPS time message arrives (non-zero day, year 2020 to 2079), timestamps are based on the laptop's clock when the first frame arrived, so they are only as accurate as the laptop's clock. The board sends the GPS time as soon as the GPS module has it, without waiting for a position fix, including in its first message after start-up; with a working backup battery in the GPS module that is within a few seconds of power-up. Without one, the module can take a minute or more to get the time from the satellites.
 
 **Usability**
