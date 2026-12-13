@@ -19,7 +19,7 @@ The two branches write the same vehicle data to InfluxDB in different shapes:
 | Measurement | one per signal, e.g. `Bus Voltage 22`, `Pack SOC` | one per CAN message, `<Source>/<Item>`, e.g. `Orion/PackParameters` |
 | Field | always `Float_value` | the signal name, e.g. `PackSoc` |
 | Values | raw: the dashboards scaled them (e.g. pack voltage / 10) | already scaled when decoded (V, A, %, degC), from the DBC files |
-| GPS position | `location` measurement, decimal degrees | `Telemetry/Latitude` and `Telemetry/Longitude`, raw NMEA `ddmm.mmmm` (sign in a separate N/S, E/W field) |
+| GPS position | `location` measurement, decimal degrees | `Telemetry/GpsPosition`, signed decimal degrees (`GpsLatitudeDeg`, `GpsLongitudeDeg`); logs from before December 2026 have `Telemetry/Latitude` and `Telemetry/Longitude` in NMEA `ddmm.mmmm` instead |
 
 So every query was rewritten. The mapping used:
 
@@ -35,7 +35,7 @@ So every query was rewritten. The mapping used:
 | `Pack Inst. Voltage`, `Pack Current`, `Pack SOC` | `Orion/PackParameters` | `PackInstVoltage` (V), `PackCurrent` (A), `PackSoc` (%) |
 | `LowCellVoltage`, `HighCellVoltage`, `InternalTemperature` | `Orion/CellVoltages` | same names (V, V, degC) |
 | `High Temperature Sensor`, `Low Temperature Sensors` | `Orion/CellTempsDCL` | `HighTemperatureSensor`, `LowTemperatureSensors` (degC) |
-| `location` | `Telemetry/Latitude`, `Telemetry/Longitude` | `GpsLatitude`, `GpsLongitude`, converted to decimal degrees in the query |
+| `location` | `Telemetry/GpsPosition` | `GpsLatitudeDeg`, `GpsLongitudeDeg` |
 | `Bus Voltage 20`, `Bus Current 20`, `Phase B Current 20` | none: Peri has one motor controller | removed (see below) |
 | `Thermistor Value #1` | none: neither branch's decoder produces it | panel removed |
 
@@ -57,16 +57,16 @@ The ESC dashboards had `Orion power - controller power`, which has the opposite 
 
 ## Telemetry Board dashboard
 
-Shows the telemetry board itself, from its own messages in `dbc/Telemetry.dbc` (CAN IDs 0xF6 to 0xFA and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 15 minutes.
+Shows the telemetry board itself, from its own messages in `dbc/Telemetry.dbc` (CAN IDs 0xF6, 0xF7, 0xFA, 0xFB and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 15 minutes.
 
 | Row | Panels | What to look for |
 |---|---|---|
 | **Board health** (over the selected time range) | CAN overflows, Radio drops, Longest loop, Status msgs / s, GPS time, GPS fix, Satellites, SD card | CAN overflows and Radio drops should be 0 (green). Status msgs / s should be 2 (the board sends a status message every 500 ms): less means the radio link is losing messages. GPS time should be Good within seconds of power-up (the GPS has a backup battery), before a position fix. |
 | **Board status** (latest status message) | Power, SD log file, Marker flag, GPS date and time (UTC) | SD log file is `NN` of the board's SD card log `YYMMDDNN.BIN` for this session (the Loaded Config status byte minus 100), so you know which file to take off the card, e.g. for `tools/compare_bins.py`. |
 | **Keeping up** | CAN overflows, Longest loop, Radio drops (over time); Messages received per second; Receiver errors | Overflows line up with long loops, mostly SD card writes; spikes every `sd_update` ms (10 s) are the SD card flush. Dips in messages per second are radio losses or dropouts. Unrecognised CAN IDs are expected from the Orion thermistor module. |
-| **GPS** | Fix quality, GPS speed, Heading, Altitude, Latitude and Longitude as sent (NMEA, with hemisphere); GPS speed vs motor controller speed; Satellites and fix; Altitude; Board status over time | GPS speed and the motor controller's speed should agree when the wheels are not slipping. |
+| **GPS** | Fix quality, GPS speed, Heading, Altitude, Latitude and Longitude (decimal degrees, from GpsPosition); GPS speed vs motor controller speed; Satellites and fix; Altitude; Board status over time | GPS speed and the motor controller's speed should agree when the wheels are not slipping. |
 
-Every panel has a description (hover over the `i` next to its title) saying what it shows and what it should read. Every signal of the board's messages is shown: all 8 status bytes, all of `TimeAndFix`, and the speed, heading, position, hemisphere, altitude and satellites.
+Every panel has a description (hover over the `i` next to its title) saying what it shows and what it should read. Every signal of the board's messages is shown: all 8 status bytes, all of `TimeAndFix`, and the speed, heading, position, altitude and satellites.
 
 The same board health panels are also at the bottom of **Race Engineer**, under the map, in a row titled **Telemetry board**.
 
@@ -89,7 +89,7 @@ For each `Peri - *.json` file: in Grafana, go to **Dashboards → New → Import
 
 The dashboards no longer contain the ESC Grafana's data source ID (which would not exist on another Grafana), so Grafana asks which data source to use. They have new IDs and titles starting `Peri -`, so importing them into a Grafana that still has the ESC 2026 dashboards does not overwrite those.
 
-**Race Engineer map:** the GPS sends latitude and longitude as positive numbers with the hemisphere in a separate field, which InfluxQL cannot combine. Choose the hemisphere with the **Latitude N/S** and **Longitude E/W** selectors at the top of the dashboard. The default is N and E (Zolder, Belgium); choose **W** for Durham.
+**Race Engineer map:** the map plots `Telemetry/GpsPosition`, which is already in signed decimal degrees, so it works anywhere without settings. It shows nothing for data recorded before December 2026, which has only the older Latitude and Longitude messages.
 
 ## Still to check
 
@@ -107,7 +107,7 @@ The conversion was checked automatically against the DBC files of `PERI-DEVELOPM
 
 Checked again on 6 December 2026 against the DBC files of `PERI-PRODUCTION` (with the status message signals `CanOverflows`, `MaxLoopTime` and `RadioDrops`): all the existing queries still read measurements and fields the receiver writes, and so do the new Telemetry Board queries (the `ERROR/...` measurements and their `ID` field are written by the receiver itself, see `Receiver/README.md`, InfluxDB schema).
 
-The dashboards have **not** been imported into Grafana, and the queries have **not** been run against InfluxDB. On first use, check that the map's position calculation (it uses InfluxQL's `%` operator) and the pattern `FROM` clauses give data.
+The dashboards have **not** been imported into Grafana, and the queries have **not** been run against InfluxDB. On first use, check that the map and the pattern `FROM` clauses give data.
 
 ## Changes made
 
@@ -163,6 +163,7 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 **December 2026**
 
 * Telemetry Board: new dashboard (see [Telemetry Board dashboard](#telemetry-board-dashboard)), made by `build_telemetry_dashboard.py`
+* Race Engineer LOCATION and the Telemetry Board position: read `Telemetry/GpsPosition` (signed decimal degrees) instead of converting `Telemetry/Latitude` and `Telemetry/Longitude` from NMEA; the N/S and E/W selectors are gone
 * Race Engineer - WORKING: added a "Telemetry board" row under the map, with the board health panels from the Telemetry Board dashboard. The map is unchanged
 
 **All dashboards**
