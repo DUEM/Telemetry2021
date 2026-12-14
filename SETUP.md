@@ -341,7 +341,7 @@ The code is cloned over **SSH**, so that changes made on this machine can be com
    pytest
    ```
    The last line should say that all tests **passed**.
-9. Let the receiver set the laptop's clock from the car's GPS time. Grafana's "now" is the laptop's clock, but the data is stamped with the car's GPS time, so a laptop clock that is behind makes the dashboards lag; at the track there is usually no internet time to correct it. This sets up chrony (installing it if needed) to take the time from the receiver, with the internet time servers as a backup:
+9. Let the receiver set the laptop's clock from the car's GPS time. Grafana's "now" is the laptop's clock, but the data is stamped with the car's GPS time, so a laptop clock that is behind makes the dashboards lag; at the track there is usually no internet time to correct it. This sets up chrony (installing it if needed) to take the time from the receiver, with the internet time servers as a backup. It also makes the laptop a time server for other computers on its wired Ethernet network (not Wi-Fi), adding firewall (ufw) rules for that alone, so the rules for Grafana are not changed:
    ```shell
    sudo python3 gpstime/setup_chrony.py
    ```
