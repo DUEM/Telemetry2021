@@ -9,8 +9,10 @@
 It:
 1. copies gpstime/20-telemetry-gps.conf (the GPS refclock: chrony's main time source) into chrony's conf.d
    folder, with the socket path from chronySocket in Receiver/config.yml;
-2. marks every time server (server, pool and peer lines) in chrony.conf, conf.d/*.conf and sources.d/*.sources
-   "trust" and not "prefer", so they are the backup when the GPS time is not coming in;
+2. takes "prefer" and "trust" off every time server (server, pool and peer lines) in chrony.conf, conf.d/*.conf
+   and sources.d/*.sources, so they are only the backup while no GPS time is coming in. The GPS is then the only
+   "trust" source: the internet servers cannot reject it as disagreeing with them, so chrony goes back to GPS time
+   as soon as it arrives again (e.g. when the car comes back into radio range);
 3. changes makestep in chrony.conf to "makestep 1 -1": chrony steps the clock straight to GPS time whenever it
    is more than 1 s out, not just in its first three updates (at the track, the laptop may start minutes or hours
    out, and the receiver may be started long after chrony);
@@ -48,15 +50,15 @@ APPARMOR_COMMENT = "# Telemetry GPS time socket (gpstime/setup_chrony.py)"
 
 # --- editing the configuration text (no files touched) ---
 
-def trust_not_prefer(text):
-    """Mark every server, pool and peer line "trust" and not "prefer". Returns (new text, lines changed)."""
+def backup_only(text):
+    """Take "prefer" and "trust" off every server, pool and peer line, so the time servers are only the backup to
+    the GPS: with "trust" they could reject the GPS (only less accurate, about +-0.5 s) as a falseticker.
+    Returns (new text, lines changed)."""
     out, changed = [], 0
     for line in text.splitlines(keepends=True):
         words = line.split()
-        if words and words[0] in SOURCE_DIRECTIVES and ("prefer" in words or "trust" not in words):
-            words = [w for w in words if w != "prefer"]
-            if "trust" not in words:
-                words.append("trust")
+        if words and words[0] in SOURCE_DIRECTIVES and ("prefer" in words or "trust" in words):
+            words = [w for w in words if w not in ("prefer", "trust")]
             indent = line[:len(line) - len(line.lstrip())]
             line = indent + " ".join(words) + ("\n" if line.endswith("\n") else "")
             changed += 1
@@ -161,7 +163,7 @@ class Setup:
         if not conf_dirs and f"include {gps_conf}" not in main:
             main = main.rstrip("\n") + f"\n\n# Telemetry GPS time (gpstime/setup_chrony.py)\ninclude {gps_conf}\n"
 
-        # 2. every time server: trust, not prefer
+        # 2. every time server: not prefer, not trust (the backup to the GPS)
         files = [conf_path]
         for folder in conf_dirs:
             files += sorted(str(Path(folder) / p.name) for p in self.real(folder).glob("*.conf")
@@ -171,9 +173,9 @@ class Setup:
                 files += sorted(str(Path(folder) / p.name) for p in self.real(folder).glob("*.sources"))
         for path in files:
             text = main if path == conf_path else self.real(path).read_text(encoding="utf-8")
-            new, changed = trust_not_prefer(text)
+            new, changed = backup_only(text)
             if changed:
-                notes.append(f"{path}: {changed} time server line(s) marked trust, not prefer")
+                notes.append(f"{path}: prefer and trust taken off {changed} time server line(s)")
             if path == conf_path:
                 main = new
             elif changed:

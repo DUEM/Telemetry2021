@@ -49,13 +49,16 @@ def read(root, path):
     return (root / path.lstrip("/")).read_text()
 
 
-def test_trust_not_prefer():
-    text, changed = sc.trust_not_prefer(SYSTEM76_SOURCES + "# server commented prefer\nrefclock SOCK /x prefer\n")
+def test_backup_only():
+    text, changed = sc.backup_only(SYSTEM76_SOURCES + "# server commented prefer\nrefclock SOCK /x prefer trust\n")
     assert changed == 3
-    assert text.splitlines()[0] == "server virginia.time.system76.com iburst nts trust"
-    assert text.splitlines()[-2:] == ["# server commented prefer", "refclock SOCK /x prefer"]  # not time servers
-    assert sc.trust_not_prefer(text) == (text, 0)  # already done
-    assert sc.trust_not_prefer("pool a.example iburst\n")[0] == "pool a.example iburst trust\n"
+    assert text.splitlines()[0] == "server virginia.time.system76.com iburst nts"
+    # comments and the GPS refclock are not time servers: left alone
+    assert text.splitlines()[-2:] == ["# server commented prefer", "refclock SOCK /x prefer trust"]
+    assert sc.backup_only(text) == (text, 0)  # already done
+    assert sc.backup_only("pool a.example iburst\n") == ("pool a.example iburst\n", 0)
+    # as set up before December 2026: trust taken off again
+    assert sc.backup_only("pool a.example iburst trust\n") == ("pool a.example iburst\n", 1)
 
 
 def test_set_makestep_replaces_or_adds_it_once():
@@ -71,12 +74,14 @@ def test_setup_on_a_system76_laptop(etc, capsys):
     sc.main(["--root", str(etc)])
 
     gps = read(etc, "/etc/chrony/conf.d/20-telemetry-gps.conf")
-    assert "refclock SOCK /run/chrony.telemetry.sock refid GPS" in gps and " prefer trust" in gps
-    assert "prefer" not in read(etc, "/etc/chrony/sources.d/system76-nts.sources")
-    assert read(etc, "/etc/chrony/sources.d/system76-nts.sources").count(" trust\n") == 3
+    assert "refclock SOCK /run/chrony.telemetry.sock refid GPS" in gps and " delay 2.0 " in gps
+    assert gps.rstrip().endswith(" prefer trust")
+    sources = read(etc, "/etc/chrony/sources.d/system76-nts.sources")
+    assert "prefer" not in sources and "trust" not in sources
+    assert sources.count(" iburst nts\n") == 3
     main = read(etc, "/etc/chrony/chrony.conf")
     assert "makestep 1 -1" in main and "makestep 1 3" not in main
-    assert "pool ntp.ubuntu.com iburst maxsources 4 trust" in main
+    assert "pool ntp.ubuntu.com        iburst maxsources 4\n" in main  # no prefer or trust: left as it was
     assert read(etc, "/etc/chrony/conf.d/10-system76-nts.conf") == SYSTEM76_CONF  # no time servers in it
     assert "/etc/chrony/conf.d/20-telemetry-gps.conf (new)" in capsys.readouterr().out
 
@@ -119,7 +124,7 @@ def test_without_confdir_the_file_is_included(etc):
     sc.main(["--root", str(etc)])
     main = read(etc, "/etc/chrony/chrony.conf")
     assert "include /etc/chrony/conf.d/20-telemetry-gps.conf" in main
-    assert "server time.example iburst trust" in main
+    assert "server time.example iburst\n" in main
 
 
 def test_socket_path_follows_the_receiver_config(etc, tmp_path):
@@ -150,3 +155,21 @@ def test_apparmor_allows_the_socket_and_undo_removes_it(etc):
 
     sc.main(["--root", str(etc), "--undo"])
     assert local.read_text() == "# Site-specific additions\n"
+
+
+def test_setup_from_before_december_2026_is_brought_up_to_date(etc, capsys):
+    """Set-ups before December 2026 marked the time servers trust and gave the GPS delay 1.0: running the
+    script again takes trust off the servers and installs the new GPS line."""
+    sc.main(["--root", str(etc)])
+    old_gps = read(etc, "/etc/chrony/conf.d/20-telemetry-gps.conf").replace(" delay 2.0 ", " delay 1.0 ")
+    (etc / "etc/chrony/conf.d/20-telemetry-gps.conf").write_text(old_gps)
+    main = (etc / "etc/chrony/chrony.conf")
+    main.write_text(main.read_text().replace("maxsources 4\n", "maxsources 4 trust\n"))
+    capsys.readouterr()
+
+    sc.main(["--root", str(etc)])
+
+    out = capsys.readouterr().out
+    assert "prefer and trust taken off 1 time server line(s)" in out
+    assert "pool ntp.ubuntu.com iburst maxsources 4\n" in read(etc, "/etc/chrony/chrony.conf")
+    assert " delay 2.0 " in read(etc, "/etc/chrony/conf.d/20-telemetry-gps.conf")
