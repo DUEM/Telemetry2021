@@ -13,7 +13,9 @@ SETTINGS = SimpleNamespace(
     weatherForecast=True, weatherInterval=60.0, weatherHours=2,
     weatherModels=["ukmo_uk_deterministic_2km", "icon_d2"],
     weatherDefaultLatitude=54.767, weatherDefaultLongitude=-1.5717, weatherGpsMaxAge=900.0,
+    weatherRainMap=False, weatherRainMapInterval=1800.0, weatherRainMapSize=3, weatherRainMapSpacing=10.0,
 )
+RAIN_SETTINGS = SimpleNamespace(**{**vars(SETTINGS), "weatherRainMap": True})
 T0 = 1797193800  # a quarter hour
 
 
@@ -68,6 +70,7 @@ class Fetcher:
     def __init__(self, covering=("ukmo_uk_deterministic_2km",), fail=None):
         self.covering = covering
         self.fail = fail
+        self.rain_fail = None
         self.urls = []
 
     def __call__(self, url):
@@ -76,6 +79,13 @@ class Fetcher:
             raise self.fail
         p = params(url)
         models = p["models"].split(",")
+        if p["minutely_15"] == "precipitation":  # the rain map: one reply per grid point
+            if self.rain_fail:
+                raise self.rain_fail
+            lats = p["latitude"].split(",")
+            return [{"latitude": float(lat), "minutely_15": {
+                "time": [T0, T0 + 900], **{f"precipitation_{m}": [0.5 * n, None if m == models[0] else 2.0]
+                                           for m in models}}} for n, lat in enumerate(lats)]
         if p["minutely_15"] == "temperature_2m":  # the model probe
             covered = [m for m in models if m in self.covering]
             block = {"time": [T0]}
@@ -85,9 +95,10 @@ class Fetcher:
         return response(models)
 
 
-def make(client=None, fetch=None, log=None):
-    return wf.WeatherForecast(client or Client(), SETTINGS, fetch or Fetcher(),
-                              log=(log.append if log is not None else lambda m: None), now=lambda: T0 + 10)
+def make(client=None, fetch=None, log=None, settings=SETTINGS, clock=None):
+    return wf.WeatherForecast(client or Client(), settings, fetch or Fetcher(),
+                              log=(log.append if log is not None else lambda m: None),
+                              now=clock or (lambda: T0 + 10))
 
 
 def test_forecast_url():
@@ -263,6 +274,7 @@ def test_weather_dashboard_matches_its_generator_and_the_fields_written():
         "Peri - Weather.json is out of date: run python3 build_weather_dashboard.py . in Grafana/"
 
     written = {
+        "Weather/RainMap": {"Latitude", "Longitude", "RainRate", "Model"},
         "Weather/Forecast": set(wf.MINUTELY_15.values()) | set(wf.HOURLY.values()) | {"Model"},
         "Weather/Location": {"Latitude", "Longitude", "Source", "Model", "ForecastHours", "ForecastPoints",
                              "GridLatitude", "GridLongitude", "GridElevation"},
@@ -271,5 +283,87 @@ def test_weather_dashboard_matches_its_generator_and_the_fields_written():
     assert queries
     for query in queries:
         measurement = re.search(r'FROM "([^"]+)"', query).group(1)
-        fields = set(re.findall(r'\(\s*"([^"]+)"\s*\)', query))
+        fields = (set(re.findall(r'\(\s*"([^"]+)"\s*\)', query))            # last("Field")
+                  | set(re.findall(r'(?:SELECT|,)\s*"([^"]+)"\s+AS', query)))  # "Field" AS "alias"
         assert fields and fields <= written[measurement], query
+
+
+# --- the rain map ---
+
+def test_grid_positions():
+    cells = wf.grid_positions((54.767, -1.5717), 3, 10.0)
+    assert [c for c, _ in cells] == ["r0c0", "r0c1", "r0c2", "r1c0", "r1c1", "r1c2", "r2c0", "r2c1", "r2c2"]
+    assert cells[4][1] == pytest.approx((54.767, -1.5717))  # the centre
+    north, south = cells[1][1], cells[7][1]
+    west, east = cells[3][1], cells[5][1]
+    assert north[0] > 54.767 > south[0] and west[1] < -1.5717 < east[1]  # row 0 is the north
+    for a, b in ((north, cells[4][1]), (cells[4][1], east)):
+        assert wf.distance_km(a, b) == pytest.approx(10.0, rel=0.01)
+    # over the date line, longitudes stay within -180 to 180
+    assert all(-180 <= lon <= 180 for _, (_, lon) in wf.grid_positions((0.0, 179.99), 5, 20.0))
+
+
+def test_rain_map_url():
+    p = params(wf.rain_map_url([(54.1, -1.2), (54.2, -1.3)], ["a", "b"]))
+    assert p["latitude"] == "54.1000,54.2000" and p["longitude"] == "-1.2000,-1.3000"
+    assert p["minutely_15"] == "precipitation" and p["models"] == "a,b"
+    assert p["forecast_minutely_15"] == str(wf.RAIN_MAP_HOURS * 4 + 1)
+
+
+def test_rain_map_points():
+    models = ["ukmo_uk_deterministic_2km", "best_match"]
+    cells = wf.grid_positions((54.767, -1.5717), 3, 10.0)
+    data = Fetcher()(wf.rain_map_url([p for _, p in cells], models))
+    points = wf.rain_map_points(data, cells, models)
+    assert len(points) == 9 * 2
+    first = points[0]
+    assert first["measurement"] == "Weather/RainMap" and first["tags"] == {"Cell": "r0c0"} and first["time"] == T0
+    assert first["fields"]["Latitude"] == round(cells[0][1][0], 4)
+    assert points[2]["fields"]["RainRate"] == 0.5 * 4  # mm in 15 minutes -> mm/h
+    assert points[3]["fields"] == {**points[3]["fields"], "RainRate": 8.0, "Model": "best_match"}  # UKV gap
+    with pytest.raises(ValueError, match="sent 2 rain map points, not 9"):
+        wf.rain_map_points([{}, {}], cells, models)
+    assert len(wf.rain_map_points(data[0], cells[:1], models)) == 2  # one point: Open-Meteo sends no list
+
+
+def test_rain_map_is_fetched_every_interval():
+    now = [T0 + 10.0]
+    client, fetch = Client(), Fetcher()
+    forecast = make(client, fetch, settings=RAIN_SETTINGS, clock=lambda: now[0])
+    forecast.update()
+    rain = [u for u in fetch.urls if params(u)["minutely_15"] == "precipitation"]
+    assert len(rain) == 1 and len(params(rain[0])["latitude"].split(",")) == 9
+    assert params(rain[0])["models"] == "ukmo_uk_deterministic_2km,best_match"
+    assert any(p["measurement"] == "Weather/RainMap" for p in client.written[-1])
+    now[0] += 60
+    forecast.update()
+    assert sum(params(u)["minutely_15"] == "precipitation" for u in fetch.urls) == 1  # not yet due
+    now[0] += 1800
+    forecast.update()
+    assert sum(params(u)["minutely_15"] == "precipitation" for u in fetch.urls) == 2
+
+
+def test_rain_map_problem_does_not_stop_the_forecast():
+    log, now = [], [T0 + 10.0]
+    client, fetch = Client(), Fetcher()
+    fetch.rain_fail = urllib.error.URLError("refused")
+    forecast = make(client, fetch, log, settings=RAIN_SETTINGS, clock=lambda: now[0])
+    assert forecast.update_and_report() == 3  # the forecast for the position is still written
+    assert forecast.update_and_report() == 3
+    assert len(log) == 2 and "no rain map update" in log[-1]  # model choice, then the problem once
+    assert forecast.rain_map_due == now[0] + wf.RAIN_MAP_RETRY  # tried again in a few minutes
+    fetch.rain_fail = None
+    now[0] += wf.RAIN_MAP_RETRY
+    forecast.update_and_report()
+    assert log[-1] == "Weather forecast: rain map updating again"
+    assert forecast.rain_map_due == now[0] + 1800
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"weatherRainMapSize": 8}, "weatherRainMapSize must be an odd number from 3 to 15"),
+    ({"weatherRainMapSize": 17}, "weatherRainMapSize must be an odd number from 3 to 15"),
+    ({"weatherRainMapSpacing": 0.5}, "weatherRainMapSpacing must be 1 to 50 km"),
+    ({"weatherRainMapInterval": 60.0}, "weatherRainMapInterval must be at least 300 s"),
+])
+def test_rain_map_settings_are_checked(tmp_path, change, message):
+    test_weather_settings_are_checked(tmp_path, change, message)

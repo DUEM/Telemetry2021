@@ -92,6 +92,7 @@ The forecast comes from the finest model that covers the position: the Met Offic
 | Row | Panels | What to look for |
 |---|---|---|
 | **Next 15 minutes** | Weather, Solar irradiance, Temperature, Cloud cover, Wind, Wind direction, Chance of rain this hour, Rain next hour | Solar irradiance is the sunlight power on a flat surface such as the solar array (W/m²): about 1000 in full summer sun, 100 to 300 under cloud |
+| **Rain around the car** | Rain now, Rain in 30 min, Rain in 1 h, Rain in 2 h: maps of the forecast rain rate (mm/h) on a grid 60 km across around the forecast position (red) | Compare the four maps to see rain coming in: blank where no rain is forecast, light blue drizzle, blue moderate, dark blue heavy, purple and red very heavy. The grid is fetched every 30 minutes (the models are rerun about hourly). It is a forecast from the same model, not radar |
 | **Forecast for the selected time** | Solar irradiance (total, direct and diffuse), Temperature and humidity, Rain and chance of rain, Wind speed and gusts, Cloud cover, Weather | The time range is the next hour by default: use the **Next 1 h / 2 h / 3 h / 6 h / 12 h** links at the top (or Grafana's time picker, e.g. `now` to `now+4h`) for up to 12 hours |
 | **Where the forecast is for** | Map of the forecast position (red) and the model's grid point (orange); Forecast for (the car's GPS position, or the default); Weather model; Last updated; Position; Grid point height; Forecast ahead | If Last updated is more than a few minutes old, the laptop has no internet or the receiver is not running |
 
@@ -203,7 +204,7 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * Race Engineer map: the last 300 GPS fixes (light purple) joined by a light blue line, the latest fix in red, zoomed to fit them; it used to plot every point in the time range, averaged per pixel, in dark purple, over a fixed view of Durham
 * Telemetry Board: new "Laptop clock vs GPS time" row: the laptop clock minus GPS time, now and over time (`LaptopClockOffsetSeconds` in `Receiver/RadioLink`, recorded by the receiver from December 2026)
 * Race Engineer: renamed from "Peri - Race Engineer - WORKING" (file `Peri - Race Engineer - WORKING.json`); the UID is unchanged, so importing it with **Overwrite** replaces the old one in Grafana
-* Weather: new dashboard (see [Weather dashboard](#weather-dashboard)), made by `build_weather_dashboard.py`, from the forecast the receiver fetches from Open-Meteo every minute
+* Weather: new dashboard (see [Weather dashboard](#weather-dashboard)), made by `build_weather_dashboard.py`, from the forecast the receiver fetches from Open-Meteo every minute, with rain maps around the car (now, +30 min, +1 h, +2 h)
 * Battery, for the December 2026 Orion BMS profile: Temperatures and Cell temperatures no longer show the BMS internal temperature (no longer sent); new Charge current limit and Pack power stats beside the state of charge graph; new "Which sensors and cells" row with the hottest and coldest temperature sensor, the highest and lowest cell, and the charge current limit and pack power over time. The cell voltage panels (Battery, Electrical) say in their descriptions that the profile sends cell voltages as 1 byte
 
 **All dashboards**

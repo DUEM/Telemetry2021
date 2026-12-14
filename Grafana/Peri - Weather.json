@@ -970,6 +970,803 @@
       },
       "id": 10,
       "panels": [],
+      "title": "Rain around the car: forecast rain rate (mm/h) on a grid around the forecast position",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "id": 11,
+      "type": "geomap",
+      "title": "Rain now \u2013 Open-Meteo",
+      "description": "Forecast rain rate (mm/h) on a grid around the forecast position (red: the car's GPS position, or the default), from the same model as the rest of the dashboard: blank where no rain is forecast; light blue drizzle, blue moderate, dark blue heavy, purple and red very heavy. The grid (weatherRainMapSize x weatherRainMapSize points, weatherRainMapSpacing km apart: 9 x 9, 7.5 km, 60 km across by default) is fetched every weatherRainMapInterval seconds (30 minutes by default; the models are rerun about hourly). Compare the maps to see rain coming in. Hover over a point for its rate.",
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 0,
+        "y": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": "suffix: mm/h",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "super-light-blue",
+                "value": 0.1
+              },
+              {
+                "color": "light-blue",
+                "value": 0.5
+              },
+              {
+                "color": "blue",
+                "value": 2
+              },
+              {
+                "color": "dark-blue",
+                "value": 5
+              },
+              {
+                "color": "purple",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "basemap": {
+          "config": {},
+          "name": "Layer 0",
+          "type": "osm-standard"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Rain (mm/h)",
+            "tooltip": true,
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "transparent",
+                  "field": "rain"
+                },
+                "opacity": 0.7,
+                "size": {
+                  "fixed": 11,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/square.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            }
+          },
+          {
+            "type": "markers",
+            "name": "Forecast position",
+            "tooltip": true,
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "red"
+                },
+                "opacity": 0.9,
+                "size": {
+                  "fixed": 6,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lastOnly": false,
+          "padding": 5,
+          "zoom": 9,
+          "lat": 0,
+          "lon": 0
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT \"Latitude\" AS \"latitude\", \"Longitude\" AS \"longitude\", \"RainRate\" AS \"rain\" FROM \"Weather/RainMap\" WHERE time > now() AND time <= now() + 15m",
+          "resultFormat": "table"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"Latitude\") AS \"latitude\", last(\"Longitude\") AS \"longitude\" FROM \"Weather/Location\" WHERE time > now() - 1d",
+          "resultFormat": "table"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "id": 12,
+      "type": "geomap",
+      "title": "Rain in 30 min \u2013 Open-Meteo",
+      "description": "Forecast rain rate (mm/h) on a grid around the forecast position (red: the car's GPS position, or the default), from the same model as the rest of the dashboard: blank where no rain is forecast; light blue drizzle, blue moderate, dark blue heavy, purple and red very heavy. The grid (weatherRainMapSize x weatherRainMapSize points, weatherRainMapSpacing km apart: 9 x 9, 7.5 km, 60 km across by default) is fetched every weatherRainMapInterval seconds (30 minutes by default; the models are rerun about hourly). Compare the maps to see rain coming in. Hover over a point for its rate.",
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 6,
+        "y": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": "suffix: mm/h",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "super-light-blue",
+                "value": 0.1
+              },
+              {
+                "color": "light-blue",
+                "value": 0.5
+              },
+              {
+                "color": "blue",
+                "value": 2
+              },
+              {
+                "color": "dark-blue",
+                "value": 5
+              },
+              {
+                "color": "purple",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "basemap": {
+          "config": {},
+          "name": "Layer 0",
+          "type": "osm-standard"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Rain (mm/h)",
+            "tooltip": true,
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "transparent",
+                  "field": "rain"
+                },
+                "opacity": 0.7,
+                "size": {
+                  "fixed": 11,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/square.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            }
+          },
+          {
+            "type": "markers",
+            "name": "Forecast position",
+            "tooltip": true,
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "red"
+                },
+                "opacity": 0.9,
+                "size": {
+                  "fixed": 6,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lastOnly": false,
+          "padding": 5,
+          "zoom": 9,
+          "lat": 0,
+          "lon": 0
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT \"Latitude\" AS \"latitude\", \"Longitude\" AS \"longitude\", \"RainRate\" AS \"rain\" FROM \"Weather/RainMap\" WHERE time > now() + 30m AND time <= now() + 45m",
+          "resultFormat": "table"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"Latitude\") AS \"latitude\", last(\"Longitude\") AS \"longitude\" FROM \"Weather/Location\" WHERE time > now() - 1d",
+          "resultFormat": "table"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "id": 13,
+      "type": "geomap",
+      "title": "Rain in 1 h \u2013 Open-Meteo",
+      "description": "Forecast rain rate (mm/h) on a grid around the forecast position (red: the car's GPS position, or the default), from the same model as the rest of the dashboard: blank where no rain is forecast; light blue drizzle, blue moderate, dark blue heavy, purple and red very heavy. The grid (weatherRainMapSize x weatherRainMapSize points, weatherRainMapSpacing km apart: 9 x 9, 7.5 km, 60 km across by default) is fetched every weatherRainMapInterval seconds (30 minutes by default; the models are rerun about hourly). Compare the maps to see rain coming in. Hover over a point for its rate.",
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 12,
+        "y": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": "suffix: mm/h",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "super-light-blue",
+                "value": 0.1
+              },
+              {
+                "color": "light-blue",
+                "value": 0.5
+              },
+              {
+                "color": "blue",
+                "value": 2
+              },
+              {
+                "color": "dark-blue",
+                "value": 5
+              },
+              {
+                "color": "purple",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "basemap": {
+          "config": {},
+          "name": "Layer 0",
+          "type": "osm-standard"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Rain (mm/h)",
+            "tooltip": true,
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "transparent",
+                  "field": "rain"
+                },
+                "opacity": 0.7,
+                "size": {
+                  "fixed": 11,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/square.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            }
+          },
+          {
+            "type": "markers",
+            "name": "Forecast position",
+            "tooltip": true,
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "red"
+                },
+                "opacity": 0.9,
+                "size": {
+                  "fixed": 6,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lastOnly": false,
+          "padding": 5,
+          "zoom": 9,
+          "lat": 0,
+          "lon": 0
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT \"Latitude\" AS \"latitude\", \"Longitude\" AS \"longitude\", \"RainRate\" AS \"rain\" FROM \"Weather/RainMap\" WHERE time > now() + 60m AND time <= now() + 75m",
+          "resultFormat": "table"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"Latitude\") AS \"latitude\", last(\"Longitude\") AS \"longitude\" FROM \"Weather/Location\" WHERE time > now() - 1d",
+          "resultFormat": "table"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "id": 14,
+      "type": "geomap",
+      "title": "Rain in 2 h \u2013 Open-Meteo",
+      "description": "Forecast rain rate (mm/h) on a grid around the forecast position (red: the car's GPS position, or the default), from the same model as the rest of the dashboard: blank where no rain is forecast; light blue drizzle, blue moderate, dark blue heavy, purple and red very heavy. The grid (weatherRainMapSize x weatherRainMapSize points, weatherRainMapSpacing km apart: 9 x 9, 7.5 km, 60 km across by default) is fetched every weatherRainMapInterval seconds (30 minutes by default; the models are rerun about hourly). Compare the maps to see rain coming in. Hover over a point for its rate.",
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 18,
+        "y": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": "suffix: mm/h",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "super-light-blue",
+                "value": 0.1
+              },
+              {
+                "color": "light-blue",
+                "value": 0.5
+              },
+              {
+                "color": "blue",
+                "value": 2
+              },
+              {
+                "color": "dark-blue",
+                "value": 5
+              },
+              {
+                "color": "purple",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "basemap": {
+          "config": {},
+          "name": "Layer 0",
+          "type": "osm-standard"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Rain (mm/h)",
+            "tooltip": true,
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "transparent",
+                  "field": "rain"
+                },
+                "opacity": 0.7,
+                "size": {
+                  "fixed": 11,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/square.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            }
+          },
+          {
+            "type": "markers",
+            "name": "Forecast position",
+            "tooltip": true,
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "red"
+                },
+                "opacity": 0.9,
+                "size": {
+                  "fixed": 6,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lastOnly": false,
+          "padding": 5,
+          "zoom": 9,
+          "lat": 0,
+          "lon": 0
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT \"Latitude\" AS \"latitude\", \"Longitude\" AS \"longitude\", \"RainRate\" AS \"rain\" FROM \"Weather/RainMap\" WHERE time > now() + 120m AND time <= now() + 135m",
+          "resultFormat": "table"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"Latitude\") AS \"latitude\", last(\"Longitude\") AS \"longitude\" FROM \"Weather/Location\" WHERE time > now() - 1d",
+          "resultFormat": "table"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 15,
+      "panels": [],
       "title": "Forecast for the selected time (default: the next hour; links at the top for up to 12 h)",
       "type": "row"
     },
@@ -979,14 +1776,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "Sunlight power on a flat surface: total = direct (straight from the sun) + diffuse (scattered by cloud and sky). Each point is the mean of the 15 minutes before it.",
-      "id": 11,
+      "id": 16,
       "type": "timeseries",
       "title": "Solar irradiance (W/m\u00b2) \u2013 Open-Meteo",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 7
+        "y": 17
       },
       "fieldConfig": {
         "defaults": {
@@ -1100,14 +1897,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "",
-      "id": 12,
+      "id": 17,
       "type": "timeseries",
       "title": "Temperature (\u00b0C) and humidity (%) \u2013 Open-Meteo",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 7
+        "y": 17
       },
       "fieldConfig": {
         "defaults": {
@@ -1242,14 +2039,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "Rain (and other precipitation) in each 15 minutes, and the chance of rain in each hour.",
-      "id": 13,
+      "id": 18,
       "type": "timeseries",
       "title": "Rain (mm per 15 min) and chance of rain (%) \u2013 Open-Meteo",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 15
+        "y": 25
       },
       "fieldConfig": {
         "defaults": {
@@ -1385,14 +2182,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "10 m above the ground. Red: gusts of 50 km/h or more.",
-      "id": 14,
+      "id": 19,
       "type": "timeseries",
       "title": "Wind speed and gusts (km/h) \u2013 Open-Meteo",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 15
+        "y": 25
       },
       "fieldConfig": {
         "defaults": {
@@ -1499,14 +2296,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "",
-      "id": 15,
+      "id": 20,
       "type": "timeseries",
       "title": "Cloud cover (%) \u2013 Open-Meteo",
       "gridPos": {
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 23
+        "y": 33
       },
       "fieldConfig": {
         "defaults": {
@@ -1598,7 +2395,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "id": 16,
+      "id": 21,
       "type": "state-timeline",
       "title": "Weather \u2013 Open-Meteo",
       "description": "Forecast weather in each 15 minutes (WMO weather code).",
@@ -1606,7 +2403,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 23
+        "y": 33
       },
       "fieldConfig": {
         "defaults": {
@@ -1811,9 +2608,9 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 40
       },
-      "id": 17,
+      "id": 22,
       "panels": [],
       "title": "Where the forecast is for",
       "type": "row"
@@ -1823,7 +2620,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "id": 18,
+      "id": 23,
       "type": "geomap",
       "title": "Forecast location \u2013 Open-Meteo",
       "description": "Red: the position the latest forecast is for (the car's latest GPS position, or the default position, see Forecast for). Orange: the centre of the model's grid square used for it (about 2 km across for the high-resolution models).",
@@ -1831,7 +2628,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 31
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -1993,14 +2790,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "The car's latest GPS position (from the last weatherGpsMaxAge seconds, 15 minutes by default), or, without one, the default position in Receiver/config.yml: the Department of Engineering, Durham University.",
-      "id": 19,
+      "id": 24,
       "type": "stat",
       "title": "Forecast for",
       "gridPos": {
         "h": 3,
         "w": 6,
         "x": 12,
-        "y": 31
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -2073,14 +2870,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "The forecast model used: the first in weatherModels (Receiver/config.yml) that covers the position; Open-Meteo's best match fills any gaps.",
-      "id": 20,
+      "id": 25,
       "type": "stat",
       "title": "Weather model",
       "gridPos": {
         "h": 3,
         "w": 6,
         "x": 18,
-        "y": 31
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -2159,14 +2956,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "When the forecast was last fetched. The receiver fetches it every weatherInterval seconds (1 minute by default), while it is running with InfluxDB on (or run python3 -m Receiver.weather_forecast). If this is old, the laptop has no internet, or the receiver is not running.",
-      "id": 21,
+      "id": 26,
       "type": "stat",
       "title": "Last updated",
       "gridPos": {
         "h": 3,
         "w": 6,
         "x": 12,
-        "y": 34
+        "y": 44
       },
       "fieldConfig": {
         "defaults": {
@@ -2223,14 +3020,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "",
-      "id": 22,
+      "id": 27,
       "type": "stat",
       "title": "Position (latitude, longitude)",
       "gridPos": {
         "h": 3,
         "w": 6,
         "x": 18,
-        "y": 34
+        "y": 44
       },
       "fieldConfig": {
         "defaults": {
@@ -2288,14 +3085,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "Height above sea level of the model's grid point used for the forecast.",
-      "id": 23,
+      "id": 28,
       "type": "stat",
       "title": "Grid point height (m)",
       "gridPos": {
         "h": 3,
         "w": 6,
         "x": 12,
-        "y": 37
+        "y": 47
       },
       "fieldConfig": {
         "defaults": {
@@ -2353,14 +3150,14 @@
         "uid": "${DS_INFLUXDB}"
       },
       "description": "How far ahead each update fetches (weatherHours in Receiver/config.yml).",
-      "id": 24,
+      "id": 29,
       "type": "stat",
       "title": "Forecast ahead (h)",
       "gridPos": {
         "h": 3,
         "w": 6,
         "x": 18,
-        "y": 37
+        "y": 47
       },
       "fieldConfig": {
         "defaults": {

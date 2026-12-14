@@ -63,6 +63,10 @@ _SETTINGS = {
     "weatherDefaultLatitude": float,
     "weatherDefaultLongitude": float,
     "weatherGpsMaxAge": float,
+    "weatherRainMap": bool,
+    "weatherRainMapInterval": float,
+    "weatherRainMapSize": int,
+    "weatherRainMapSpacing": float,
     "dbc_folder": "path",
     "dbc_files": List[str],
 }
@@ -144,6 +148,12 @@ def load_config(path=CONFIG_FILE) -> dict:
             raise ConfigError(f"weatherHours must be 1 to 48, not {raw['weatherHours']!r}")
         if not (-90 <= settings["weatherDefaultLatitude"] <= 90 and -180 <= settings["weatherDefaultLongitude"] <= 180):
             raise ConfigError("weatherDefaultLatitude must be -90 to 90 and weatherDefaultLongitude -180 to 180")
+        if not (3 <= settings["weatherRainMapSize"] <= 15 and settings["weatherRainMapSize"] % 2 == 1):
+            raise ConfigError(f"weatherRainMapSize must be an odd number from 3 to 15, not {raw['weatherRainMapSize']!r}")
+        if not 1 <= settings["weatherRainMapSpacing"] <= 50:
+            raise ConfigError(f"weatherRainMapSpacing must be 1 to 50 km, not {raw['weatherRainMapSpacing']!r}")
+        if settings["weatherRainMapInterval"] < 300:
+            raise ConfigError(f"weatherRainMapInterval must be at least 300 s, not {raw['weatherRainMapInterval']!r}")
     except ConfigError as e:
         raise ConfigError(f"{path}: {e}") from None
     # the output folders are always inside sessionLogsFolder
@@ -194,6 +204,10 @@ weatherModels: List[str] = _settings["weatherModels"]
 weatherDefaultLatitude: float = _settings["weatherDefaultLatitude"]
 weatherDefaultLongitude: float = _settings["weatherDefaultLongitude"]
 weatherGpsMaxAge: float = _settings["weatherGpsMaxAge"]
+weatherRainMap: bool = _settings["weatherRainMap"]
+weatherRainMapInterval: float = _settings["weatherRainMapInterval"]
+weatherRainMapSize: int = _settings["weatherRainMapSize"]
+weatherRainMapSpacing: float = _settings["weatherRainMapSpacing"]
 
 # CAN database files (full paths)
 dbc_folder: Path = _settings["dbc_folder"]

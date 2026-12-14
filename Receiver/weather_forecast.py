@@ -16,6 +16,14 @@ Every weatherInterval seconds (Receiver/config.yml) this:
    for the same time overwrites the older one. Measurement "Weather/Location"
    records, at the time of each update, where the forecast is for.
 
+Every weatherRainMapInterval seconds (30 minutes by default) it also fetches
+the rain forecast for the next RAIN_MAP_HOURS hours on a grid of
+weatherRainMapSize x weatherRainMapSize points, weatherRainMapSpacing km
+apart, centred on the same position: measurement "Weather/RainMap", one point
+per grid point (tag Cell) per 15 minutes, with the rain rate in mm/h, for the
+dashboard's rain maps (now, +30 min, +1 h, +2 h). Open-Meteo counts each grid
+point as a request: 81 points every 30 minutes is about 3,900 a day.
+
 The receiver runs this in the background while InfluxDB is on and
 weatherForecast is true. To run it on its own (e.g. while the receiver is not
 running), from the repository root:
@@ -44,6 +52,10 @@ FALLBACK_MODEL = "best_match"
 FORECAST = "Weather/Forecast"
 LOCATION = "Weather/Location"
 GPS = "Telemetry/GpsPosition"
+RAIN_MAP = "Weather/RainMap"
+RAIN_MAP_HOURS = 3        # how far ahead the rain map is fetched
+RAIN_MAP_RETRY = 300.0    # seconds before trying the rain map again after a problem
+KM_PER_DEGREE = 111.195   # of latitude
 
 # Open-Meteo 15-minute variable: InfluxDB field (units: Open-Meteo's defaults)
 MINUTELY_15 = {
@@ -62,6 +74,10 @@ MINUTELY_15 = {
 # hourly only: copied to each 15-minute point in that hour
 HOURLY = {"precipitation_probability": "PrecipitationProbability"}  # %
 
+# what can go wrong in an update: no internet, Open-Meteo refusing, an unexpected reply, InfluxDB
+PROBLEMS = (OSError, ValueError, KeyError, TypeError, AttributeError, RequestException,
+            InfluxDBClientError, InfluxDBServerError)
+
 # a new model is chosen when the car has moved this far
 MODEL_RECHOOSE_KM = 20.0
 
@@ -71,6 +87,53 @@ def distance_km(a, b):
     lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 6371.0 * 2 * math.asin(math.sqrt(h))
+
+
+def grid_positions(centre, size, spacing_km):
+    """size x size (latitude, longitude) points spacing_km apart, centred on `centre`, row by row from the
+    north-west; and each one's cell name (r<row>c<column>)."""
+    lat0, lon0 = centre
+    lat_step = spacing_km / KM_PER_DEGREE
+    lon_step = spacing_km / (KM_PER_DEGREE * max(math.cos(math.radians(lat0)), 0.01))
+    half = (size - 1) / 2
+    cells = []
+    for row in range(size):
+        for col in range(size):
+            lat = min(max(lat0 + (half - row) * lat_step, -89.9), 89.9)
+            lon = (lon0 + (col - half) * lon_step + 180) % 360 - 180
+            cells.append((f"r{row}c{col}", (lat, lon)))
+    return cells
+
+
+def rain_map_url(positions, models, hours=RAIN_MAP_HOURS, base=OPEN_METEO_URL):
+    """The Open-Meteo URL for the 15-minute precipitation at each of `positions`."""
+    params = {
+        "latitude": ",".join(f"{lat:.4f}" for lat, _ in positions),
+        "longitude": ",".join(f"{lon:.4f}" for _, lon in positions),
+        "minutely_15": "precipitation",
+        "forecast_minutely_15": str(hours * 4 + 1),
+        "models": ",".join(models),
+        "timeformat": "unixtime",
+        "timezone": "GMT",
+    }
+    return f"{base}?{urllib.parse.urlencode(params, safe=',')}"
+
+
+def rain_map_points(data, cells, models):
+    """InfluxDB points ("Weather/RainMap") from an Open-Meteo response for the grid `cells`."""
+    replies = data if isinstance(data, list) else [data]
+    if len(replies) != len(cells):
+        raise ValueError(f"Open-Meteo sent {len(replies)} rain map points, not {len(cells)}")
+    points = []
+    for (cell, (lat, lon)), reply in zip(cells, replies):
+        block = reply.get("minutely_15") or {}
+        values, used = merged(block, "precipitation", models)
+        for t, value, model in zip(block.get("time") or [], values, used):
+            if value is not None:
+                points.append({"measurement": RAIN_MAP, "time": int(t), "tags": {"Cell": cell},
+                               "fields": {"Latitude": round(lat, 4), "Longitude": round(lon, 4),
+                                          "RainRate": float(value) * 4, "Model": model}})  # mm in 15 min -> mm/h
+    return points
 
 
 def fetch_json(url, timeout=20.0):
@@ -181,6 +244,8 @@ class WeatherForecast:
         self.model = None           # the high-resolution model chosen for model_position
         self.model_position = None
         self.last_problem = None    # so a problem that continues is only reported once
+        self.rain_map_due = 0.0     # time.time() when the rain map is next fetched
+        self.rain_map_problem = None
 
     def default_position(self):
         return self.settings.weatherDefaultLatitude, self.settings.weatherDefaultLongitude
@@ -238,14 +303,42 @@ class WeatherForecast:
                 location[field] = float(data[key])
         points.append({"measurement": LOCATION, "time": int(self.now()), "fields": location})
         self.client.write_points(points, time_precision="s")
+        if getattr(self.settings, "weatherRainMap", False) and self.now() >= self.rain_map_due:
+            self.update_rain_map_and_report(position, models)
         return len(points) - 1
+
+    def update_rain_map_and_report(self, centre, models):
+        """update_rain_map(), reporting a problem the first time it happens and when it clears (the forecast
+        for the position is not affected)."""
+        try:
+            count = self.update_rain_map(centre, models)
+        except PROBLEMS as e:
+            problem = f"{type(e).__name__}: {e}"
+            if problem != self.rain_map_problem:
+                self.log(f"Weather forecast: no rain map update ({problem}). Trying again every "
+                         f"{RAIN_MAP_RETRY:g} s.")
+                self.rain_map_problem = problem
+            return None
+        if self.rain_map_problem:
+            self.log("Weather forecast: rain map updating again")
+            self.rain_map_problem = None
+        return count
+
+    def update_rain_map(self, centre, models):
+        """Fetch the rain forecast on the grid around `centre` and write it. Returns the number of points."""
+        self.rain_map_due = self.now() + RAIN_MAP_RETRY  # if this fails, try again in a few minutes
+        cells = grid_positions(centre, self.settings.weatherRainMapSize, self.settings.weatherRainMapSpacing)
+        data = self.fetch(rain_map_url([position for _, position in cells], models))
+        points = rain_map_points(data, cells, models)
+        self.client.write_points(points, time_precision="s")
+        self.rain_map_due = self.now() + self.settings.weatherRainMapInterval
+        return len(points)
 
     def update_and_report(self):
         """update(), reporting a problem the first time it happens and when it clears."""
         try:
             count = self.update()
-        except (OSError, ValueError, KeyError, TypeError, RequestException,
-                InfluxDBClientError, InfluxDBServerError) as e:
+        except PROBLEMS as e:
             problem = f"{type(e).__name__}: {e}"
             if problem != self.last_problem:
                 where = "Open-Meteo" if isinstance(e, (urllib.error.URLError, ValueError)) else "InfluxDB or Open-Meteo"
@@ -278,7 +371,9 @@ def start_in_background(credentials, settings=receiver_config):
     threading.Thread(target=forecast.run, args=(stop,), name="weather-forecast", daemon=True).start()
     print(f"Weather forecast: updating every {settings.weatherInterval:g} s for the next "
           f"{settings.weatherHours} h, for the car's GPS position (default "
-          f"{settings.weatherDefaultLatitude}, {settings.weatherDefaultLongitude})")
+          f"{settings.weatherDefaultLatitude}, {settings.weatherDefaultLongitude})"
+          + (f"; rain map every {settings.weatherRainMapInterval:g} s" if getattr(settings, "weatherRainMap", False)
+             else ""))
     return stop
 
 

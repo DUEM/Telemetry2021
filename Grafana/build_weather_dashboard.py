@@ -1,8 +1,9 @@
 """Build 'Peri - Weather.json': the weather forecast for the car's position.
 
 Reads the InfluxDB measurements written by Receiver/weather_forecast.py:
-"Weather/Forecast" (one point per 15 minutes ahead) and "Weather/Location"
-(where each update was for). Run from this folder:
+"Weather/Forecast" (one point per 15 minutes ahead), "Weather/Location"
+(where each update was for) and "Weather/RainMap" (the rain forecast on a grid
+around it). Run from this folder:
 
     python3 build_weather_dashboard.py .
 
@@ -15,6 +16,7 @@ from pathlib import Path
 DS = {"type": "influxdb", "uid": "${DS_INFLUXDB}"}
 FORECAST = '"Weather/Forecast"'
 LOCATION = '"Weather/Location"'
+RAIN_MAP = '"Weather/RainMap"'
 UID = "peri-weather"
 SOURCE = "Open-Meteo"
 # the next 15 minutes: the forecast point at the end of the current quarter hour
@@ -129,18 +131,65 @@ def next15(field):
     return f'SELECT first("{field}") FROM {FORECAST} WHERE {NEXT_15}'
 
 
+def marker_layer(name, color, size, ref, symbol="circle", opacity=0.9, color_field=None, legend=True):
+    color_config = {"fixed": color}
+    if color_field:
+        color_config["field"] = color_field
+    return {"type": "markers", "name": name, "tooltip": True,
+            "config": {"showLegend": legend, "style": {
+                "color": color_config, "opacity": opacity, "size": {"fixed": size, "max": 15, "min": 2},
+                "symbol": {"fixed": f"img/icons/marker/{symbol}.svg", "mode": "fixed"},
+                "rotation": {"fixed": 0, "max": 360, "min": -360, "mode": "mod"},
+                "symbolAlign": {"horizontal": "center", "vertical": "center"}}},
+            "location": {"latitude": "latitude", "longitude": "longitude", "mode": "coords"},
+            "filterData": {"id": "byRefId", "options": ref}}
+
+
+def car_position_target(ref):
+    return target(f'SELECT last("Latitude") AS "latitude", last("Longitude") AS "longitude" FROM {LOCATION} '
+                  f"WHERE {RECENT}", ref=ref, fmt="table")
+
+
+# rain rate (mm/h): none, drizzle, light, moderate, heavy, very heavy, torrential
+RAIN_THRESHOLDS = thresholds((None, "transparent"), (0.1, "super-light-blue"), (0.5, "light-blue"), (2, "blue"),
+                             (5, "dark-blue"), (10, "purple"), (25, "red"))
+
+
+def rain_map(title, minutes, x, y, w, h):
+    """The rain forecast on the grid around the car, for the 15 minutes ending `minutes` + 15 from now."""
+    window = f"time > now() + {minutes}m AND time <= now() + {minutes + 15}m" if minutes else NEXT_15
+    return {
+        "datasource": DS, "id": nid(), "type": "geomap", "title": f"{title} – {SOURCE}",
+        "description": "Forecast rain rate (mm/h) on a grid around the forecast position (red: the car's GPS "
+                       "position, or the default), from the same model as the rest of the dashboard: blank where "
+                       "no rain is forecast; light blue drizzle, blue moderate, dark blue heavy, purple and red "
+                       "very heavy. The grid (weatherRainMapSize x weatherRainMapSize points, weatherRainMapSpacing "
+                       "km apart: 9 x 9, 7.5 km, 60 km across by default) is fetched every "
+                       "weatherRainMapInterval seconds (30 minutes by default; the models are rerun about hourly). "
+                       "Compare the maps to see rain coming in. Hover over a point for its rate.",
+        "gridPos": {"h": h, "w": w, "x": x, "y": y},
+        "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "mappings": [], "unit": "suffix: mm/h",
+                                     "decimals": 1, "thresholds": RAIN_THRESHOLDS}, "overrides": []},
+        "options": {
+            "basemap": {"config": {}, "name": "Layer 0", "type": "osm-standard"},
+            "controls": {"mouseWheelZoom": True, "showAttribution": True, "showDebug": False, "showMeasure": False,
+                         "showScale": True, "showZoom": True},
+            "layers": [marker_layer("Rain (mm/h)", "transparent", 11, "A", symbol="square", opacity=0.7,
+                                    color_field="rain"),
+                       marker_layer("Forecast position", "red", 6, "B", legend=False)],
+            "tooltip": {"mode": "details"},
+            "view": {"allLayers": True, "id": "fit", "lastOnly": False, "padding": 5, "zoom": 9, "lat": 0, "lon": 0},
+        },
+        "targets": [
+            target(f'SELECT "Latitude" AS "latitude", "Longitude" AS "longitude", "RainRate" AS "rain" '
+                   f"FROM {RAIN_MAP} WHERE {window}", ref="A", fmt="table"),
+            car_position_target("B"),
+        ],
+    }
+
+
 def location_map(x, y, w, h):
-    marker = {"fixed": "img/icons/marker/circle.svg", "mode": "fixed"}
-
-    def layer(name, color, size, ref):
-        return {"type": "markers", "name": name, "tooltip": True,
-                "config": {"showLegend": True, "style": {
-                    "color": {"fixed": color}, "opacity": 0.9, "size": {"fixed": size, "max": 15, "min": 2},
-                    "symbol": marker, "rotation": {"fixed": 0, "max": 360, "min": -360, "mode": "mod"},
-                    "symbolAlign": {"horizontal": "center", "vertical": "center"}}},
-                "location": {"latitude": "latitude", "longitude": "longitude", "mode": "coords"},
-                "filterData": {"id": "byRefId", "options": ref}}
-
+    layer = marker_layer
     return {
         "datasource": DS, "id": nid(), "type": "geomap", "title": f"Forecast location – {SOURCE}",
         "description": "Red: the position the latest forecast is for (the car's latest GPS position, or the default "
@@ -158,8 +207,7 @@ def location_map(x, y, w, h):
             "view": {"allLayers": True, "id": "fit", "lastOnly": False, "padding": 30, "zoom": 13, "lat": 0, "lon": 0},
         },
         "targets": [
-            target(f'SELECT last("Latitude") AS "latitude", last("Longitude") AS "longitude" FROM {LOCATION} '
-                   f"WHERE {RECENT}", ref="A", fmt="table"),
+            car_position_target("A"),
             target(f'SELECT last("GridLatitude") AS "latitude", last("GridLongitude") AS "longitude" FROM {LOCATION} '
                    f"WHERE {RECENT}", ref="B", fmt="table"),
         ],
@@ -203,6 +251,12 @@ def weather_dashboard():
              description="Total rain (and other precipitation) forecast for the next hour."),
     ]
     y += 5
+    panels.append(row("Rain around the car: forecast rain rate (mm/h) on a grid around the forecast position", y))
+    y += 1
+    panels += [rain_map(title, minutes, 6 * i, y, 6, 9)
+               for i, (title, minutes) in enumerate((("Rain now", 0), ("Rain in 30 min", 30),
+                                                     ("Rain in 1 h", 60), ("Rain in 2 h", 120)))]
+    y += 9
     panels.append(row("Forecast for the selected time (default: the next hour; links at the top for up to 12 h)", y))
     y += 1
     panels += [
