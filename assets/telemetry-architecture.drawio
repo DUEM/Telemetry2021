@@ -139,6 +139,22 @@
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="chrony" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeWidth=2;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;chrony&lt;/b&gt;&lt;br&gt;laptop clock from GPS&lt;br&gt;NTP server (Ethernet)" vertex="1">
+          <mxGeometry height="70" width="160" x="1290" y="495" as="geometry" />
+        </mxCell>
+        <mxCell id="rChrony" edge="1" parent="1" source="python" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endSize=8;strokeWidth=2;fontSize=13;labelBackgroundColor=#ffffff;strokeColor=#333333;exitX=0.92;exitY=1;entryX=0.5;entryY=0;" target="chrony" value="GPS time (socket)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1215" y="470" />
+              <mxPoint x="1370" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rClock" edge="1" parent="1" source="chrony" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endSize=8;strokeWidth=2;fontSize=13;labelBackgroundColor=#ffffff;strokeColor=#82b366;dashed=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="grafana" value="laptop clock">
+          <mxGeometry relative="1" x="0.45" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
         <mxCell id="mock" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeWidth=2;dashed=1;fillColor=#ffffff;strokeColor=#d79b00;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;75 mph&lt;/b&gt;&lt;br&gt;&lt;br&gt;Track / gauges" vertex="1">
           <mxGeometry height="100" width="170" x="1290" y="735" as="geometry" />
         </mxCell>
