@@ -235,20 +235,20 @@ SELECT "OverTemperature" FROM "Mppt/Woof" WHERE time > now() - 1h
 
 | Device (Source) | Description |
 |---|---|
-| `Orion` | Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility; this file follows the Orion BMS profile 20261312_Orion_CANBUS.dbc (December 2026), with the names kept as they were so the InfluxDB measurements and the Grafana dashboards are unchanged. |
+| `Orion` | Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility; this file follows the Orion BMS profile Orion_CANBUS_20261215_2.dbc (15 December 2026), with the message and signal names kept as they were so the InfluxDB measurements and the Grafana dashboards are unchanged. Recordings made with the earlier profile (20261312_Orion_CANBUS.dbc, used until December 2026) decode wrongly with this file for CellTempsDCL (0x701) and CellVoltages (0x702); PackParameters (0x700) is unchanged apart from byte 7. |
 
 <a id="packparameters-0x700"></a>
 
 ### PackParameters (0x700)
 
-Battery pack summary: current, voltage, state of charge and relay states. The profile sends it every 200 ms.
+Battery pack summary: current, voltage, state of charge, relay states and fan speed. The profile sends it every 504 ms (the earlier profile every 200 ms).
 
 | | |
 |---|---|
 | From | `Orion` |
 | CAN ID | 0x700 (1792) |
 | Length | 8 bytes |
-| Sent every | 200 ms |
+| Sent every | 504 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Orion/PackParameters"` |
 
@@ -258,7 +258,7 @@ Battery pack summary: current, voltage, state of charge and relay states. The pr
 | `PackInstVoltage` | Total battery pack voltage, measured right now (instantaneous), 0.1 V per bit (the profile's Pack_Inst_Voltage). | V | raw x 0.1 | 0 to 6553.5 |  |
 | `PackSoc` | Battery state of charge: how full the battery is, 0.5 % per bit (the profile's Pack_SOC). | % | raw x 0.5 | 0 to 100 |  |
 | `RelayState` | Which of the BMS's relay and contactor outputs are on, one bit each (the profile's Relay_State). TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |  | none | 0 to 65535 |  |
-| `Checksum` | Checksum added by the Orion BMS: (sum of bytes 0 to 6 + 184) & 0xFF. The profile export calls this byte Fan_Speed with an offset of 1720, which is how the Orion utility exports the checksum: 1720 & 0xFF = 184, the checksum seed of this message. |  | none | 0 to 255 |  |
+| `FanSpeed` | Byte 7, the profile's Fan_Speed, decoded as the raw byte. The profile export gives it an offset of 1720, which would make it read 1720 or more, so the offset is not applied. In the earlier profile this byte had the same name and offset and was always 184 (1720 & 0xFF) in the full car test of 14 December 2026, so it carried no fan speed then. Before December 2026 (e.g. Tests/data/NRT.BIN, iESC 2026) it was the Orion checksum, (sum of bytes 0 to 6 + 184) & 0xFF. TODO: add the meaning of this byte once a recording with profile Orion_CANBUS_20261215_2.dbc shows what it carries. |  | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
@@ -297,7 +297,7 @@ SELECT "PackCurrent" FROM "Orion/PackParameters" WHERE time > now() - 1h
        +---+---+---+---+---+---+---+---+
      7 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Checksum
+                                     +-- FanSpeed
 ```
 
 </details>
@@ -306,7 +306,7 @@ SELECT "PackCurrent" FROM "Orion/PackParameters" WHERE time > now() - 1h
 
 ### CellTempsDCL (0x701)
 
-Pack temperatures, which thermistors read them, and the charge current limit. The profile sends it every 504 ms. (The name is kept from the earlier profile, which sent the discharge current limit here.)
+Pack temperatures, which thermistors read them, the charge current limit and the pack health. The profile sends it every 504 ms. (The name is kept from an earlier profile, which sent the discharge current limit here.)
 
 | | |
 |---|---|
@@ -319,17 +319,17 @@ Pack temperatures, which thermistors read them, and the charge current limit. Th
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `HighThermistorId` | Number of the thermistor (temperature sensor) with the highest reading (the profile's High_Thermistor_ID). |  | none | 0 to 65535 |  |
-| `LowThermistorId` | Number of the thermistor (temperature sensor) with the lowest reading (the profile's Low_Thermistor_ID). |  | none | 0 to 65535 |  |
-| `HighTemperatureSensor` | Highest reading of the pack's temperature sensors, 1 degC per bit (the profile's High_Temperature). The profile export marks it unsigned, but the Orion BMS sends temperatures as signed values, so it is decoded as signed (below 0 degC reads correctly). | C | none | -128 to 127 |  |
-| `LowTemperatureSensors` | Lowest reading of the pack's temperature sensors, 1 degC per bit (the profile's Low_Temperature). Decoded as signed, as HighTemperatureSensor. | C | none | -128 to 127 |  |
+| `HighTemperatureSensor` | Highest reading of the pack's temperature sensors, 1 degC per bit, 2 bytes (the profile's High_Temperature). The profile export marks it unsigned, but the Orion BMS sends temperatures as signed values, so it is decoded as signed (below 0 degC reads correctly). The earlier profile sent it as 1 byte in byte 4, where Peri's driver controls still read it (DriverControlsCode, BWSC2027 branch, December 2026). | C | none | -32768 to 32767 |  |
+| `LowTemperatureSensors` | Lowest reading of the pack's temperature sensors, 1 degC per bit, 2 bytes (the profile's Low_Temperature). Decoded as signed, as HighTemperatureSensor. | C | none | -32768 to 32767 |  |
+| `HighThermistorId` | Number of the thermistor (temperature sensor) with the highest reading (the profile's High_Thermistor_ID). 1 byte (2 bytes, in bytes 0 and 1, in the earlier profile). |  | none | 0 to 255 |  |
+| `LowThermistorId` | Number of the thermistor (temperature sensor) with the lowest reading (the profile's Low_Thermistor_ID). 1 byte (2 bytes, in bytes 2 and 3, in the earlier profile). |  | none | 0 to 255 |  |
 | `PackCcl` | Charge current limit: the most current the BMS currently allows into the pack (charging, including regenerative braking and the solar array), 1 A per bit (the profile's Pack_CCL). | A | none | 0 to 255 |  |
-| `Checksum` | Checksum added by the Orion BMS: (sum of bytes 0 to 6 + 185) & 0xFF. The profile export calls this byte Blank with an offset of 1721: 1721 & 0xFF = 185, the checksum seed of this message. |  | none | 0 to 255 |  |
+| `PackHealth` | Byte 7, the profile's Pack_Health (the pack's state of health, in %), decoded as the raw byte. The profile export gives it an offset of 1721, which would make it read 1721 or more, so the offset is not applied. In the earlier profile this byte (then Blank, with the same offset) was always 0 in the full car test of 14 December 2026; before December 2026 it was the Orion checksum, (sum of bytes 0 to 6 + 185) & 0xFF. TODO: add the meaning of this byte once a recording with profile Orion_CANBUS_20261215_2.dbc shows what it carries. | % | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
 ```
-SELECT "HighThermistorId" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
+SELECT "HighTemperatureSensor" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
 ```
 
 <details><summary>Bit layout</summary>
@@ -343,21 +343,21 @@ SELECT "HighThermistorId" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
        +---+---+---+---+---+---+---+---+
      1 |------------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- HighThermistorId
+                                     +-- HighTemperatureSensor
        +---+---+---+---+---+---+---+---+
      2 |<------------------------------|
        +---+---+---+---+---+---+---+---+
      3 |------------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- LowThermistorId
+                                     +-- LowTemperatureSensors
  B     +---+---+---+---+---+---+---+---+
  y   4 |<-----------------------------x|
  t     +---+---+---+---+---+---+---+---+
- e                                   +-- HighTemperatureSensor
+ e                                   +-- HighThermistorId
        +---+---+---+---+---+---+---+---+
      5 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- LowTemperatureSensors
+                                     +-- LowThermistorId
        +---+---+---+---+---+---+---+---+
      6 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
@@ -365,7 +365,7 @@ SELECT "HighThermistorId" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
        +---+---+---+---+---+---+---+---+
      7 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Checksum
+                                     +-- PackHealth
 ```
 
 </details>
@@ -374,7 +374,7 @@ SELECT "HighThermistorId" FROM "Orion/CellTempsDCL" WHERE time > now() - 1h
 
 ### CellVoltages (0x702)
 
-Highest and lowest cell voltages, which cells they are, and the pack power. The profile sends it every 504 ms.
+Highest and lowest cell voltages, which cells they are, the pack power and the pack capacity. The profile sends it every 504 ms.
 
 | | |
 |---|---|
@@ -387,14 +387,12 @@ Highest and lowest cell voltages, which cells they are, and the pack power. The 
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `HighCellVoltage` | Voltage of the highest cell in the pack, 0.0001 V per bit, 1 byte (the profile's High_Cell_Voltage). One byte at 0.0001 V can only hold 0 to 0.0255 V, so a real cell voltage (about 3 to 4.2 V) cannot be read from it. The full car test of 14 December 2026 confirmed that the profile sends only the low byte of the 2-byte voltage: this byte changes by 0 to 2 every 504 ms and wraps past 255, and LowCellVoltage reads HighCellVoltage + 50 to 55. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. | V | raw x 0.0001 | 0 to 0.0255 |  |
-| `LowCellVoltage` | Voltage of the lowest cell in the pack, 0.0001 V per bit, 1 byte (the profile's Low_Cell_Voltage). Same limit as HighCellVoltage. The full car test of 14 December 2026 confirmed that the profile sends only the low byte of the 2-byte voltage: this byte changes by 0 to 2 every 504 ms and wraps past 255, and LowCellVoltage reads HighCellVoltage + 50 to 55. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. | V | raw x 0.0001 | 0 to 0.0255 |  |
+| `HighCellVoltage` | Voltage of the highest cell in the pack, 0.0001 V per bit, 2 bytes (the profile's High_Cell_Voltage). The earlier profile sent only the low byte (1 byte, so at most 0.0255 V), which the full car test of 14 December 2026 confirmed; recordings made with it read below 1 V, and the dashboards leave such readings out. | V | raw x 0.0001 | 0 to 6.5535 |  |
+| `LowCellVoltage` | Voltage of the lowest cell in the pack, 0.0001 V per bit, 2 bytes (the profile's Low_Cell_Voltage). Same history as HighCellVoltage. | V | raw x 0.0001 | 0 to 6.5535 |  |
 | `HighCellId` | Number of the cell with the highest voltage (the profile's High_Cell_Voltage_ID). |  | none | 0 to 255 |  |
 | `LowCellId` | Number of the cell with the lowest voltage (the profile's Low_Cell_Voltage_ID). |  | none | 0 to 255 |  |
-| `PackPower` | Battery pack power, signed, 0.1 kW per bit (the profile's Pack_kW_Power): -12.8 to 12.7 kW. -ve = discharging/driving, as PackCurrent: negative while the battery is supplying power (discharging, e.g. driving), positive while it is charging. The profile export marks it unsigned, but the Orion BMS sends it signed: in the full car test of 14 December 2026 this byte read 248 to 255 (-0.8 to -0.1 kW) exactly while PackCurrent was negative, matching PackCurrent x PackInstVoltage (-5.3 A x 149 V = -0.8 kW); decoded unsigned, that read 24.8 to 25.5 kW. | kW | raw x 0.1 | -12.8 to 12.7 |  |
-| `Blank1` | Not used (byte 5; the profile's first Blank). |  | none | 0 to 255 |  |
-| `Blank2` | Not used (byte 6; the profile's second Blank). |  | none | 0 to 255 |  |
-| `Blank3` | Byte 7 (the profile's third Blank). In the earlier profile this byte held the Orion checksum, (sum of bytes 0 to 6 + 0) & 0xFF, and the profile's zero offset here matches that seed, so it is probably still the checksum. |  | none | 0 to 255 |  |
+| `PackPower` | Battery pack power, signed, 0.1 kW per bit, 1 byte (the profile's Pack_kW_Power): -12.8 to 12.7 kW. -ve = discharging/driving, as PackCurrent: negative while the battery is supplying power (discharging, e.g. driving), positive while it is charging. The profile export marks it unsigned, but the Orion BMS sends it signed: in the full car test of 14 December 2026 (earlier profile, byte 4) this byte read 248 to 255 (-0.8 to -0.1 kW) exactly while PackCurrent was negative, matching PackCurrent x PackInstVoltage (-5.3 A x 149 V = -0.8 kW); decoded unsigned, that read 24.8 to 25.5 kW. At 0.1 kW per bit it is coarse for Peri (about 0.6 kW when driving); the dashboards' battery power is PackInstVoltage x PackCurrent. | kW | raw x 0.1 | -12.8 to 12.7 |  |
+| `TotalPackCapacity` | Pack capacity, 0.1 Ah per bit, 1 byte (the profile's Total_Pack_Capacity), so at most 25.5 Ah: a larger capacity would wrap round, as the 1-byte cell voltages did. TODO: add Peri's pack capacity, and check this reads it correctly. | Ah | raw x 0.1 | 0 to 25.5 |  |
 
 Example InfluxDB query:
 
@@ -409,37 +407,33 @@ SELECT "HighCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
 
          7   6   5   4   3   2   1   0
        +---+---+---+---+---+---+---+---+
-     0 |<-----------------------------x|
+     0 |<------------------------------|
+       +---+---+---+---+---+---+---+---+
+     1 |------------------------------x|
        +---+---+---+---+---+---+---+---+
                                      +-- HighCellVoltage
        +---+---+---+---+---+---+---+---+
-     1 |<-----------------------------x|
+     2 |<------------------------------|
+       +---+---+---+---+---+---+---+---+
+     3 |------------------------------x|
        +---+---+---+---+---+---+---+---+
                                      +-- LowCellVoltage
-       +---+---+---+---+---+---+---+---+
-     2 |<-----------------------------x|
-       +---+---+---+---+---+---+---+---+
-                                     +-- HighCellId
-       +---+---+---+---+---+---+---+---+
-     3 |<-----------------------------x|
  B     +---+---+---+---+---+---+---+---+
- y                                   +-- LowCellId
+ y   4 |<-----------------------------x|
  t     +---+---+---+---+---+---+---+---+
- e   4 |<-----------------------------x|
-       +---+---+---+---+---+---+---+---+
-                                     +-- PackPower
+ e                                   +-- HighCellId
        +---+---+---+---+---+---+---+---+
      5 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Blank1
+                                     +-- LowCellId
        +---+---+---+---+---+---+---+---+
      6 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Blank2
+                                     +-- PackPower
        +---+---+---+---+---+---+---+---+
      7 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
-                                     +-- Blank3
+                                     +-- TotalPackCapacity
 ```
 
 </details>
@@ -1946,7 +1940,7 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 
 ## Still to be documented
 
-19 comments in the dbc files still contain a TODO:
+20 comments in the dbc files still contain a TODO:
 
 | File | Where | Comment |
 |---|---|---|
@@ -1962,8 +1956,9 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 | MPPT.dbc | signal Woof.VoltageOut | Output voltage of this MPPT (battery side). TODO: add scaling and unit from the MPPT datasheet (still the raw value; check whether it is 208.79 mV per bit, as on similar MPPTs). |
 | MPPT.dbc | signal Woof.AmbientTemperature | Temperature inside this MPPT. TODO: add scaling and unit from the MPPT datasheet (still the raw value). |
 | Orion.dbc | signal PackParameters.RelayState | Which of the BMS's relay and contactor outputs are on, one bit each (the profile's Relay_State). TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |
-| Orion.dbc | signal CellVoltages.HighCellVoltage | Voltage of the highest cell in the pack, 0.0001 V per bit, 1 byte (the profile's High_Cell_Voltage). One byte at 0.0001 V can only hold 0 to 0.0255 V, so a real cell voltage (about 3 to 4.2 V) cannot be read from it. The full car test of 14 December 2026 confirmed that the profile sends only the low byte of the 2-byte voltage: this byte changes by 0 to 2 every 504 ms and wraps past 255, and LowCellVoltage reads HighCellVoltage + 50 to 55. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. |
-| Orion.dbc | signal CellVoltages.LowCellVoltage | Voltage of the lowest cell in the pack, 0.0001 V per bit, 1 byte (the profile's Low_Cell_Voltage). Same limit as HighCellVoltage. The full car test of 14 December 2026 confirmed that the profile sends only the low byte of the 2-byte voltage: this byte changes by 0 to 2 every 504 ms and wraps past 255, and LowCellVoltage reads HighCellVoltage + 50 to 55. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. |
+| Orion.dbc | signal PackParameters.FanSpeed | Byte 7, the profile's Fan_Speed, decoded as the raw byte. The profile export gives it an offset of 1720, which would make it read 1720 or more, so the offset is not applied. In the earlier profile this byte had the same name and offset and was always 184 (1720 & 0xFF) in the full car test of 14 December 2026, so it carried no fan speed then. Before December 2026 (e.g. Tests/data/NRT.BIN, iESC 2026) it was the Orion checksum, (sum of bytes 0 to 6 + 184) & 0xFF. TODO: add the meaning of this byte once a recording with profile Orion_CANBUS_20261215_2.dbc shows what it carries. |
+| Orion.dbc | signal CellTempsDCL.PackHealth | Byte 7, the profile's Pack_Health (the pack's state of health, in %), decoded as the raw byte. The profile export gives it an offset of 1721, which would make it read 1721 or more, so the offset is not applied. In the earlier profile this byte (then Blank, with the same offset) was always 0 in the full car test of 14 December 2026; before December 2026 it was the Orion checksum, (sum of bytes 0 to 6 + 185) & 0xFF. TODO: add the meaning of this byte once a recording with profile Orion_CANBUS_20261215_2.dbc shows what it carries. |
+| Orion.dbc | signal CellVoltages.TotalPackCapacity | Pack capacity, 0.1 Ah per bit, 1 byte (the profile's Total_Pack_Capacity), so at most 25.5 Ah: a larger capacity would wrap round, as the 1-byte cell voltages did. TODO: add Peri's pack capacity, and check this reads it correctly. |
 | Telemetry.dbc | signal SystemStatusMessages.Flag | State of the marker flag input (pin 22), 0 or 1, wired to the telemetry flag switch on the driver's dashboard, for marking a moment in the data. The input has a pull-up, and the logs read 1 whenever the switch is not used. TODO: add which state means marked (probably 0, switch on), by checking on the car. |
 | wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. TODO: add the controller firmware version. |
 | wavesculptor_22.dbc | message Reserved1 | Cooling fan drive and speed (WaveSculptor20 layout). Marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), and not seen in Tests/data/NRT.BIN. TODO: add whether Peri's motor controller sends this message; if not, remove it. |

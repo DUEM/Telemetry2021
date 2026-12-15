@@ -8,6 +8,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 | `Peri - Telemetry Board.json` | The telemetry board's health, status bytes and GPS, and the receiver's decoding errors (see [Telemetry Board dashboard](#telemetry-board-dashboard)) |
 | `Peri - Weather.json` | The weather forecast for the car's position (see [Weather dashboard](#weather-dashboard)) |
 | `build_weather_dashboard.py` | Generates `Peri - Weather.json`: edit it, not the JSON, then run `python3 build_weather_dashboard.py .` |
+| `update_dashboards.py` | Imports (or updates) all the `Peri - *.json` dashboards into Grafana in one go: see [Updating all the dashboards at once](#updating-all-the-dashboards-at-once) |
 | `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json`, the "Telemetry board" row of Race Engineer, and the [flag lines](#flags): edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` It makes every panel of both, including the GpsPosition latitude and longitude and the Bandwidth row. |
 | (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
@@ -113,6 +114,18 @@ Flags added on the laptop (see [Adding flags](../Receiver/README.md#adding-flags
 
 For each `Peri - *.json` file: in Grafana, go to **Dashboards → New → Import**, upload the file, choose the InfluxDB data source when asked, and click **Import**. To update a dashboard you imported before (e.g. Race Engineer, which now has a Telemetry board row), import the new file and choose **Overwrite** when Grafana says a dashboard with the same UID exists; any changes made to it in Grafana are lost.
 
+### Updating all the dashboards at once
+
+Instead of importing the files one by one, run from the repository folder:
+
+```
+python3 Grafana/update_dashboards.py
+```
+
+It asks for Grafana's address (default `http://localhost:3000`), username and password, then imports every `Peri - *.json` file with **Overwrite**, through Grafana's HTTP API (`/api/dashboards/import`), and sets their data source to Grafana's InfluxDB data source (it asks which if there is more than one). A dashboard already in Grafana stays in its folder; a new one goes in the top level. As with importing by hand, changes made to the dashboards in Grafana are lost. The user must be able to edit dashboards (Editor or Admin); the `admin` account set up in Part 5 of `SETUP.md` will do.
+
+Once Grafana accepts the login, the address, username, password and data source are saved in `Grafana/.env` (readable only by you, and ignored by git) and offered the next time: press Enter to keep each one. The password is stored there as plain text, so do not commit or share that file; delete it to forget the login. It needs `requests`, which the receiver already installs (`Receiver/requirements.txt`).
+
 The dashboards no longer contain the ESC Grafana's data source ID (which would not exist on another Grafana), so Grafana asks which data source to use. They have new IDs and titles starting `Peri -`, so importing them into a Grafana that still has the ESC 2026 dashboards does not overwrite those.
 
 **Race Engineer map:** the map plots `Telemetry/GpsPosition`, which is already in signed decimal degrees, so it works anywhere without settings. It shows the last 300 GPS fixes in the selected time range (5 minutes at the default `gps_update` of 1000 ms) as light purple dots joined in time order by a light blue line, with the latest fix as a red dot, and zooms to fit them, so it follows the car. The line uses Grafana's Route layer, which is marked beta in Grafana 11. It shows nothing for data recorded before December 2026, which has only the older Latitude and Longitude messages.
@@ -122,7 +135,7 @@ The dashboards no longer contain the ESC Grafana's data source ID (which would n
 * **Speeds** are calculated from motor rpm as `rpm x 3.6 x 0.558 x 3.141 / 60` (km/h, for a 0.558 m wheel). The recordings confirm that the motor controller is set up with the same wheel size, so `Tritium/Velocity` field `VehicleVelocity` (m/s) could be used directly instead.
 * **Pack voltage scales** are for Peri's pack as of December 2026: **35 cells in series, 2.45 to 4.45 V per cell**, so 85.75 to 155.75 V (gauges 80 to 160 V). Warning colours: red below 85.75 V (2.45 V per cell) or above 154 V (4.4 V per cell), orange below 98 V (2.8 V per cell); the cell voltage panels use the same levels per cell. The iESC 2026 recordings had 30 cells (about 126 V full); the 14 December 2026 car test read 148 to 150 V at 95 % charge (4.28 V per cell). If the pack changes, change these and **Battery, Minimum pack voltage, 35 × lowest cell** (lowest cell voltage x 35).
 * **Battery, Temperatures (°C)** mixes the motor controller heatsink temperature with battery temperatures, on a 0 to 80 °C scale with their own limits (battery 43.5 / 55 °C, heatsink 70 / 85 °C). Check these limits against the cells' and the WaveSculptor's ratings.
-* **Orion BMS profile of December 2026** (`dbc/Orion.dbc`, from `20261312_Orion_CANBUS.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are sent as **1 byte** at 0.0001 V, so they read at most 0.0255 V. The cell voltage panels (Battery; Lowest cell voltage on Electrical) leave out readings below 1 V, so they show "No valid data" until the profile sends them as 2 bytes and `dbc/Orion.dbc` is updated to match; then they show the real values with no change to the dashboards. Pack current and the temperatures are decoded as signed, as the Orion BMS sends them; check them, the new charge current limit and pack power, and the 200 ms pack summary on the car.
+* **Orion BMS profile of 15 December 2026** (`dbc/Orion.dbc`, from `Orion_CANBUS_20261215_2.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are now sent as **2 bytes**, so the cell voltage panels show real values. The profile before it sent them as 1 byte (at most 0.0255 V); the panels (Battery; Lowest cell voltage on Electrical) leave out readings below 1 V, so for recordings made with it they show "No valid data". Check on the car: the temperatures (now 2 bytes, decoded as signed), pack current (signed), pack power, and the new `FanSpeed`, `PackHealth` and `TotalPackCapacity` (Orion.dbc says why each needs checking). All three Orion messages now come every 504 ms (pack summary 200 ms before).
 * The BMS internal temperature (`InternalTemperature`) and the discharge current limit (`PackDcl`) are no longer sent, so the Battery temperature panels no longer show the BMS internal temperature.
 
 ## Checks
