@@ -313,7 +313,7 @@
           },
           "decimals": 0,
           "mappings": [],
-          "max": 125,
+          "max": 130,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -370,7 +370,7 @@
       ],
       "title": "Set dial current, average (%) \u2013 Driver controls",
       "type": "gauge",
-      "description": "Average over the dashboard's whole time range (the time picker, top right). Yellow from 90%."
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Yellow from 90%. The dial can read up to 128% (the driver controls reach 100% at an analogue reading of 800 of 1023); the motor current sent is capped at 100%."
     },
     {
       "datasource": {
@@ -384,7 +384,7 @@
           },
           "decimals": 0,
           "mappings": [],
-          "max": 125,
+          "max": 130,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -441,7 +441,7 @@
       ],
       "title": "Set dial current now (%) \u2013 Driver controls",
       "type": "gauge",
-      "description": "Yellow from 90%."
+      "description": "Yellow from 90%. The dial can read up to 128% (the driver controls reach 100% at an analogue reading of 800 of 1023); the motor current sent is capped at 100%."
     },
     {
       "datasource": {
@@ -902,11 +902,11 @@
               },
               {
                 "color": "green",
-                "value": 105.0
+                "value": 98.0
               },
               {
                 "color": "red",
-                "value": 155.75
+                "value": 154.0
               }
             ]
           },
@@ -952,7 +952,7 @@
       ],
       "title": "Pack voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
+      "description": "Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 154 V, orange below 98 V (2.8 V per cell), green between. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
     },
     {
       "datasource": {
@@ -981,11 +981,11 @@
               },
               {
                 "color": "green",
-                "value": 3.0
+                "value": 2.8
               },
               {
                 "color": "red",
-                "value": 4.45
+                "value": 4.4
               }
             ]
           },
@@ -1032,7 +1032,7 @@
       ],
       "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Voltage of the lowest cell in the pack (LowCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.45 V per cell, orange below 3.0 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
+      "description": "Voltage of the lowest cell in the pack (LowCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.4 V per cell, orange below 2.8 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
     },
     {
       "datasource": {

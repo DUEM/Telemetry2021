@@ -931,14 +931,14 @@ SELECT "DriverSetSpeed" FROM "DriverControls/SpeedValCurrVal" WHERE time > now()
 
 ### Maxbuscurrent (0x102)
 
-Power command from the driver controls: limit on the current drawn from the battery.
+Power command from the driver controls: limit on the current drawn from the battery. Sent straight after every drive command (0x101), so also every 100 ms (109 ms in the 14 December 2026 car test).
 
 | | |
 |---|---|
 | From | `DriverControls` |
 | CAN ID | 0x102 (258) |
 | Length | 8 bytes |
-| Sent every | 500 ms |
+| Sent every | 100 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"DriverControls/Maxbuscurrent"` |
 
@@ -1899,13 +1899,13 @@ Current dial setting from the driver controls (DriverSetCurrent in the ESC-CODE 
 | From | `DriverControls` |
 | CAN ID | 0x500 (1280) |
 | Length | 8 bytes |
-| Sent every | not known |
+| Sent every | 1000 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"DriverControls/DialCurrent"` |
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). The range goes up to 1.25 because values above 1 have been seen: the largest in past logs is 1.21, in NMUK_TEST_270826.BIN (27 August 2026), when the driver controls apparently did not limit the dial to 1. Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1.25 |  |
+| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). The range goes up to 1.28 because the driver controls (DriverControlsCode, BWSC2027 branch) take 100% as an analogue reading of 800 and send the dial reading here without limiting it, so it can reach 1023 / 800 = 1.28; only the motor current they send (DriverSetCurrent, TotalAcMotorCurrent) is limited to 1. The largest in past logs is 1.21, in NMUK_TEST_270826.BIN (27 August 2026). Sent every 1 s. Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1.28 |  |
 | `TotalAcMotorCurrent` | Motor current command sent to the motor controller, as a fraction (0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 0.92, never above DriverSetDialCurrent, and in iESC2026_raceday1.BIN equal to the latest DriverSetCurrent in 87 % of messages. |  | none (sent as a decimal number) | 0 to 1 |  |
 
 Example InfluxDB query:

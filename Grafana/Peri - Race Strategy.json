@@ -72,11 +72,11 @@
               },
               {
                 "color": "green",
-                "value": 105.0
+                "value": 98.0
               },
               {
                 "color": "red",
-                "value": 155.75
+                "value": 154.0
               }
             ]
           },
@@ -122,7 +122,7 @@
       ],
       "title": "Pack voltage now (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
+      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 154 V, orange below 98 V (2.8 V per cell), green between. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
     },
     {
       "datasource": {
@@ -801,7 +801,7 @@
           },
           "unit": "velocitykmh",
           "min": 0,
-          "max": 100
+          "max": 140
         },
         "overrides": []
       },
@@ -842,7 +842,8 @@
         }
       ],
       "title": "Set speed (km/h) \u2013 Driver controls",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Scale 0 to 140 km/h: the driver controls' speed dial can set up to about 138 km/h (30 m/s at an analogue reading of 800, up to 1023)."
     },
     {
       "datasource": {
@@ -1452,11 +1453,11 @@
               },
               {
                 "color": "green",
-                "value": 105.0
+                "value": 98.0
               },
               {
                 "color": "red",
-                "value": 155.75
+                "value": 154.0
               }
             ]
           },
@@ -1505,7 +1506,7 @@
       ],
       "title": "Average pack voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 154 V, orange below 98 V (2.8 V per cell), green between. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
     },
     {
       "datasource": {
