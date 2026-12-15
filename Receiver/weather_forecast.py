@@ -34,6 +34,7 @@ running), from the repository root:
 
 import argparse
 import json
+import logging
 import math
 import threading
 import time
@@ -367,7 +368,7 @@ def start_in_background(credentials, settings=receiver_config):
     """Start updating the forecast in a background thread, writing to the
     InfluxDB in `credentials`. Returns a threading.Event: set it to stop."""
     stop = threading.Event()
-    forecast = WeatherForecast(influx_client(credentials), settings)
+    forecast = WeatherForecast(influx_client(credentials), settings, log=logging.warning)
     threading.Thread(target=forecast.run, args=(stop,), name="weather-forecast", daemon=True).start()
     print(f"Weather forecast: updating every {settings.weatherInterval:g} s for the next "
           f"{settings.weatherHours} h, for the car's GPS position (default "

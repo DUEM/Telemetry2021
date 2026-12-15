@@ -7,7 +7,7 @@ from Receiver.can_bus_load import CanBusLoad
 from Receiver.frame_reader import END_OF_FRAME_MARKER, FrameAssembler
 from Receiver.gps_clock import GpsClock
 from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports, suggest_port
-from Receiver.telemetry_storer import store_data, store_receiver_stats, end_session
+from Receiver.telemetry_storer import car_time, store_data, store_flag, store_receiver_stats, end_session
 from Receiver.weather_forecast import start_in_background as start_weather_forecast
 import atexit
 import errno
@@ -46,7 +46,7 @@ IDLE_SLEEP = 0.005
 
 
 def receive(connection, store=store_data, keep_running=lambda: keepLooping,
-            store_stats=store_receiver_stats, gps_clock=None):
+            store_stats=store_receiver_stats, gps_clock=None, screen=None):
     """Radio listen loop: split the byte stream on the end of frame marker and
     pass each frame to `store`.
 
@@ -75,7 +75,8 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
       arrived.
     They are not printed on the terminal. Each frame is also passed to
     `gps_clock`, with the laptop time it arrived, which can set the laptop
-    clock from GPS time (see gps_clock.py).
+    clock from GPS time (see gps_clock.py). `screen` (a FlagScreen, see
+    flag_screen.py) is updated on every pass of the loop.
     """
     assembler = FrameAssembler()
     frameBuffer = bytearray()
@@ -105,6 +106,8 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
                 frameBuffer = bytearray()  # reset buffer
             else:
                 frameBuffer.append(byte)
+        if screen is not None:
+            screen.update()  # keys and drawing, never waits
         # radio bandwidth (kilobytes/s) and CAN bus load (kilobits/s), recorded every few seconds
         bytes_received += len(data)
         elapsed = time.monotonic() - last_bandwidth_log
@@ -124,6 +127,16 @@ def receive(connection, store=store_data, keep_running=lambda: keepLooping,
     for frame in assembler.flush():  # pieces held back when the loop stopped
         store(frame)
     return assembler  # its counts: rejoined, split
+
+
+def open_flag_screen(*args, **kwargs):
+    """The split screen for adding flags, or None where it cannot be used."""
+    try:
+        from Receiver import flag_screen
+    except ImportError:  # Python on Windows has no curses
+        print("No split screen on this computer (Python has no curses module): flags cannot be added")
+        return None
+    return flag_screen.open_flag_screen(*args, **kwargs)
 
 
 def cannot_open_hint(port, e):
@@ -529,7 +542,13 @@ if __name__ == "__main__":
     weatherStop = None
     if receiver_config.ifCredentials.enabled and receiver_config.weatherForecast:
         weatherStop = start_weather_forecast(receiver_config.ifCredentials)
-    assembler = receive(serialConnection, gps_clock=gpsClock)
+    flagsSaved = receiver_config.csvEnabled or receiver_config.xlsxEnabled or receiver_config.ifCredentials.enabled
+    screen = open_flag_screen(receiver_config.flagTypes, car_time, store_flag, saving=flagsSaved)
+    try:
+        assembler = receive(serialConnection, gps_clock=gpsClock, screen=screen)
+    finally:
+        if screen is not None:
+            screen.close()
 
     if weatherStop is not None:
         weatherStop.set()

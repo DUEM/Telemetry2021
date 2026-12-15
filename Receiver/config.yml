@@ -122,6 +122,19 @@ weatherRainMapInterval: 1800.0
 weatherRainMapSize: 9
 weatherRainMapSpacing: 7.5
 
+# Types of flag to choose from when adding one while the receiver runs. Add
+# your own on a new line. Do not use commas or = in a name. Old recordings keep
+# the name they were saved with.
+flagTypes:
+  - Measure        # useful data, e.g. a coastdown or constant speed
+  - Test           # only checking that the system works
+  - Pitstop
+  - Driver change
+  - Technical issue
+  - Lap
+  - Weather
+  - Other
+
 # CAN database files used to decode the messages, in dbc_folder
 dbc_folder: dbc
 dbc_files:

@@ -67,6 +67,7 @@ _SETTINGS = {
     "weatherRainMapInterval": float,
     "weatherRainMapSize": int,
     "weatherRainMapSpacing": float,
+    "flagTypes": List[str],
     "dbc_folder": "path",
     "dbc_files": List[str],
 }
@@ -208,6 +209,9 @@ weatherRainMap: bool = _settings["weatherRainMap"]
 weatherRainMapInterval: float = _settings["weatherRainMapInterval"]
 weatherRainMapSize: int = _settings["weatherRainMapSize"]
 weatherRainMapSpacing: float = _settings["weatherRainMapSpacing"]
+
+# Types of flag that can be added on the laptop (see Receiver/flag_screen.py)
+flagTypes: List[str] = _settings["flagTypes"]
 
 # CAN database files (full paths)
 dbc_folder: Path = _settings["dbc_folder"]

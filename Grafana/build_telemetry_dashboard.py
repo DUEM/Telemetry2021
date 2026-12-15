@@ -7,7 +7,8 @@ receiver's ERROR measurements, as written by the PERI-PRODUCTION receiver.
 
 rewrites 'Peri - Telemetry Board.json' and replaces the "Telemetry board" row
 at the bottom of 'Peri - Race Engineer.json' (its other panels are
-kept). Edit this script, not the generated JSON, to change those panels.
+kept). It also draws the flags added on the laptop (Laptop/Flag) as lines on
+the graphs of Race Engineer and Race Strategy. Edit this script, not the generated JSON, to change those panels.
 """
 import json
 import sys
@@ -19,6 +20,33 @@ STATUS = '"Telemetry/SystemStatusMessages"'
 TIME = '"Telemetry/TimeAndFix"'
 ALT = '"Telemetry/AltitudeAndSatellites"'
 SPEED = '"Telemetry/SpeedAndAngle"'
+FLAG = '"Laptop/Flag"'
+
+# The colour of each type of flag (flagTypes in Receiver/config.yml)
+FLAG_COLOURS = {
+    "Measure": "blue",
+    "Test": "#9E9E9E",  # grey
+    "Pitstop": "yellow",
+    "Driver change": "purple",
+    "Technical issue": "red",
+    "Lap": "green",
+    "Weather": "#4DD0E1",  # light blue
+}
+OTHER_COLOUR = "orange"  # Other, and any type not listed above
+
+
+def flag_lines(name, colour, where):
+    """A line on every graph at each of these flags: hover over it for its label
+    and type. Grafana gives each set of lines one colour, and its own switch."""
+    return {
+        "datasource": DS, "enable": True, "hide": False, "iconColor": colour, "name": name,
+        "target": {"refId": name, "fromAnnotations": True, "rawQuery": True,
+                   "query": f'SELECT "Type", "Label" FROM {FLAG} WHERE $timeFilter AND {where}',
+                   "textColumn": "Label", "tagsColumn": "Type", "timeEndColumn": "", "titleColumn": ""}}
+
+
+FLAG_LINES = [flag_lines(name, colour, f"\"Type\" = '{name}'") for name, colour in FLAG_COLOURS.items()]
+FLAG_LINES.append(flag_lines("Other", OTHER_COLOUR, " AND ".join(f"\"Type\" != '{name}'" for name in FLAG_COLOURS)))
 
 _next_id = [0]
 
@@ -440,6 +468,14 @@ def clock_panels(y):
     return p
 
 
+def add_flags(path):
+    """Draw the flags on this dashboard's graphs."""
+    d = json.loads(path.read_text())
+    others = [a for a in d["annotations"]["list"] if FLAG not in a.get("target", {}).get("query", "")]
+    d["annotations"]["list"] = others + FLAG_LINES
+    path.write_text(json.dumps(d, indent=2) + "\n")
+
+
 def add_health_to_race_engineer(path):
     d = json.loads(path.read_text())
     d["panels"] = [p for p in d["panels"] if p.get("title") != "Telemetry board" and p.get("id", 0) < 100]
@@ -453,4 +489,6 @@ def add_health_to_race_engineer(path):
 if __name__ == "__main__":
     (OUT / "Peri - Telemetry Board.json").write_text(json.dumps(telemetry_dashboard(), indent=2) + "\n")
     add_health_to_race_engineer(OUT / "Peri - Race Engineer.json")
+    add_flags(OUT / "Peri - Race Engineer.json")
+    add_flags(OUT / "Peri - Race Strategy.json")
     print("written")

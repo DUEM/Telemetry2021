@@ -100,6 +100,22 @@ If the serial port cannot be opened, the receiver prints `Cannot open serial por
 
 Once the port is open it prints `Opened <port> at <baud> baud`. If `serialBaud` in `config.yml` is not 115200, it also warns that it must match the XBee's baud rate: a wrong rate gives no error, only `CRC FAIL` frames. A port that opens is not proof the XBee is working: if nothing is printed, or every frame is `CRC FAIL`, check it with [tools/check_xbee_settings.py](../tools/check_xbee_settings.py).
 
+### Adding flags
+
+While it runs in a terminal, the receiver splits the window in two: the messages on top and the flags below. A flag marks a moment in the data with a type and a label, e.g. `Pitstop: changed front left tyre`.
+
+1. Press **Enter** (or Space) on `[ Add flag ]`. The flag gets the car's time at this moment.
+2. Choose a type with **up / down**, then press Enter.
+3. Type a label (letters, numbers, spaces, `-`, `_` and `.`). To change the time, e.g. for something that was missed, choose the day, hour, minute or second with **left / right** and change it with **up / down**.
+4. Press **Enter** to save. **Esc** goes back a step.
+
+Scroll back through the messages with the **mouse wheel or trackpad** at any time, even while adding a flag (Page Up / Page Down also work). **Up / down** scroll too when no flag is being added. Esc (or End) returns to the newest.
+
+* Flags are saved in the CSV, Excel and InfluxDB outputs, as `Laptop/Flag` with the fields `Type` and `Label`. They are not in the BIN, and are not the driver's flag switch, which is `Flag` in `Telemetry/SystemStatusMessages`.
+* The types are `flagTypes` in [config.yml](config.yml).
+* Flags cannot be added before the first message from the car.
+* If the receiver is not run in a terminal, or is run on Windows, it prints the messages as plain text, without flags.
+
 ## Configuration
 
 All the receiver's settings are in [config.yml](config.yml), in this folder; [receiver_config.py](receiver_config.py) reads it when the receiver starts. For the settings asked for when the receiver starts (see [Running](#running)), the values in `config.yml` are the defaults. Relative folders are relative to the top of the repository, except the three output folders, which are always inside `sessionLogsFolder` (`session-logs`). Every setting must be present: if one is missing, misspelt or the wrong type (for example `"false"` in quotes instead of `false`), the receiver stops with an error naming the file and the setting. The file has a comment explaining each one.
@@ -130,6 +146,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | How often the rain maps' grid is fetched (at least 300) | `weatherRainMapInterval` | **1800** seconds |
 | Grid points along each side (odd, 3 to 15) | `weatherRainMapSize` | **9** (81 points) |
 | Distance between grid points (1 to 50) | `weatherRainMapSpacing` | **7.5** km |
+| Types of flag to choose from | `flagTypes` | Measure, Test, Pitstop, Driver change, Technical issue, Lap, Weather, Other |
 | CSV on / off | `csvEnabled` | `true` (on) |
 | CSV folder, inside `sessionLogsFolder` | `csvOutputFolder` | `csv` |
 | BIN (raw) on / off | `binEnabled` | `true` (on) |

@@ -8,7 +8,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 | `Peri - Telemetry Board.json` | The telemetry board's health, status bytes and GPS, and the receiver's decoding errors (see [Telemetry Board dashboard](#telemetry-board-dashboard)) |
 | `Peri - Weather.json` | The weather forecast for the car's position (see [Weather dashboard](#weather-dashboard)) |
 | `build_weather_dashboard.py` | Generates `Peri - Weather.json`: edit it, not the JSON, then run `python3 build_weather_dashboard.py .` |
-| `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json` and the "Telemetry board" row of Race Engineer: edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` It makes every panel of both, including the GpsPosition latitude and longitude and the Bandwidth row. |
+| `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json`, the "Telemetry board" row of Race Engineer, and the [flag lines](#flags): edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` It makes every panel of both, including the GpsPosition latitude and longitude and the Bandwidth row. |
 | (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
 
@@ -97,6 +97,10 @@ The forecast comes from the finest model that covers the position: the Met Offic
 | **Where the forecast is for** | Map of the forecast position (red) and the model's grid point (orange); Forecast for (the car's GPS position, or the default); Weather model; Last updated; Position; Grid point height; Forecast ahead | If Last updated is more than a few minutes old, the laptop has no internet or the receiver is not running |
 
 It needs internet on the laptop (e.g. a phone hotspot) and InfluxDB on in the receiver. The data is kept in InfluxDB (`Weather/Forecast`), so after a session the dashboard also shows, for any past time, the last forecast made before it.
+
+## Flags
+
+Flags added on the laptop (see [Adding flags](../Receiver/README.md#adding-flags)) are lines on the graphs of **Race Strategy** and **Race Engineer**. Hover over the marker at the bottom of a line for its label and type. Each type has its own colour, and a switch at the top of the dashboard. The colours are `FLAG_COLOURS` in `build_telemetry_dashboard.py`; a type not listed there is orange.
 
 ## Prerequisites
 
@@ -210,6 +214,7 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * Limits set from normal running in the 14 December 2026 car test and Peri's motor (a Marand solar car motor, 1,800 W and 80 A maximum). Telemetry Board and Race Engineer: CAN overflows stat is now per minute over the time range (orange from 4, red from 10; it was a total, red from 1, so it was always red); Longest loop stat and graph orange from 30 ms and red from 50 ms (were 10 / 20 ms, which normal SD card writes of up to 20 ms always reached); Radio bandwidth and CAN bus load graphs use the same limits as their stats (70 / 90 % of 11.25 kB/s, 50 / 70 % of 122 kbit/s) instead of 10 / 20. Electrical: Set dial current gauges 0 to 125 %, yellow from 90 % (was from 64 %, below the normal 66 % median); Phase B current gauge 0 to 100 A, yellow from 60 A, red from 80 A (was yellow from 30 A, which normal driving reached), and the phase B axis on the set dial current graph to 100 A (was 62.5 A); Motor controller power gauge −1000 to 2000 W, blue below 0, orange from 1500 W, red from 1800 W, and its graph −1000 to 2000 W (both were ±5000 W); Battery power gauge −2000 to 2000 W; speed graph thresholds in order (orange 80, red 90 km/h). Race Strategy: Motor controller power stat and graph orange from 1500 W, red from 1800 W (were red from 8000 W); Set speed gauge 0 to 100 km/h (red from 80); Session Distance (today) no longer turns red at 80 km
 * Battery, for the December 2026 Orion BMS profile: Temperatures and Cell temperatures no longer show the BMS internal temperature (no longer sent); new Charge current limit and Pack power stats beside the state of charge graph; new "Which sensors and cells" row with the hottest and coldest temperature sensor, the highest and lowest cell, and the charge current limit and pack power over time. The cell voltage panels (Battery, Electrical) say in their descriptions that the profile sends cell voltages as 1 byte
 * Orion pack current and pack power labelled **(-ve = discharging/driving)**: Electrical's Battery power gauge (title and value), the battery power line of "Solar and battery power", and the pack current queries behind them; Battery's Pack power stat and the pack power line of "Charge current limit and pack power", whose right axis can now go below 0. New **Pack current (A) (-ve = discharging/driving)** stat and graph on Battery, above the "Relays and energy" row (orange while discharging, green while charging). Pack power is now decoded signed (dbc/Orion.dbc), so a discharge shows as negative instead of about 25 kW
+* Race Strategy and Race Engineer: flags added on the laptop drawn as lines on the graphs (see [Flags](#flags))
 
 **All dashboards**
 

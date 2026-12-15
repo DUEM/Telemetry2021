@@ -36,6 +36,166 @@
         "iconColor": "rgba(0, 211, 255, 1)",
         "name": "Annotations & Alerts",
         "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "blue",
+        "name": "Measure",
+        "target": {
+          "refId": "Measure",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" = 'Measure'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#9E9E9E",
+        "name": "Test",
+        "target": {
+          "refId": "Test",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" = 'Test'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "yellow",
+        "name": "Pitstop",
+        "target": {
+          "refId": "Pitstop",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" = 'Pitstop'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "purple",
+        "name": "Driver change",
+        "target": {
+          "refId": "Driver change",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" = 'Driver change'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "red",
+        "name": "Technical issue",
+        "target": {
+          "refId": "Technical issue",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" = 'Technical issue'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "green",
+        "name": "Lap",
+        "target": {
+          "refId": "Lap",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" = 'Lap'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#4DD0E1",
+        "name": "Weather",
+        "target": {
+          "refId": "Weather",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" = 'Weather'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
+      },
+      {
+        "datasource": {
+          "type": "influxdb",
+          "uid": "${DS_INFLUXDB}"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "orange",
+        "name": "Other",
+        "target": {
+          "refId": "Other",
+          "fromAnnotations": true,
+          "rawQuery": true,
+          "query": "SELECT \"Type\", \"Label\" FROM \"Laptop/Flag\" WHERE $timeFilter AND \"Type\" != 'Measure' AND \"Type\" != 'Test' AND \"Type\" != 'Pitstop' AND \"Type\" != 'Driver change' AND \"Type\" != 'Technical issue' AND \"Type\" != 'Lap' AND \"Type\" != 'Weather'",
+          "textColumn": "Label",
+          "tagsColumn": "Type",
+          "timeEndColumn": "",
+          "titleColumn": ""
+        }
       }
     ]
   },
