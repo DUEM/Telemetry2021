@@ -15,7 +15,8 @@ htmlcov/
 # receiver output (see sessionLogsFolder in Receiver/config.yml)
 session-logs/
 
-# receiver's last used settings, including the InfluxDB password (Receiver/LiveTelemetry.py)
+# last used settings, with passwords: the receiver's (InfluxDB, Receiver/LiveTelemetry.py) and
+# Grafana/update_dashboards.py's (Grafana/.env); this pattern ignores .env in every folder
 .env
 
 # ide files
