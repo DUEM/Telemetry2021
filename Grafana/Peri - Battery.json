@@ -692,7 +692,7 @@
             ]
           },
           "unit": "volt",
-          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
+          "noValue": "No valid data (old Orion profile: 1-byte cell voltages)"
         },
         "overrides": []
       },
@@ -734,7 +734,7 @@
       ],
       "title": "Minimum pack voltage, 35 \u00d7 lowest cell (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Estimated pack voltage if every cell were at the lowest cell voltage: LowCellVoltage x 35 (Peri's pack has 35 cells in series). Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 154 V, orange below 98 V (2.8 V per cell), green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
+      "description": "Estimated pack voltage if every cell were at the lowest cell voltage: LowCellVoltage x 35 (Peri's pack has 35 cells in series). Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 154 V, orange below 98 V (2.8 V per cell), green between. Readings below 1 V are left out, so this shows \"No valid data\" for recordings made with the earlier Orion BMS profile, which sent the cell voltages as 1 byte (at most 0.0255 V); the profile of 15 December 2026 sends them as 2 bytes. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
     },
     {
       "datasource": {
@@ -772,7 +772,7 @@
             ]
           },
           "unit": "volt",
-          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
+          "noValue": "No valid data (old Orion profile: 1-byte cell voltages)"
         },
         "overrides": []
       },
@@ -814,7 +814,7 @@
       ],
       "title": "Highest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Voltage of the highest cell in the pack, from the Orion BMS (HighCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.4 V per cell, orange below 2.8 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
+      "description": "Voltage of the highest cell in the pack, from the Orion BMS (HighCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.4 V per cell, orange below 2.8 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" for recordings made with the earlier Orion BMS profile, which sent the cell voltages as 1 byte (at most 0.0255 V); the profile of 15 December 2026 sends them as 2 bytes. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
     },
     {
       "datasource": {
@@ -852,7 +852,7 @@
             ]
           },
           "unit": "volt",
-          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
+          "noValue": "No valid data (old Orion profile: 1-byte cell voltages)"
         },
         "overrides": []
       },
@@ -894,7 +894,7 @@
       ],
       "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Voltage of the lowest cell in the pack, from the Orion BMS (LowCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.4 V per cell, orange below 2.8 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
+      "description": "Voltage of the lowest cell in the pack, from the Orion BMS (LowCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.4 V per cell, orange below 2.8 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" for recordings made with the earlier Orion BMS profile, which sent the cell voltages as 1 byte (at most 0.0255 V); the profile of 15 December 2026 sends them as 2 bytes. (The driver controls' own battery warning is below 2.75 V or above 4.45 V per cell, or above 45 \u00b0C.)"
     },
     {
       "datasource": {
@@ -918,7 +918,7 @@
             ]
           },
           "unit": "volt",
-          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
+          "noValue": "No valid data (old Orion profile: 1-byte cell voltages)"
         },
         "overrides": [
           {
@@ -999,7 +999,7 @@
       ],
       "title": "Cell voltage spread, highest \u2212 lowest (V) \u2013 Orion/BMS",
       "type": "stat",
-      "description": "Highest cell voltage minus lowest (HighCellVoltage \u2212 LowCellVoltage, Orion/CellVoltages), to the millivolt: how well balanced the cells are. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
+      "description": "Highest cell voltage minus lowest (HighCellVoltage \u2212 LowCellVoltage, Orion/CellVoltages), to the millivolt: how well balanced the cells are. Readings below 1 V are left out, so this shows \"No valid data\" for recordings made with the earlier Orion BMS profile, which sent the cell voltages as 1 byte (at most 0.0255 V); the profile of 15 December 2026 sends them as 2 bytes."
     },
     {
       "datasource": {
@@ -1057,7 +1057,7 @@
             ]
           },
           "unit": "volt",
-          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
+          "noValue": "No valid data (old Orion profile: 1-byte cell voltages)"
         },
         "overrides": []
       },
@@ -1119,7 +1119,7 @@
       ],
       "title": "Highest and lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "timeseries",
-      "description": "Highest and lowest cell voltage over time, from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
+      "description": "Highest and lowest cell voltage over time, from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). Readings below 1 V are left out, so this shows \"No valid data\" for recordings made with the earlier Orion BMS profile, which sent the cell voltages as 1 byte (at most 0.0255 V); the profile of 15 December 2026 sends them as 2 bytes."
     },
     {
       "datasource": {
