@@ -57,8 +57,8 @@
           },
           "decimals": 2,
           "mappings": [],
-          "max": 135.5,
-          "min": 90,
+          "max": 160,
+          "min": 80,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -67,12 +67,16 @@
                 "value": null
               },
               {
-                "color": "semi-dark-green",
-                "value": 111
+                "color": "orange",
+                "value": 85.75
+              },
+              {
+                "color": "green",
+                "value": 105.0
               },
               {
                 "color": "red",
-                "value": 135.5
+                "value": 155.75
               }
             ]
           },
@@ -118,7 +122,7 @@
       ],
       "title": "Pack voltage now (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
+      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
     },
     {
       "datasource": {
@@ -202,11 +206,11 @@
             "properties": [
               {
                 "id": "max",
-                "value": 135
+                "value": 160
               },
               {
                 "id": "min",
-                "value": 90
+                "value": 80
               }
             ]
           }
@@ -256,7 +260,8 @@
         }
       ],
       "title": "Pack voltage (V) and odometer (m) \u2013 Orion/BMS, Tritium/MotorController",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Pack voltage axis 80 to 160 V (35 cells, up to 4.45 V each)."
     },
     {
       "datasource": {
@@ -269,22 +274,26 @@
             "mode": "thresholds"
           },
           "mappings": [],
-          "max": 135,
+          "max": 150,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "semi-dark-green",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "dark-yellow",
+                "color": "yellow",
                 "value": 90
               },
               {
-                "color": "dark-red",
+                "color": "orange",
                 "value": 103
+              },
+              {
+                "color": "red",
+                "value": 135
               }
             ]
           },
@@ -329,7 +338,8 @@
         }
       ],
       "title": "Motor temperature (\u00b0C) \u2013 Tritium/MotorController",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Motor temperature from the motor controller (MotorTemp, Tritium/SinkMotorTemperature). Limits, the same on every dashboard: yellow from 90 \u00b0C, orange from 103 \u00b0C, red from 135 \u00b0C, on a 0 to 150 \u00b0C scale. Check them against the motor's rating."
     },
     {
       "datasource": {
@@ -383,35 +393,24 @@
                 "value": null
               },
               {
-                "color": "#EAB839",
+                "color": "yellow",
                 "value": 90
               },
               {
-                "color": "semi-dark-orange",
+                "color": "orange",
                 "value": 103
               },
               {
-                "color": "dark-red",
+                "color": "red",
                 "value": 135
               }
             ]
           },
-          "unit": "celsius"
+          "unit": "celsius",
+          "min": 0,
+          "max": 150
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Motor (Tritium/MotorController)"
-            },
-            "properties": [
-              {
-                "id": "max",
-                "value": 135
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "gridPos": {
         "h": 8,
@@ -446,7 +445,8 @@
         }
       ],
       "title": "Motor temperature over time (\u00b0C) \u2013 Tritium/MotorController",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Motor temperature from the motor controller (MotorTemp, Tritium/SinkMotorTemperature). Limits, the same on every dashboard: yellow from 90 \u00b0C, orange from 103 \u00b0C, red from 135 \u00b0C, on a 0 to 150 \u00b0C scale. Check them against the motor's rating."
     },
     {
       "datasource": {
@@ -518,7 +518,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Latest DC bus voltage x DC bus current from the motor controller (0x302), as in the graph beside it.",
+      "description": "Latest DC bus voltage x DC bus current from the motor controller (0x302), as in the graph beside it. Orange from 1500 W, red from the motor's 1800 W maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A.",
       "id": 27,
       "type": "stat",
       "title": "Motor controller power now (W) \u2013 Tritium/MotorController",
@@ -542,8 +542,12 @@
                 "value": null
               },
               {
+                "color": "orange",
+                "value": 1500
+              },
+              {
                 "color": "red",
-                "value": 8000
+                "value": 1800
               }
             ]
           },
@@ -673,8 +677,12 @@
                 "value": null
               },
               {
+                "color": "orange",
+                "value": 1500
+              },
+              {
                 "color": "red",
-                "value": 8000
+                "value": 1800
               }
             ]
           },
@@ -764,7 +772,8 @@
         }
       ],
       "title": "Motor controller power (W) \u2013 Tritium/MotorController",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Orange from 1500 W, red from the motor's 1800 W maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A."
     },
     {
       "datasource": {
@@ -790,7 +799,9 @@
               }
             ]
           },
-          "unit": "velocitykmh"
+          "unit": "velocitykmh",
+          "min": 0,
+          "max": 100
         },
         "overrides": []
       },
@@ -1235,10 +1246,6 @@
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           },
@@ -1430,26 +1437,33 @@
           "decimals": 2,
           "fieldMinMax": false,
           "mappings": [],
-          "max": 130,
-          "min": 90,
+          "max": 160,
+          "min": 80,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "dark-red",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "#EAB839",
-                "value": 100
+                "color": "orange",
+                "value": 85.75
               },
               {
-                "color": "dark-green",
-                "value": 110
+                "color": "green",
+                "value": 105.0
+              },
+              {
+                "color": "red",
+                "value": 155.75
               }
             ]
           },
-          "unit": "volt"
+          "unit": "volt",
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
@@ -1491,7 +1505,7 @@
       ],
       "title": "Average pack voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
     },
     {
       "datasource": {

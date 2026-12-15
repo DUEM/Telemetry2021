@@ -115,6 +115,7 @@ def last(field, meas=STATUS):
 # the receiver (its own radio and CAN bus load measurements).
 TITLES = {
     "CAN overflows": "CAN overflows (count) – Telemetry board",
+    "CAN overflows / min": "CAN overflows (per minute) – Telemetry board",
     "Radio drops": "Radio drops (count) – Telemetry board",
     "Longest loop": "Longest Loop Delay Onboard (CAN incoming vs. SD Card Write) (ms) – Telemetry board",
     "Status msgs / s": "Status messages (per s) – Telemetry board",
@@ -159,20 +160,24 @@ def labelled(panels):
 def health_stats(y, x0=0, w=3):
     """The board-health stats shared by both dashboards: one row, 8 panels of width w."""
     return [
-        stat("CAN overflows", [(f'SELECT sum("CanOverflows") FROM {STATUS} WHERE $timeFilter', None)], x0, y, w,
-             th=thresholds(("green", None), ("red", 1)), calc="lastNotNull",
-             description="Total over the selected time range of the board's CAN Overflows status byte: times the "
-                         "MCP2515 CAN controller dropped a CAN message because both its receive buffers were full. "
-                         "Each is at least one message lost on the car, before the SD card or radio. Should be 0." + OLD_FW),
+        stat("CAN overflows / min",
+             [(f'SELECT sum("CanOverflows") * 60 / $__range_s FROM {STATUS} WHERE $timeFilter', None)], x0, y, w,
+             th=thresholds(("green", None), ("orange", 4), ("red", 10)), calc="lastNotNull", decimals=1,
+             description="Average per minute over the selected time range of the board's CAN Overflows status byte: "
+                         "times the MCP2515 CAN controller dropped a CAN message because both its receive buffers "
+                         "were full. Each is at least one message lost on the car, before the SD card or radio. "
+                         "Ideally 0; the 14 December 2026 car test ran at 0.2 to 3.6 per minute (about 0.1% of CAN "
+                         "messages), so orange is 4 or more and red 10 or more." + OLD_FW),
         stat("Radio drops", [(f'SELECT sum("RadioDrops") FROM {STATUS} WHERE $timeFilter', None)], x0 + w, y, w,
              th=thresholds(("green", None), ("red", 1)),
              description="Total over the selected time range of messages the board left out of the radio stream "
                          "because its radio send queue was full (they are still on the SD card). Should be 0." + OLD_FW),
         stat("Longest loop", [(f'SELECT max("MaxLoopTime") FROM {STATUS} WHERE $timeFilter', None)], x0 + 2 * w, y, w,
-             unit="ms", th=thresholds(("green", None), ("orange", 10), ("red", 20)),
+             unit="ms", th=thresholds(("green", None), ("orange", 30), ("red", 50)),
              description="Longest pass of the board's main loop over the selected time range. CAN messages can "
                          "arrive about 1 ms apart and the MCP2515 holds only two, so long loops (mostly SD card "
-                         "writes) are when messages can be lost." + OLD_FW),
+                         "writes) are when messages can be lost. Normal running is up to about 20 ms (SD card writes), so "
+                         "orange is 30 ms or more and red 50 ms or more." + OLD_FW),
         stat("Status msgs / s", [(f'SELECT count("Power")/10 FROM {STATUS} WHERE $timeFilter AND time > now() - 10s', None)],
              x0 + 3 * w, y, w, decimals=1, th=thresholds(("red", None), ("orange", 1), ("green", 1.8)),
              description="Status messages received in the last 10 s, per second. The board sends one every "
@@ -237,7 +242,7 @@ def telemetry_dashboard():
                         description="CAN Overflows status byte, added up per interval: CAN messages dropped by the "
                                     "board's CAN controller before they could be read. Should be 0." + OLD_FW))
     p.append(timeseries("Longest loop", [(f'SELECT max("MaxLoopTime") FROM {STATUS} WHERE $timeFilter GROUP BY time($__interval) fill(none)', "Longest loop")],
-                        8, y, 8, unit="ms", min_=0, th=thresholds(("green", None), ("orange", 10), ("red", 20)),
+                        8, y, 8, unit="ms", min_=0, th=thresholds(("green", None), ("orange", 30), ("red", 50)),
                         threshold_style="line",
                         description="Max Loop Time status byte: the longest pass of the board's main loop in each "
                                     "interval. Spikes every sd_update ms are the SD card flush." + OLD_FW))
@@ -390,17 +395,16 @@ def bandwidth_panels(y):
                   20, y, unit="suffix: kbit/s", decimals=2, th=thresholds(("green", None), *can_th),
                   description="Highest estimated CAN bus load over the selected time range." + RECORDED))
     y += 4
-    graph_th = thresholds(("green", None), ("orange", 10), ("red", 20))
     p.append(timeseries("Radio bandwidth",
                         [(f'SELECT mean("KilobytesPerSecond") FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
                           "Radio (kB/s)")],
-                        0, y, 12, unit="suffix: kB/s", min_=0, th=graph_th,
+                        0, y, 12, unit="suffix: kB/s", min_=0, th=thresholds(("green", None), *radio_th),
                         description="Kilobytes per second received from the XBee. The serial line's limit (11.25 kB/s) "
                                     "is far above what the car sends; dips to 0 are radio dropouts." + RECORDED))
     p.append(timeseries("CAN bus load",
                         [(f'SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
                           "CAN bus (kbit/s)")],
-                        12, y, 12, unit="suffix: kbit/s", min_=0, th=graph_th,
+                        12, y, 12, unit="suffix: kbit/s", min_=0, th=thresholds(("green", None), *can_th),
                         description="Estimated CAN bus load. The bus runs at 122.07 kbit/s (125,000 bit/s)." + RECORDED))
     return p
 
