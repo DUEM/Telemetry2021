@@ -8,6 +8,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 | `Peri - Telemetry Board.json` | The telemetry board's health, status bytes and GPS, and the receiver's decoding errors (see [Telemetry Board dashboard](#telemetry-board-dashboard)) |
 | `Peri - Weather.json` | The weather forecast for the car's position (see [Weather dashboard](#weather-dashboard)) |
 | `build_weather_dashboard.py` | Generates `Peri - Weather.json`: edit it, not the JSON, then run `python3 build_weather_dashboard.py .` |
+| `update_dashboards.py` | Imports (or updates) all the `Peri - *.json` dashboards into Grafana in one go: see [Updating all the dashboards at once](#updating-all-the-dashboards-at-once) |
 | `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json` and the "Telemetry board" row of Race Engineer: edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` It makes every panel of both, including the GpsPosition latitude and longitude and the Bandwidth row. |
 | (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
@@ -108,6 +109,18 @@ It needs internet on the laptop (e.g. a phone hotspot) and InfluxDB on in the re
 ## Importing
 
 For each `Peri - *.json` file: in Grafana, go to **Dashboards → New → Import**, upload the file, choose the InfluxDB data source when asked, and click **Import**. To update a dashboard you imported before (e.g. Race Engineer, which now has a Telemetry board row), import the new file and choose **Overwrite** when Grafana says a dashboard with the same UID exists; any changes made to it in Grafana are lost.
+
+### Updating all the dashboards at once
+
+Instead of importing the files one by one, run from the repository folder:
+
+```
+python3 Grafana/update_dashboards.py
+```
+
+It asks for Grafana's address (default `http://localhost:3000`), username and password, then imports every `Peri - *.json` file with **Overwrite**, through Grafana's HTTP API (`/api/dashboards/import`), and sets their data source to Grafana's InfluxDB data source (it asks which if there is more than one). A dashboard already in Grafana stays in its folder; a new one goes in the top level. As with importing by hand, changes made to the dashboards in Grafana are lost. The user must be able to edit dashboards (Editor or Admin); the `admin` account set up in Part 5 of `SETUP.md` will do.
+
+Once Grafana accepts the login, the address, username, password and data source are saved in `Grafana/.env` (readable only by you, and ignored by git) and offered the next time: press Enter to keep each one. The password is stored there as plain text, so do not commit or share that file; delete it to forget the login. It needs `requests`, which the receiver already installs (`Receiver/requirements.txt`).
 
 The dashboards no longer contain the ESC Grafana's data source ID (which would not exist on another Grafana), so Grafana asks which data source to use. They have new IDs and titles starting `Peri -`, so importing them into a Grafana that still has the ESC 2026 dashboards does not overwrite those.
 
