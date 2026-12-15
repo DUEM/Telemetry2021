@@ -63,7 +63,7 @@ def test_data_written_to_xlsx(nrt_bytes, mock_xlsx_workbook):
         call(column=10, row=2, value=148 * 0.5),
         call(column=11, row=2, value="RelayState"),
         call(column=12, row=2, value=75),
-        call(column=13, row=2, value="Checksum"),
+        call(column=13, row=2, value="FanSpeed"),  # byte 7: the Orion checksum in this recording
         call(column=14, row=2, value=54),
         call(column=21, row=2, value=True),
     ]
