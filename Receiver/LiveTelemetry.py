@@ -8,6 +8,7 @@ from Receiver.frame_reader import END_OF_FRAME_MARKER, FrameAssembler
 from Receiver.gps_clock import GpsClock
 from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports, suggest_port
 from Receiver.telemetry_storer import store_data, store_receiver_stats, end_session
+from Receiver.weather_forecast import start_in_background as start_weather_forecast
 import atexit
 import errno
 import logging
@@ -287,7 +288,7 @@ def check_influx_database(credentials, default_db, ask=input):
         reason = "no response" if isinstance(e, RequestException) else e
         print(
             f"  Cannot check the InfluxDB databases at {credentials.host}:{credentials.port} ({reason}). "
-            "Is InfluxDB running (systemctl status influxd.service)? If you continue, data is "
+            "Is InfluxDB running (systemctl status influxdb)? If you continue, data is "
             "only stored in InfluxDB once it can be reached and the database exists."
         )
         _continue_or_quit(ask)
@@ -524,8 +525,14 @@ if __name__ == "__main__":
     signal.signal(signal.SIGINT, sigintHandler)
 
     gpsClock = GpsClock(receiver_config.gpsSetsLaptopClock, receiver_config.chronySocket)
+    # the weather forecast for the Peri - Weather dashboard, in the InfluxDB database chosen above
+    weatherStop = None
+    if receiver_config.ifCredentials.enabled and receiver_config.weatherForecast:
+        weatherStop = start_weather_forecast(receiver_config.ifCredentials)
     assembler = receive(serialConnection, gps_clock=gpsClock)
 
+    if weatherStop is not None:
+        weatherStop.set()
     gpsClock.close()
     end_session()
     serialConnection.close()

@@ -87,6 +87,41 @@ gpsSetsLaptopClock: false
 # gpstime/20-telemetry-gps.conf (not asked at start-up)
 chronySocket: /run/chrony.telemetry.sock
 
+# Weather forecast for the "Peri - Weather" Grafana dashboard (see
+# Receiver/weather_forecast.py and Grafana/README.md). While InfluxDB is on and
+# weatherForecast is true, the receiver fetches the forecast from Open-Meteo
+# (open-meteo.com, free, no key; needs internet) every weatherInterval seconds
+# for the car's latest GPS position, and stores it in InfluxDB (Weather/Forecast,
+# Weather/Location).
+weatherForecast: true
+weatherInterval: 60.0
+# Hours ahead to fetch, 1 to 48 (the dashboard shows the next 1 to 12)
+weatherHours: 12
+# The first of these models that covers the position is used, with
+# best_match (Open-Meteo's own choice) filling any gaps:
+# ukmo_uk_deterministic_2km: Met Office UKV, 2 km, UK and Ireland;
+# meteofrance_arome_france_hd: Meteo-France AROME HD, 1.3 km, France and around;
+# icon_d2: DWD ICON-D2, 2.2 km, Central Europe (Belgium, the Netherlands, Germany)
+weatherModels:
+  - ukmo_uk_deterministic_2km
+  - meteofrance_arome_france_hd
+  - icon_d2
+# Used when InfluxDB has no GPS position from the last weatherGpsMaxAge seconds:
+# the Department of Engineering, Durham University (Christopherson Building)
+weatherDefaultLatitude: 54.7670
+weatherDefaultLongitude: -1.5717
+weatherGpsMaxAge: 900.0
+# Rain maps (now, +30 min, +1 h, +2 h): the rain forecast on a grid of
+# weatherRainMapSize x weatherRainMapSize points (odd, 3 to 15),
+# weatherRainMapSpacing km apart, around the same position, fetched every
+# weatherRainMapInterval seconds (at least 300). Open-Meteo counts each grid
+# point as a request and allows 10,000 a day for free: 9 x 9 every 30 minutes
+# is about 3,900, and the forecast above about 3,500.
+weatherRainMap: true
+weatherRainMapInterval: 1800.0
+weatherRainMapSize: 9
+weatherRainMapSpacing: 7.5
+
 # CAN database files used to decode the messages, in dbc_folder
 dbc_folder: dbc
 dbc_files:

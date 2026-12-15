@@ -6,6 +6,8 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 |---|---|
 | `Peri - Battery.json`, `Peri - Electrical.json`, `Peri - Race Strategy.json`, `Peri - Race Engineer.json` | The converted dashboards, ready to import |
 | `Peri - Telemetry Board.json` | The telemetry board's health, status bytes and GPS, and the receiver's decoding errors (see [Telemetry Board dashboard](#telemetry-board-dashboard)) |
+| `Peri - Weather.json` | The weather forecast for the car's position (see [Weather dashboard](#weather-dashboard)) |
+| `build_weather_dashboard.py` | Generates `Peri - Weather.json`: edit it, not the JSON, then run `python3 build_weather_dashboard.py .` |
 | `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json` and the "Telemetry board" row of Race Engineer: edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` It makes every panel of both, including the GpsPosition latitude and longitude and the Bandwidth row. |
 | (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
@@ -81,10 +83,25 @@ Things to know:
 * **Status messages (per s)** always looks at the last 10 s, whatever time range is selected: it is for live use.
 * **Frames that fail their CRC** are dropped by the receiver, not stored, so the Receiver errors panel cannot show them. To count radio losses exactly, compare the SD card log with the receiver's BIN output using `tools/compare_bins.py` in the Telemetry2021 repository.
 
+## Weather dashboard
+
+`Peri - Weather.json` shows the weather forecast for the car's latest GPS position, from [Open-Meteo](https://open-meteo.com), an open-source weather API, in 15-minute steps. It refreshes every minute, as the receiver fetches a new forecast every minute (see [Receiver/README.md](../Receiver/README.md#running) and `Receiver/weather_forecast.py`). Without a GPS position from the last 15 minutes, the forecast is for the Department of Engineering, Durham University.
+
+The forecast comes from the finest model that covers the position: the Met Office UKV (2 km) over the UK, Ireland and nearby (including Belgium and northern France), Météo-France AROME HD (1.3 km) or DWD ICON-D2 (2.2 km) over the rest of western and central Europe, and Open-Meteo's best match (coarser) elsewhere. The models are rerun every hour or so, so the forecast for a fixed place changes about hourly; it changes every minute as the car moves.
+
+| Row | Panels | What to look for |
+|---|---|---|
+| **Next 15 minutes** | Weather, Solar irradiance, Temperature, Cloud cover, Wind, Wind direction, Chance of rain this hour, Rain next hour | Solar irradiance is the sunlight power on a flat surface such as the solar array (W/m²): about 1000 in full summer sun, 100 to 300 under cloud |
+| **Rain around the car** | Rain now, Rain in 30 min, Rain in 1 h, Rain in 2 h: maps of the forecast rain rate (mm/h) on a grid 60 km across around the forecast position (red) | Compare the four maps to see rain coming in: blank where no rain is forecast, light blue drizzle, blue moderate, dark blue heavy, purple and red very heavy. The grid is fetched every 30 minutes (the models are rerun about hourly). It is a forecast from the same model, not radar |
+| **Forecast for the selected time** | Solar irradiance (total, direct and diffuse), Temperature and humidity, Rain and chance of rain, Wind speed and gusts, Cloud cover, Weather | The time range is the next hour by default: use the **Next 1 h / 2 h / 3 h / 6 h / 12 h** links at the top (or Grafana's time picker, e.g. `now` to `now+4h`) for up to 12 hours |
+| **Where the forecast is for** | Map of the forecast position (red) and the model's grid point (orange); Forecast for (the car's GPS position, or the default); Weather model; Last updated; Position; Grid point height; Forecast ahead | If Last updated is more than a few minutes old, the laptop has no internet or the receiver is not running |
+
+It needs internet on the laptop (e.g. a phone hotspot) and InfluxDB on in the receiver. The data is kept in InfluxDB (`Weather/Forecast`), so after a session the dashboard also shows, for any past time, the last forecast made before it.
+
 ## Prerequisites
 
 1. **The receiver from the `PERI-PRODUCTION` branch** (formerly `PERI-DEVELOPMENT-TPB-1126`), **as of November 2026** (the DBC files that scale the Orion values and put the motor controller at 0x300). With older DBC files the Orion values are raw, and these dashboards would show them 10 or 10,000 times too large. For the Telemetry Board dashboard's CAN overflows, Longest Loop Delay Onboard and Radio drops panels, the receiver and the board's firmware must be from **December 2026** or later (see [Telemetry Board dashboard](#telemetry-board-dashboard)).
-2. **Grafana `min_refresh_interval` of 250 ms** (step 3 of Part 5 of `SETUP.md`): all five dashboards refresh every 1 s; Grafana's default minimum is 5 s.
+2. **Grafana `min_refresh_interval` of 250 ms** (step 3 of Part 5 of `SETUP.md`): the five telemetry dashboards refresh every 1 s (Weather every minute); Grafana's default minimum is 5 s.
 3. **The InfluxDB data source** (Part 5 of `SETUP.md`): InfluxQL, `http://localhost:8086`, database `DUSCiESC`.
 4. **The laptop's clock close to GPS time.** The receiver stamps the data with the car's GPS time, but "now" in Grafana is the laptop's clock. If the laptop is behind, the newest data is in its future and is not shown until the clock catches up, so the dashboards seem to lag; if it is ahead, the latest values look old, and "Status messages (per s)" (which counts the last 10 s by the laptop's clock) reads low. At the track there is usually no internet time, so let the receiver set the laptop's clock from GPS time: set chrony up once with `sudo python3 gpstime/setup_chrony.py`, then answer `true` to "Set the laptop clock from GPS time" when the receiver starts (see [gpstime/README.md](../gpstime/README.md)). The Telemetry Board's "Laptop clock vs GPS time" row shows how far out it is. Without that, set the clock by hand from the GPS time on the Telemetry Board (GPS date and time) before the session.
 
@@ -187,6 +204,7 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * Race Engineer map: the last 300 GPS fixes (light purple) joined by a light blue line, the latest fix in red, zoomed to fit them; it used to plot every point in the time range, averaged per pixel, in dark purple, over a fixed view of Durham
 * Telemetry Board: new "Laptop clock vs GPS time" row: the laptop clock minus GPS time, now and over time (`LaptopClockOffsetSeconds` in `Receiver/RadioLink`, recorded by the receiver from December 2026)
 * Race Engineer: renamed from "Peri - Race Engineer - WORKING" (file `Peri - Race Engineer - WORKING.json`); the UID is unchanged, so importing it with **Overwrite** replaces the old one in Grafana
+* Weather: new dashboard (see [Weather dashboard](#weather-dashboard)), made by `build_weather_dashboard.py`, from the forecast the receiver fetches from Open-Meteo every minute, with rain maps around the car (now, +30 min, +1 h, +2 h)
 * Battery, for the December 2026 Orion BMS profile: Temperatures and Cell temperatures no longer show the BMS internal temperature (no longer sent); new Charge current limit and Pack power stats beside the state of charge graph; new "Which sensors and cells" row with the hottest and coldest temperature sensor, the highest and lowest cell, and the charge current limit and pack power over time. The cell voltage panels (Battery, Electrical) say in their descriptions that the profile sends cell voltages as 1 byte
 
 **All dashboards**
