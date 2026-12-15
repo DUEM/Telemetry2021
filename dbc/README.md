@@ -125,7 +125,7 @@ So that you can match older data:
 | Old two-motor set-up removed (`Left_*`, `Right_*`, senders `WaveSculptor20_Right` / `Tritium_Right`, `DriverControls_Right`) | 0x23, 0x41 to 0x43, 0x80 to 0x8E, 0x101 | removed: not on Peri, and 0x080 and 0x101 are used by other devices |
 | Orion messages: 8 bytes, with the checksum in byte 7 | 7 bytes | 8 bytes, new `Checksum` field |
 | Orion `PackInstVoltage` and `PackSoc` scaled to V and % | raw (multiply by 0.1 V and 0.5 %) | V and % |
-| Orion `PackCurrent`: signed, scaled to A (**negative = discharging**) | unsigned raw (e.g. 65266) | A (e.g. -27.0) |
+| Orion `PackCurrent`: signed, scaled to A (**negative = discharging/driving**) | unsigned raw (e.g. 65266) | A (e.g. -27.0) |
 | Orion cell voltages scaled to V; temperatures and discharge limit given units | raw (cell voltages: multiply by 0.0001 V) | V; C and A (values unchanged) |
 | Driver controls: `DriverSetSpeed` unit corrected; current and dial fields documented as 0 to 1 | `DriverSetSpeed` labelled m/s | rpm (values unchanged) |
 | Orion `CellVoltages` (0x702): byte 5 defined | not decoded | new `Blank5` field (unused) |
@@ -134,7 +134,7 @@ So that you can match older data:
 | Comments, units, ranges, value tables and message periods added | | see [SIGNALS.md](SIGNALS.md) |
 | GPS position: latitude and longitude in one message, in signed decimal degrees | `"Telemetry/Latitude"` (0x0F8) and `"Telemetry/Longitude"` (0x0F9): NMEA `ddmm.mmmm`, sign in `GpsLat` / `GpsLon` | `"Telemetry/GpsPosition"` (0x0FB): `GpsLatitudeDeg`, `GpsLongitudeDeg`. The board no longer sends Latitude and Longitude; they stay in the DBC so older logs decode |
 | Orion BMS profile of December 2026 (`20261312_Orion_CANBUS.dbc`): `CellTempsDCL` (0x701) | `PackDcl`, `Unknown`, temperatures, `Blank` (bytes 0 to 6) | `HighThermistorId`, `LowThermistorId` (bytes 0 to 3), temperatures (same names), `PackCcl` (charge current limit, byte 6) |
-| Orion BMS profile of December 2026: `CellVoltages` (0x702) | `LowCellVoltage`, `HighCellVoltage` (2 bytes each), `InternalTemperature`, `Blank5`, `Blank`, `Checksum` | `HighCellVoltage`, `LowCellVoltage` (**1 byte each**, bytes 0 and 1), `HighCellId`, `LowCellId`, `PackPower` (kW), `Blank1`, `Blank2`, `Blank3` |
+| Orion BMS profile of December 2026: `CellVoltages` (0x702) | `LowCellVoltage`, `HighCellVoltage` (2 bytes each), `InternalTemperature`, `Blank5`, `Blank`, `Checksum` | `HighCellVoltage`, `LowCellVoltage` (**1 byte each**, bytes 0 and 1), `HighCellId`, `LowCellId`, `PackPower` (kW, signed: **negative = discharging**), `Blank1`, `Blank2`, `Blank3` |
 | Orion BMS profile of December 2026: message periods | 500 ms (all three) | `PackParameters` (0x700) 200 ms; `CellTempsDCL` (0x701) and `CellVoltages` (0x702) 504 ms |
 
 The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, a section of which is [Tests/data/NRT.BIN](../Tests/data/NRT.BIN)). Data recorded from the 2024 car, with its controller at 0x600, no longer decodes with these files: use the DBC files from git history (before these changes) for it.
