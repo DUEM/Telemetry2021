@@ -1,8 +1,9 @@
 import logging
 import os
-from datetime import datetime
+import time
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from Receiver.telemetry_parser import TelemetryParser
 from Receiver import receiver_config
@@ -25,6 +26,8 @@ class TelemetryStorer:
     ):
         self.parser = parser
         self.storage_plugin_list = storage_plugin_list or []
+        self._last_msg_time = None  # car time of the last good message
+        self._last_msg_arrived = None  # time.monotonic() when it arrived
 
     def store_data(self, msg: bytearray) -> None:
         """Decode and store the message.
@@ -44,6 +47,9 @@ class TelemetryStorer:
             msg_time,
             msg_crc_status,
         ) = self.parser.translate_msg(msg)
+        if msg_crc_status:
+            self._last_msg_time = msg_time
+            self._last_msg_arrived = time.monotonic()
         can_id = self.parser.get_can_id(msg)
         logger.info(
             "%s %s %s/%s %s CRC %s",
@@ -58,6 +64,21 @@ class TelemetryStorer:
             storage_plugin.store_data(
                 msg_item, msg_source, msg_body, msg_time, msg_crc_status
             )
+
+    def car_time(self) -> Optional[datetime]:
+        """The car's time now: the time of its last message plus the time since
+        that arrived, so it keeps going if the radio drops out. None if there
+        has been no message yet."""
+        if self._last_msg_time is None:
+            return None
+        return self._last_msg_time + timedelta(seconds=time.monotonic() - self._last_msg_arrived)
+
+    def store_flag(self, flag_type: str, label: str, when: datetime) -> None:
+        """Store a flag added on the laptop as Laptop/Flag. It is not a CAN
+        message, so it is not in the BIN."""
+        logger.info("%s Laptop/Flag %s: %s", when.strftime("%Y-%m-%d %H:%M:%S.%f"), flag_type, label)
+        for storage_plugin in self.storage_plugin_list:
+            storage_plugin.store_data("Flag", "Laptop", {"Type": flag_type, "Label": label}, when, True)
 
     def store_receiver_stats(self, fields: dict, when: datetime) -> None:
         """Pass the receiver's own measurements (e.g. the radio bandwidth) to
@@ -135,6 +156,12 @@ class StorerWrapper:
         if self._is_storer_init:
             self._telemetry_storer.store_receiver_stats(fields, when)
 
+    def car_time(self) -> Optional[datetime]:
+        return self._telemetry_storer.car_time() if self._is_storer_init else None
+
+    def store_flag(self, flag_type: str, label: str, when: datetime) -> None:
+        self.telemetry_storer.store_flag(flag_type, label, when)
+
     def end_session(self):
         self.telemetry_storer.end_session()
 
@@ -148,6 +175,14 @@ def store_data(*args):
 
 def store_receiver_stats(fields: dict, when: datetime) -> None:
     storer_wrapper.store_receiver_stats(fields, when)
+
+
+def car_time() -> Optional[datetime]:
+    return storer_wrapper.car_time()
+
+
+def store_flag(flag_type: str, label: str, when: datetime) -> None:
+    storer_wrapper.store_flag(flag_type, label, when)
 
 
 def end_session():
