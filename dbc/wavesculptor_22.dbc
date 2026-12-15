@@ -148,7 +148,7 @@ CM_ SG_ 768 TritiumId "Device identifier, fixed for the model (sent as the chara
 CM_ SG_ 768 SerialNumber "Device serial number, allocated at manufacture.";
 CM_ BO_ 769 "Motor controller status: which limits are active, errors, and CAN error counts.";
 CM_ SG_ 769 ActiveMotor "Index of the motor profile currently in use.";
-CM_ SG_ 769 ErrorFlags "Error flags, one bit each (bit 0 hardware over current, bit 1 software over current, bit 2 DC bus over voltage, bit 3 bad motor position hall sequence, bit 4 watchdog caused the last reset, bit 5 config read error, bit 6 15 V rail under voltage lock out). 0 = no errors. TODO: add the remaining bits from the WaveSculptor22 user manual.";
+CM_ SG_ 769 ErrorFlags "Error flags, one bit each (bit 0 hardware over current, bit 1 software over current, bit 2 DC bus over voltage, bit 3 bad motor position hall sequence, bit 4 watchdog caused the last reset, bit 5 config read error, bit 6 15 V rail under voltage lock out, bit 7 desaturation fault (IGBT desaturation or gate drive under voltage), bit 8 motor over speed). 0 = no errors. Bit 6 was set in about a quarter of the status messages in the full car test of 14 December 2026, with the 15 V rail reading 14.94 to 15.02 V.";
 CM_ SG_ 769 LimitFlags "Which limit is currently restricting the controller's output, one bit each (bit 0 bridge PWM, bit 1 motor current, bit 2 velocity, bit 3 bus current, bit 4 bus voltage upper limit, bit 5 bus voltage lower limit, bit 6 heatsink temperature).";
 CM_ SG_ 769 TransmitErrorCount "Number of CAN transmit errors counted by the controller.";
 CM_ SG_ 769 ReceiveErrorCount "Number of CAN receive errors counted by the controller.";

@@ -76,10 +76,10 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Total over the selected time range of the board's CAN Overflows status byte: times the MCP2515 CAN controller dropped a CAN message because both its receive buffers were full. Each is at least one message lost on the car, before the SD card or radio. Should be 0. Firmware from before December 2026 always sends 0 here.",
+      "description": "Average per minute over the selected time range of the board's CAN Overflows status byte: times the MCP2515 CAN controller dropped a CAN message because both its receive buffers were full. Each is at least one message lost on the car, before the SD card or radio. Ideally 0; the 14 December 2026 car test ran at 0.2 to 3.6 per minute (about 0.1% of CAN messages), so orange is 4 or more and red 10 or more. Firmware from before December 2026 always sends 0 here.",
       "id": 2,
       "type": "stat",
-      "title": "CAN overflows (count) \u2013 Telemetry board",
+      "title": "CAN overflows (per minute) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -100,12 +100,17 @@
                 "value": null
               },
               {
+                "color": "orange",
+                "value": 4
+              },
+              {
                 "color": "red",
-                "value": 1
+                "value": 10
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "decimals": 1
         },
         "overrides": []
       },
@@ -134,7 +139,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT sum(\"CanOverflows\") FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter",
+          "query": "SELECT sum(\"CanOverflows\") * 60 / $__range_s FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ]
@@ -212,7 +217,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Longest pass of the board's main loop over the selected time range. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (mostly SD card writes) are when messages can be lost. Firmware from before December 2026 always sends 0 here.",
+      "description": "Longest pass of the board's main loop over the selected time range. CAN messages can arrive about 1 ms apart and the MCP2515 holds only two, so long loops (mostly SD card writes) are when messages can be lost. Normal running is up to about 20 ms (SD card writes), so orange is 30 ms or more and red 50 ms or more. Firmware from before December 2026 always sends 0 here.",
       "id": 4,
       "type": "stat",
       "title": "Longest Loop Delay Onboard (CAN incoming vs. SD Card Write) (ms) \u2013 Telemetry board",
@@ -237,11 +242,11 @@
               },
               {
                 "color": "orange",
-                "value": 10
+                "value": 30
               },
               {
                 "color": "red",
-                "value": 20
+                "value": 50
               }
             ]
           },
@@ -1175,11 +1180,11 @@
               },
               {
                 "color": "orange",
-                "value": 10
+                "value": 30
               },
               {
                 "color": "red",
-                "value": 20
+                "value": 50
               }
             ]
           },
@@ -2815,11 +2820,11 @@
               },
               {
                 "color": "orange",
-                "value": 10
+                "value": 7.874999999999999
               },
               {
                 "color": "red",
-                "value": 20
+                "value": 10.125
               }
             ]
           },
@@ -2902,11 +2907,11 @@
               },
               {
                 "color": "orange",
-                "value": 10
+                "value": 61.03515625
               },
               {
                 "color": "red",
-                "value": 20
+                "value": 85.44921875
               }
             ]
           },

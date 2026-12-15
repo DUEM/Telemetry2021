@@ -231,11 +231,11 @@
                 "value": null
               },
               {
-                "color": "red",
+                "color": "orange",
                 "value": 80
               },
               {
-                "color": "#EAB839",
+                "color": "red",
                 "value": 90
               }
             ]
@@ -313,7 +313,7 @@
           },
           "decimals": 0,
           "mappings": [],
-          "max": 120,
+          "max": 125,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -324,7 +324,7 @@
               },
               {
                 "color": "#EAB839",
-                "value": 64
+                "value": 90
               }
             ]
           },
@@ -370,7 +370,7 @@
       ],
       "title": "Set dial current, average (%) \u2013 Driver controls",
       "type": "gauge",
-      "description": "Average over the dashboard's whole time range (the time picker, top right)."
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Yellow from 90%."
     },
     {
       "datasource": {
@@ -384,7 +384,7 @@
           },
           "decimals": 0,
           "mappings": [],
-          "max": 120,
+          "max": 125,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -395,7 +395,7 @@
               },
               {
                 "color": "#EAB839",
-                "value": 64
+                "value": 90
               }
             ]
           },
@@ -440,7 +440,8 @@
         }
       ],
       "title": "Set dial current now (%) \u2013 Driver controls",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Yellow from 90%."
     },
     {
       "datasource": {
@@ -533,7 +534,7 @@
               },
               {
                 "id": "max",
-                "value": 62.5
+                "value": 100
               }
             ]
           }
@@ -680,15 +681,17 @@
               },
               {
                 "color": "#EAB839",
-                "value": 30
+                "value": 60
               },
               {
                 "color": "red",
-                "value": 60
+                "value": 80
               }
             ]
           },
-          "unit": "amp"
+          "unit": "amp",
+          "min": 0,
+          "max": 100
         },
         "overrides": []
       },
@@ -729,7 +732,8 @@
         }
       ],
       "title": "Phase B current (A) \u2013 Tritium/MotorController",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Scale 0 to 100 A: yellow from 60 A, red from the motor's 80 A maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A."
     },
     {
       "datasource": {
@@ -883,26 +887,26 @@
           },
           "decimals": 2,
           "mappings": [],
-          "max": 135,
-          "min": 90,
+          "max": 160,
+          "min": 80,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "dark-red",
-                "value": 90
+                "color": "orange",
+                "value": 85.75
               },
               {
-                "color": "semi-dark-green",
-                "value": 110
+                "color": "green",
+                "value": 105.0
               },
               {
-                "color": "dark-red",
-                "value": 130
+                "color": "red",
+                "value": 155.75
               }
             ]
           },
@@ -947,7 +951,8 @@
         }
       ],
       "title": "Pack voltage (V) \u2013 Orion/BMS",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
     },
     {
       "datasource": {
@@ -961,8 +966,8 @@
           },
           "decimals": 2,
           "mappings": [],
-          "max": 5,
-          "min": 0,
+          "max": 4.6,
+          "min": 2.0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -971,8 +976,12 @@
                 "value": null
               },
               {
-                "color": "green",
+                "color": "orange",
                 "value": 2.45
+              },
+              {
+                "color": "green",
+                "value": 3.0
               },
               {
                 "color": "red",
@@ -980,7 +989,8 @@
               }
             ]
           },
-          "unit": "volt"
+          "unit": "volt",
+          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
         },
         "overrides": []
       },
@@ -1016,13 +1026,13 @@
           "refId": "A",
           "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"LowCellVoltage\" > 1",
           "resultFormat": "time_series"
         }
       ],
       "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Voltage of the lowest cell in the pack (LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
+      "description": "Voltage of the lowest cell in the pack (LowCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.45 V per cell, orange below 3.0 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
     },
     {
       "datasource": {
@@ -1069,14 +1079,22 @@
             }
           },
           "mappings": [],
-          "max": 5000,
-          "min": -5000,
+          "max": 2000,
+          "min": -1000,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1500
+              },
+              {
+                "color": "red",
+                "value": 1800
               }
             ]
           },
@@ -1165,14 +1183,15 @@
         }
       ],
       "title": "Motor controller power over time (W) \u2013 Tritium/MotorController",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Scale -1000 to 2000 W."
     },
     {
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Battery power (pack voltage x pack current, Orion/PackParameters). -ve = discharging/driving: negative while the battery is supplying power (discharging, e.g. driving), positive while it is charging (solar array, regenerative braking or a charger), as the Orion pack current.",
+      "description": "Battery power (pack voltage x pack current, Orion/PackParameters). -ve = discharging/driving: negative while the battery is supplying power (discharging, e.g. driving), positive while it is charging (solar array, regenerative braking or a charger), as the Orion pack current. Orange while discharging, green while charging. Scale \u22125000 to 5000 W, as the motor controller power gauge.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1183,16 +1202,19 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "orange",
                 "value": null
               },
               {
-                "color": "red",
-                "value": 80
+                "color": "green",
+                "value": 0
               }
             ]
           },
-          "unit": "watt"
+          "unit": "watt",
+          "min": -2000,
+          "max": 2000,
+          "decimals": 0
         },
         "overrides": [
           {
@@ -1277,7 +1299,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Power the motor controller draws from the battery (DC bus voltage x DC bus current, Tritium/BusMeasurement). Negative while regenerating.",
+      "description": "Power the motor controller draws from the battery (DC bus voltage x DC bus current, Tritium/BusMeasurement). Negative while regenerating. Scale -1000 to 2000 W: blue below 0 (regenerating), orange from 1500 W, red from the motor's 1800 W maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1285,18 +1307,26 @@
           },
           "decimals": 0,
           "mappings": [],
-          "max": 5000,
-          "min": -5000,
+          "max": 2000,
+          "min": -1000,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "blue",
                 "value": null
               },
               {
                 "color": "green",
                 "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 1500
+              },
+              {
+                "color": "red",
+                "value": 1800
               }
             ]
           },
@@ -1430,10 +1460,6 @@
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           },
@@ -1595,8 +1621,12 @@
                 "value": null
               },
               {
+                "color": "yellow",
+                "value": 90
+              },
+              {
                 "color": "orange",
-                "value": 85
+                "value": 103
               },
               {
                 "color": "red",
@@ -1645,7 +1675,8 @@
         }
       ],
       "title": "Motor temperature (\u00b0C) \u2013 Tritium/MotorController",
-      "type": "gauge"
+      "type": "gauge",
+      "description": "Motor temperature from the motor controller (MotorTemp, Tritium/SinkMotorTemperature). Limits, the same on every dashboard: yellow from 90 \u00b0C, orange from 103 \u00b0C, red from 135 \u00b0C, on a 0 to 150 \u00b0C scale. Check them against the motor's rating."
     },
     {
       "datasource": {
@@ -1662,16 +1693,19 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
               },
               {
-                "color": "red",
-                "value": 80
+                "color": "yellow",
+                "value": 50
               }
             ]
           },
-          "unit": "watt"
+          "unit": "watt",
+          "min": 0,
+          "max": 2000,
+          "decimals": 0
         },
         "overrides": [
           {
@@ -1808,7 +1842,7 @@
       ],
       "title": "Solar power (W) \u2013 Tritium/MotorController, Orion/BMS",
       "type": "gauge",
-      "description": "Solar power estimate = motor controller power + battery (Orion) power. Battery power (pack voltage x Orion pack current) is negative while the battery is discharging (e.g. driving) and positive while it is charging (-ve = discharging/driving)."
+      "description": "Solar power estimate = motor controller power + battery (Orion) power. Battery power (pack voltage x Orion pack current) is negative while the battery is discharging (e.g. driving) and positive while it is charging (-ve = discharging/driving). Scale 0 to 2000 W (yellow from 50 W). The motor controller power is shown too."
     },
     {
       "type": "row",
@@ -1832,7 +1866,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Motor controller errors (ErrorFlags, 0x301). Should be No errors (green). One bit each; a single bit is shown by name, several at once as 'Several' (hover the graph below for the value). Bits: 1 Hardware over current, 2 Software over current, 4 DC bus over voltage, 8 Bad motor position hall sequence, 16 Watchdog caused the last reset, 32 Config read error, 64 15 V rail under voltage lock out.",
+      "description": "Motor controller errors (ErrorFlags, 0x301). Should be No errors (green). One bit each; a single bit is shown by name, several at once as 'Several' (hover the graph below for the value). Bits: 1 Hardware over current, 2 Software over current, 4 DC bus over voltage, 8 Bad motor position hall sequence, 16 Watchdog caused the last reset, 32 Config read error, 64 15 V rail under voltage lock out, 128 Desaturation fault (IGBT desaturation or gate drive under voltage), 256 Motor over speed.",
       "id": 35,
       "type": "stat",
       "title": "Error flags \u2013 Tritium/MotorController",
@@ -1890,6 +1924,16 @@
                   "text": "15 V rail under voltage lock out",
                   "color": "red",
                   "index": 7
+                },
+                "128": {
+                  "text": "Desaturation fault",
+                  "color": "red",
+                  "index": 8
+                },
+                "256": {
+                  "text": "Motor over speed",
+                  "color": "red",
+                  "index": 9
                 }
               }
             },
@@ -2461,6 +2505,16 @@
                         "text": "15 V rail under voltage lock out",
                         "color": "red",
                         "index": 7
+                      },
+                      "128": {
+                        "text": "Desaturation fault",
+                        "color": "red",
+                        "index": 8
+                      },
+                      "256": {
+                        "text": "Motor over speed",
+                        "color": "red",
+                        "index": 9
                       }
                     }
                   },

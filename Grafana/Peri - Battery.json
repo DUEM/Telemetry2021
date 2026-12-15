@@ -57,22 +57,26 @@
           },
           "decimals": 2,
           "mappings": [],
-          "max": 135,
-          "min": 90,
+          "max": 160,
+          "min": 80,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "semi-dark-red",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "semi-dark-green",
-                "value": 111
+                "color": "orange",
+                "value": 85.75
               },
               {
-                "color": "semi-dark-red",
-                "value": 133
+                "color": "green",
+                "value": 105.0
+              },
+              {
+                "color": "red",
+                "value": 155.75
               }
             ]
           },
@@ -118,7 +122,7 @@
       ],
       "title": "Average pack voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
+      "description": "Average over the dashboard's whole time range (the time picker, top right). Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
     },
     {
       "datasource": {
@@ -165,22 +169,26 @@
           },
           "decimals": 3,
           "mappings": [],
-          "max": 135,
-          "min": 90,
+          "max": 160,
+          "min": 80,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "semi-dark-red",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "semi-dark-green",
-                "value": 110
+                "color": "orange",
+                "value": 85.75
               },
               {
-                "color": "semi-dark-red",
-                "value": 130
+                "color": "green",
+                "value": 105.0
+              },
+              {
+                "color": "red",
+                "value": 155.75
               }
             ]
           },
@@ -222,7 +230,7 @@
       ],
       "title": "Pack voltage (V) \u2013 Orion/BMS",
       "type": "timeseries",
-      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
+      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
     },
     {
       "datasource": {
@@ -235,10 +243,10 @@
             "mode": "thresholds"
           },
           "mappings": [],
-          "max": 40,
+          "max": 80,
           "min": 0,
           "thresholds": {
-            "mode": "percentage",
+            "mode": "absolute",
             "steps": [
               {
                 "color": "green",
@@ -246,17 +254,46 @@
               },
               {
                 "color": "orange",
-                "value": 70
+                "value": 45
               },
               {
                 "color": "red",
-                "value": 85
+                "value": 55
               }
             ]
           },
           "unit": "celsius"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Heatsink (Tritium/MotorController)"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 9,
@@ -320,7 +357,8 @@
         }
       ],
       "title": "Temperatures (\u00b0C) \u2013 Orion/BMS, Tritium/MotorController",
-      "type": "bargauge"
+      "type": "bargauge",
+      "description": "Battery sensors (lowest and highest cell temperature): orange from 45 \u00b0C, red from 55 \u00b0C, as on the Cell temperatures graph. Motor controller heatsink: orange from 70 \u00b0C, red from 85 \u00b0C. Scale 0 to 80 \u00b0C."
     },
     {
       "datasource": {
@@ -448,22 +486,26 @@
           },
           "decimals": 2,
           "mappings": [],
-          "max": 135,
-          "min": 90,
+          "max": 160,
+          "min": 80,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "semi-dark-red",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "semi-dark-green",
-                "value": 111
+                "color": "orange",
+                "value": 85.75
               },
               {
-                "color": "semi-dark-red",
-                "value": 133
+                "color": "green",
+                "value": 105.0
+              },
+              {
+                "color": "red",
+                "value": 155.75
               }
             ]
           },
@@ -509,7 +551,7 @@
       ],
       "title": "Pack voltage now (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off."
+      "description": "Pack voltage from the Orion BMS (PackInstVoltage), so it is shown whenever the BMS is on, also when the motor controller is off. Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between."
     },
     {
       "datasource": {
@@ -626,26 +668,31 @@
           },
           "decimals": 1,
           "mappings": [],
-          "max": 100,
-          "min": 0,
+          "max": 160,
+          "min": 80,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "red",
-                "value": 0
+                "color": "orange",
+                "value": 85.75
               },
               {
-                "color": "semi-dark-green",
-                "value": 20
+                "color": "green",
+                "value": 105.0
+              },
+              {
+                "color": "red",
+                "value": 155.75
               }
             ]
           },
-          "unit": "volt"
+          "unit": "volt",
+          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
         },
         "overrides": []
       },
@@ -681,13 +728,13 @@
           "refId": "A",
           "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT last(\"LowCellVoltage\")*30 FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "query": "SELECT last(\"LowCellVoltage\")*35 FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"LowCellVoltage\" > 1",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Minimum pack voltage, 30 \u00d7 lowest cell (V) \u2013 Orion/BMS",
+      "title": "Minimum pack voltage, 35 \u00d7 lowest cell (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Estimated pack voltage if every cell were at the lowest cell voltage: LowCellVoltage x 30, i.e. assumes 30 cells in series. Check this matches Peri's pack. With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
+      "description": "Estimated pack voltage if every cell were at the lowest cell voltage: LowCellVoltage x 35 (Peri's pack has 35 cells in series). Scale and colours for Peri's pack of 35 cells in series, 2.45 to 4.45 V per cell: red below 85.75 V or above 155.75 V, orange below 105 V (3.0 V per cell), green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
     },
     {
       "datasource": {
@@ -701,30 +748,31 @@
           },
           "decimals": 3,
           "mappings": [],
-          "max": 4.5,
-          "min": 3,
+          "max": 4.6,
+          "min": 2.0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "semi-dark-red",
-                "value": 0
+                "color": "orange",
+                "value": 2.45
               },
               {
-                "color": "semi-dark-green",
-                "value": 3.7
+                "color": "green",
+                "value": 3.0
               },
               {
-                "color": "semi-dark-red",
-                "value": 4.3
+                "color": "red",
+                "value": 4.45
               }
             ]
           },
-          "unit": "volt"
+          "unit": "volt",
+          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
         },
         "overrides": []
       },
@@ -758,26 +806,15 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Mean",
+          "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        },
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "B",
-          "alias": "Absolute",
-          "rawQuery": true,
-          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"HighCellVoltage\" > 1",
           "resultFormat": "time_series"
         }
       ],
       "title": "Highest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
+      "description": "Voltage of the highest cell in the pack, from the Orion BMS (HighCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.45 V per cell, orange below 3.0 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
     },
     {
       "datasource": {
@@ -791,30 +828,31 @@
           },
           "decimals": 3,
           "mappings": [],
-          "max": 4.5,
-          "min": 3,
+          "max": 4.6,
+          "min": 2.0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "semi-dark-red",
-                "value": 3
+                "color": "orange",
+                "value": 2.45
               },
               {
-                "color": "semi-dark-green",
-                "value": 3.7
+                "color": "green",
+                "value": 3.0
               },
               {
-                "color": "semi-dark-red",
-                "value": 4.3
+                "color": "red",
+                "value": 4.45
               }
             ]
           },
-          "unit": "volt"
+          "unit": "volt",
+          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
         },
         "overrides": []
       },
@@ -848,26 +886,15 @@
             "uid": "${DS_INFLUXDB}"
           },
           "refId": "A",
-          "alias": "Mean",
+          "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
-          "resultFormat": "time_series"
-        },
-        {
-          "datasource": {
-            "type": "influxdb",
-            "uid": "${DS_INFLUXDB}"
-          },
-          "refId": "B",
-          "alias": "Absolute",
-          "rawQuery": true,
-          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"LowCellVoltage\" > 1",
           "resultFormat": "time_series"
         }
       ],
       "title": "Lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "gauge",
-      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
+      "description": "Voltage of the lowest cell in the pack, from the Orion BMS (LowCellVoltage, Orion/CellVoltages). Colours: red below 2.45 V or above 4.45 V per cell, orange below 3.0 V, green between. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
     },
     {
       "datasource": {
@@ -879,7 +906,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "decimals": 1,
+          "decimals": 3,
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -890,7 +917,8 @@
               }
             ]
           },
-          "unit": "volt"
+          "unit": "volt",
+          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
         },
         "overrides": [
           {
@@ -941,7 +969,7 @@
           "refId": "A",
           "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "query": "SELECT last(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"HighCellVoltage\" > 1",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -953,7 +981,7 @@
           "refId": "B",
           "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter",
+          "query": "SELECT last(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"LowCellVoltage\" > 1",
           "resultFormat": "time_series",
           "hide": true
         },
@@ -971,7 +999,7 @@
       ],
       "title": "Cell voltage spread, highest \u2212 lowest (V) \u2013 Orion/BMS",
       "type": "stat",
-      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
+      "description": "Highest cell voltage minus lowest (HighCellVoltage \u2212 LowCellVoltage, Orion/CellVoltages), to the millivolt: how well balanced the cells are. Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
     },
     {
       "datasource": {
@@ -1028,7 +1056,8 @@
               }
             ]
           },
-          "unit": "volt"
+          "unit": "volt",
+          "noValue": "No valid data (Orion sends cell voltages as 1 byte)"
         },
         "overrides": []
       },
@@ -1062,7 +1091,7 @@
           "refId": "HighCellVoltage",
           "alias": "Highest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT mean(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"HighCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"HighCellVoltage\" > 1 GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         },
         {
@@ -1073,7 +1102,7 @@
           "refId": "LowCellVoltage",
           "alias": "Lowest cell (Orion/BMS)",
           "rawQuery": true,
-          "query": "SELECT mean(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "query": "SELECT mean(\"LowCellVoltage\") FROM \"Orion/CellVoltages\" WHERE $timeFilter AND \"LowCellVoltage\" > 1 GROUP BY time($__interval) fill(null)",
           "resultFormat": "time_series"
         },
         {
@@ -1090,7 +1119,7 @@
       ],
       "title": "Highest and lowest cell voltage (V) \u2013 Orion/BMS",
       "type": "timeseries",
-      "description": "Cell voltage from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). With the December 2026 Orion BMS profile the cell voltages are sent as 1 byte at 0.0001 V, so they read at most 0.0255 V until the profile sends them as 2 bytes (see dbc/Orion.dbc)."
+      "description": "Highest and lowest cell voltage over time, from the Orion BMS (HighCellVoltage, LowCellVoltage, Orion/CellVoltages). Readings below 1 V are left out, so this shows \"No valid data\" while the Orion BMS profile sends the cell voltages as 1 byte (at most 0.0255 V); it shows the real values once the profile sends 2 bytes."
     },
     {
       "datasource": {

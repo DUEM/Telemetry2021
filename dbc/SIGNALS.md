@@ -1057,7 +1057,7 @@ Motor controller status: which limits are active, errors, and CAN error counts.
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
 | `LimitFlags` | Which limit is currently restricting the controller's output, one bit each (bit 0 bridge PWM, bit 1 motor current, bit 2 velocity, bit 3 bus current, bit 4 bus voltage upper limit, bit 5 bus voltage lower limit, bit 6 heatsink temperature). |  | none |  |  |
-| `ErrorFlags` | Error flags, one bit each (bit 0 hardware over current, bit 1 software over current, bit 2 DC bus over voltage, bit 3 bad motor position hall sequence, bit 4 watchdog caused the last reset, bit 5 config read error, bit 6 15 V rail under voltage lock out). 0 = no errors. TODO: add the remaining bits from the WaveSculptor22 user manual. |  | none |  |  |
+| `ErrorFlags` | Error flags, one bit each (bit 0 hardware over current, bit 1 software over current, bit 2 DC bus over voltage, bit 3 bad motor position hall sequence, bit 4 watchdog caused the last reset, bit 5 config read error, bit 6 15 V rail under voltage lock out, bit 7 desaturation fault (IGBT desaturation or gate drive under voltage), bit 8 motor over speed). 0 = no errors. Bit 6 was set in about a quarter of the status messages in the full car test of 14 December 2026, with the 15 V rail reading 14.94 to 15.02 V. |  | none |  |  |
 | `ActiveMotor` | Index of the motor profile currently in use. |  | none |  |  |
 | `TransmitErrorCount` | Number of CAN transmit errors counted by the controller. |  | none |  |  |
 | `ReceiveErrorCount` | Number of CAN receive errors counted by the controller. |  | none |  |  |
@@ -1946,7 +1946,7 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 
 ## Still to be documented
 
-20 comments in the dbc files still contain a TODO:
+19 comments in the dbc files still contain a TODO:
 
 | File | Where | Comment |
 |---|---|---|
@@ -1966,7 +1966,6 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 | Orion.dbc | signal CellVoltages.LowCellVoltage | Voltage of the lowest cell in the pack, 0.0001 V per bit, 1 byte (the profile's Low_Cell_Voltage). Same limit as HighCellVoltage. The full car test of 14 December 2026 confirmed that the profile sends only the low byte of the 2-byte voltage: this byte changes by 0 to 2 every 504 ms and wraps past 255, and LowCellVoltage reads HighCellVoltage + 50 to 55. TODO: add the 2-byte cell voltage layout once the Orion BMS profile loaded on Peri sends it. |
 | Telemetry.dbc | signal SystemStatusMessages.Flag | State of the marker flag input (pin 22), 0 or 1, wired to the telemetry flag switch on the driver's dashboard, for marking a moment in the data. The input has a pull-up, and the logs read 1 whenever the switch is not used. TODO: add which state means marked (probably 0, switch on), by checking on the car. |
 | wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. TODO: add the controller firmware version. |
-| wavesculptor_22.dbc | signal StatusInformation.ErrorFlags | Error flags, one bit each (bit 0 hardware over current, bit 1 software over current, bit 2 DC bus over voltage, bit 3 bad motor position hall sequence, bit 4 watchdog caused the last reset, bit 5 config read error, bit 6 15 V rail under voltage lock out). 0 = no errors. TODO: add the remaining bits from the WaveSculptor22 user manual. |
 | wavesculptor_22.dbc | message Reserved1 | Cooling fan drive and speed (WaveSculptor20 layout). Marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), and not seen in Tests/data/NRT.BIN. TODO: add whether Peri's motor controller sends this message; if not, remove it. |
 | wavesculptor_22.dbc | message Reserved | Reserved message: marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), but it does appear in Tests/data/NRT.BIN. TODO: add what Peri's motor controller sends in this message (base address + 0x0D), from the WaveSculptor22 user manual. |
 | wavesculptor_22.dbc | signal Reserved.Reserved | Reserved, second half of the message (bits 32 to 63). TODO: add its meaning, see the message comment. |
