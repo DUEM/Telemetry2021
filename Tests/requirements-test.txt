@@ -1,5 +1,6 @@
 pytest>=7.0.0
 pytest-cov>=4.0.0
-# for tools/csv_filter.py, which is not a receiver package
+# for tools/csv_filter.py and tools/track_video.py, which are not receiver packages
 polars>=1.0
 matplotlib
+pillow

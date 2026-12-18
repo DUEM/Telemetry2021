@@ -1,7 +1,9 @@
-# check_xbee_settings.py only needs pyserial, and csv_filter.py polars and
-# matplotlib. The other tools (hex2csv.py, hex2influx.py, batch_Read_Hex.py,
+# check_xbee_settings.py only needs pyserial, csv_filter.py polars and
+# matplotlib, and track_video.py Pillow and matplotlib (plus ffmpeg, not a
+# Python package: sudo apt install ffmpeg). The other tools (hex2csv.py, hex2influx.py, batch_Read_Hex.py,
 # dbc_to_markdown.py, compare_bins.py) use the receiver's packages: install
 # ../Receiver/requirements.txt for those.
 pyserial ~= 3.5 # NOT "serial", an unrelated package that clashes with the serial module
 polars >= 1.0   # csv_filter.py
-matplotlib      # csv_filter.py (plotting)
+matplotlib      # csv_filter.py (plotting), track_video.py (its fonts)
+pillow          # track_video.py
