@@ -1104,7 +1104,7 @@
           {
             "matcher": {
               "id": "byFrameRefID",
-              "options": "Trit_22_Power"
+              "options": "ControllerPower"
             },
             "properties": [
               {
@@ -1167,18 +1167,7 @@
           },
           "expression": "$D*$E",
           "hide": false,
-          "refId": "Trit_22_Power",
-          "type": "math"
-        },
-        {
-          "datasource": {
-            "name": "Expression",
-            "type": "__expr__",
-            "uid": "__expr__"
-          },
-          "expression": "$Trit_22_Power",
-          "hide": true,
-          "refId": "Driver Power",
+          "refId": "ControllerPower",
           "type": "math"
         }
       ],
@@ -1789,7 +1778,7 @@
             "uid": "__expr__"
           },
           "expression": "$D*$E",
-          "hide": false,
+          "hide": true,
           "refId": "ControllerPower",
           "type": "math"
         },
@@ -2436,7 +2425,8 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "text"
           },
           "mappings": [],
           "thresholds": {
@@ -2531,6 +2521,13 @@
                     }
                   }
                 ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
               }
             ]
           },
@@ -2601,6 +2598,13 @@
                     }
                   }
                 ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
               }
             ]
           }

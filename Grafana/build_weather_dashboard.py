@@ -289,7 +289,7 @@ def weather_dashboard():
         "datasource": DS, "id": nid(), "type": "state-timeline", "title": "Weather" + s,
         "description": "Forecast weather in each 15 minutes (WMO weather code).",
         "gridPos": {"h": 7, "w": 12, "x": 12, "y": y},
-        "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "mappings": WEATHER_MAP,
+        "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "text"}, "mappings": WEATHER_MAP,
                                      "custom": {"fillOpacity": 80, "lineWidth": 0},
                                      "thresholds": thresholds((None, "text"))}, "overrides": []},
         "options": {"alignValue": "center", "mergeValues": True, "rowHeight": 0.8, "showValue": "auto",

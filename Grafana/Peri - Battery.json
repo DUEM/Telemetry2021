@@ -436,7 +436,7 @@
       "options": {
         "legend": {
           "calcs": [
-            "last"
+            "lastNotNull"
           ],
           "displayMode": "list",
           "placement": "bottom",
@@ -1071,7 +1071,7 @@
       "options": {
         "legend": {
           "calcs": [
-            "last"
+            "lastNotNull"
           ],
           "displayMode": "list",
           "placement": "bottom",
@@ -1914,7 +1914,7 @@
       "options": {
         "legend": {
           "calcs": [
-            "last"
+            "lastNotNull"
           ],
           "displayMode": "list",
           "placement": "bottom",
