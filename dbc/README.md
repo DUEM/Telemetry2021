@@ -99,7 +99,7 @@ Where something is not known yet, the comment says so with **`TODO: add ...`**, 
 ## Changing or adding a message or signal
 
 1. Edit the `.dbc` file, either in a text editor or a DBC editor (e.g. Vector CANdb++, Kvaser Database Editor, or [cantools](https://cantools.readthedocs.io/) from Python). A new message or signal needs a `CM_` comment: describe what it means in plain English, and give the unit, scaling and range.
-2. If you added a new `.dbc` file, add it to `dbc_files` in [Receiver/config.yml](../Receiver/config.yml): the receiver only decodes the files listed there (SIGNALS.md documents every `.dbc` file in this directory).
+2. If you added a new `.dbc` file, list it in [Receiver/config.yml](../Receiver/config.yml). A file for the current car goes in this directory and in `dbc_files`: the receiver only decodes the files listed there (SIGNALS.md documents every `.dbc` file in this directory). Files for an older car go in their own sub-directory and in a named set in `dbc_sets`: they are only used with `--dbc-set`, and are not in SIGNALS.md.
 3. Check the file loads: `python3 -c "import cantools; cantools.database.load_file('dbc/<file>.dbc', strict=True)"`.
 4. Regenerate the reference from the top of the repository: `python3 tools/dbc_to_markdown.py`.
 5. If you filled in a TODO, lower `MAX_TODOS` in [Tests/test_dbc_docs.py](../Tests/test_dbc_docs.py).
@@ -144,6 +144,43 @@ So that you can match older data:
 The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, a section of which is [Tests/data/NRT.BIN](../Tests/data/NRT.BIN)). Data recorded from the 2024 car, with its controller at 0x600, no longer decodes with these files: use the DBC files from git history (before these changes) for it.
 
 [Orion.dbc](Orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) is decoded as the raw byte, because the offsets would make them read 1720 or more, and in the 14 December 2026 car test those bytes were constant (184 and 0). Before December 2026 they held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: use Orion.dbc from git history for them (before December 2026 for NRT.BIN; the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
+
+## The WSC 2023 set (wsc2023)
+
+[wsc2023/](wsc2023/) holds the DBC files for the SD card logs of the World Solar Challenge, October 2023. It is the set `wsc2023` in `dbc_sets` in [Receiver/config.yml](../Receiver/config.yml), used only when asked for:
+
+```shell
+python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set wsc2023
+```
+
+**Source:** the four files as they were in commit `5044ca4` (8 November 2026). No DBC files exist from 2023 itself. **Corrections made to them:**
+
+| Message | Signal | `5044ca4` | Here |
+|---|---|---|---|
+| `PackParameters` (0x700) | (length) | 7 bytes | 8 bytes |
+| | `PackCurrent` | unsigned, raw | signed, × 0.1, A (positive = discharging) |
+| | `PackInstVoltage` | raw | × 0.1, V |
+| | `PackSoc` | raw | × 0.5, % |
+| | `Checksum` | not defined | byte 7 |
+| `CellTempsDCL` (0x701) | (length) | 7 bytes | 8 bytes |
+| | `HighTemperatureSensor`, `LowTemperatureSensors` | no unit | C (values unchanged) |
+| | `Checksum` | not defined | byte 7. It tells apart two kinds of frame, only one of which holds these signals: see its comment |
+| `CellVoltages` (0x702) | (length) | 7 bytes | 8 bytes |
+| | `Checksum` | not defined | byte 7 |
+| `StatusInformation` (0x601) | `LimitFlags`, `ErrorFlags`, `ActiveMotor` | 8 bits | 16 bits |
+| | `TransmitErrorCount`, `ReceiveErrorCount` | 4 bits | 8 bits |
+| `SpeedValCurrVal` (0x501) | `DriverSetSpeed` | raw (rpm), labelled m/s | × 0.03031637, m/s |
+| | `DriverSetCurrent` | labelled % | fraction, 0 to 1, no unit (values unchanged), as in the default files |
+| `Maxbuscurrent` (0x502) | `MaxBusCurrent` | fraction, labelled % | × 50, A |
+| `SpeedAndAngle` (0x0F7) | `GpsSpeed` | knots | × 0.51444444444, m/s |
+| `MpptPollJaved`, `MpptPollWoof` (0x711, 0x712) | (length) | 1 byte | 0 bytes |
+| | `Blank` | 1 byte | removed |
+
+The multipliers come from the signal map of the WSC 2023 race analysis. They have not been checked against the WaveSculptor22 manual or the Orion BMS 2 documents.
+
+TODO: confirm the maximum motor current setting used at WSC 2023. `DriverSetCurrent` in amps is the fraction × that setting; 50 A is assumed.
+
+Some units differ from the default files (e.g. `GpsSpeed`), so use a separate database if you import with this set: `hex2influx.py -d <database> --dbc-set wsc2023`.
 
 ## CAN IDs seen but not decoded
 

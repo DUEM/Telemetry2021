@@ -153,6 +153,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | BIN folder, inside `sessionLogsFolder` | `binOutputFolder` | `BIN` |
 | Output file name | `sessionLogName` | `telem-received` (files are `telem-received-YEAR-MONTH-DAY-HHMMSS.xlsx` / `.csv` / `.BIN`) |
 | CAN database files | `dbc_files`, in folder `dbc_folder` | the four files in [../dbc/](../dbc/) |
+| Named sets of CAN database files for recordings of an older car, used only when asked for with `--dbc-set` (see [Offline tools](#offline-tools-sd-card-logs)) | `dbc_sets`, in folder `dbc_folder` | `wsc2023` (see [../dbc/README.md](../dbc/README.md#the-wsc-2023-set-wsc2023)) |
 
 The InfluxDB timings and `bandwidthLogInterval` must be more than 0; `influxBatchPoints` is a whole number.
 
@@ -198,7 +199,7 @@ The tests decode with the same `dbc/` files, so `pytest` catches a DBC change th
 
 ### Adding a new CAN message
 
-Follow the steps in [dbc/README.md](../dbc/README.md#changing-or-adding-a-message-or-signal): edit the `.dbc` file (including a plain-English comment), regenerate `dbc/SIGNALS.md`, and run `pytest`. If you add a new `.dbc` file, also list it in `dbc_files` in [config.yml](config.yml). Then replay a capture that contains the message (see [Testing without hardware](#testing-without-hardware-software-in-the-loop-sil)) and check the decoded values.
+Follow the steps in [dbc/README.md](../dbc/README.md#changing-or-adding-a-message-or-signal): edit the `.dbc` file (including a plain-English comment), regenerate `dbc/SIGNALS.md`, and run `pytest`. If you add a new `.dbc` file, also list it in [config.yml](config.yml): in `dbc_files` for the current car, or in a set in `dbc_sets` for an older one. Then replay a capture that contains the message (see [Testing without hardware](#testing-without-hardware-software-in-the-loop-sil)) and check the decoded values.
 
 Renaming a message, sender or signal, or changing its scaling, changes what is stored in InfluxDB; see the warning in [dbc/README.md](../dbc/README.md#changing-or-adding-a-message-or-signal).
 
@@ -254,6 +255,9 @@ The board writes every frame to its SD card as `YYMMDDNN.BIN`, in the same frame
 # decode to CSV, no header row: time (dd/mm/YYYY HH:MM:SS.ffffff, UTC), item, source,
 # name1, value1 ... name8, value8, CRC ok, millis (-1 if the CRC failed)
 python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a     # -m a = append (default), w = overwrite
+
+# decode a recording of an older car with a named set of DBC files (dbc_sets in config.yml); hex2influx.py has the same option
+python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set wsc2023
 
 # import into InfluxDB, in batches of 5000 points (much faster than the live receiver)
 python3 tools/hex2influx.py -i 23071805.BIN

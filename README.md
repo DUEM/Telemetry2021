@@ -188,7 +188,8 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   ├── wavesculptor_22.dbc        (Tritium motor controller, driver controls)
 │   ├── Orion.dbc                  (BMS)
 │   ├── MPPT.dbc                   (MPPTs and the board's MPPT poll requests)
-│   └── Telemetry.dbc              (the board's own GPS and status messages)
+│   ├── Telemetry.dbc              (the board's own GPS and status messages)
+│   └── wsc2023/                   (the same four files for WSC 2023 recordings: hex2csv.py --dbc-set wsc2023)
 ├── tools                          (standalone scripts: python3 tools/<script>.py, see tools/README.md)
 │   ├── README.md                  (what each tool does; check_xbee_settings.py, compare_bins.py and csv_filter.py in full)
 │   ├── hex2csv.py                 (offline: SD card .BIN → CSV)
@@ -247,7 +248,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 * Frames are terminated by `0x7E`, but `0x7E` bytes inside the frame are not escaped. If any timestamp, data or CRC byte equals `0x7E`, the frame is split but the receiver and the offline tools re-join split frames ([frame_reader.py](Receiver/frame_reader.py)), recovering about 2.4% of frames in the iESC 2026 SD card logs (for example). A frame damaged in the radio link cannot be repaired: it fails the CRC check and so the message is lost and does not reach InfluxDB corrupted. A whole frame run into what is left of a damaged one is split off and kept.
 
 **Decoding**
-* Only CAN IDs in the `dbc/` files are decoded. Others are written to InfluxDB as `ERROR/ID UNRECOGNISED`. Check the DBC files cover any new hardware on the vehicle.
+* Only CAN IDs in the `dbc/` files are decoded (those in `dbc_files` in [Receiver/config.yml](Receiver/config.yml), or, for recordings of an older car, in a set named in `dbc_sets` and chosen with `--dbc-set`: see [dbc/README.md](dbc/README.md#the-wsc-2023-set-wsc2023)). Others are written to InfluxDB as `ERROR/ID UNRECOGNISED`. Check the DBC files cover any new hardware on the vehicle.
 * About a third of the traffic on Peri's CAN bus (IDs 0x080, 0xF380 and 0xFF80 as received) comes from the Orion thermistor expansion module, and is not decoded (see [dbc/README.md](dbc/README.md#can-ids-seen-but-not-decoded)). Most of its IDs are 29-bit extended IDs, and the telemetry board only sends the lowest 16 bits of each CAN ID, so two of its messages arrive with the same ID. They cannot be decoded reliably until the firmware sends the full ID.
 * The MPPTs never reply. The board polls them every second (0x711, 0x712), but no status message (0x771, 0x772) is in any iESC 2026 recording, including the SD card logs, which do not depend on the radio. The board forwards every CAN frame it receives, so the replies never reach it. There is therefore no MPPT data, and the live power calculation cannot run. The board's polls match the MPPT's protocol (IDs, 125 kbit/s, an empty data frame is accepted as a request), so check the MPPTs and their wiring:
   * each MPPT's CAN connector supplies power to the MPPT's CAN side: the MPPT only replies when its CAN controller has power;
