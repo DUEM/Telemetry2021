@@ -142,3 +142,15 @@ dbc_files:
   - MPPT.dbc
   - Telemetry.dbc
   - Orion.dbc
+
+# Other named sets of CAN database files, for decoding recordings of an older
+# car. The files above (the set called "default") are always used unless a run
+# asks for another set by name, e.g. tools/hex2csv.py --dbc-set wsc2023. File
+# names are relative to dbc_folder.
+dbc_sets:
+  # World Solar Challenge, October 2023 (see dbc/README.md)
+  wsc2023:
+    - wsc2023/wavesculptor_22.dbc
+    - wsc2023/MPPT.dbc
+    - wsc2023/Telemetry.dbc
+    - wsc2023/Orion.dbc

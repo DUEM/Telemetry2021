@@ -9,7 +9,7 @@ so that tests can monkeypatch them (see Tests/test_config_binding.py).
 """
 
 from pathlib import Path
-from typing import List, NamedTuple
+from typing import Dict, List, NamedTuple, Optional
 
 import yaml
 
@@ -70,7 +70,11 @@ _SETTINGS = {
     "flagTypes": List[str],
     "dbc_folder": "path",
     "dbc_files": List[str],
+    "dbc_sets": Dict[str, List[str]],
 }
+
+# The name that stands for the files in dbc_files
+DEFAULT_DBC_SET = "default"
 
 _TYPE_NAMES = {str: "text", int: "a whole number", float: "a number", bool: "true or false"}
 
@@ -100,6 +104,14 @@ def _check(value, expected, where):
         if not isinstance(value, list) or not value:
             raise ConfigError(f"{where} must be a list of names, one per line starting with '- '")
         return [_check(item, str, f"{where} item {i + 1}") for i, item in enumerate(value)]
+    if expected == Dict[str, List[str]]:
+        if not isinstance(value, dict):
+            raise ConfigError(f"{where} must be named lists of files")
+        return {
+            _check(name, str, f"{where} name"):
+                _check(files, List[str], f"{where}.{name}")
+            for name, files in value.items()
+        }
     # bool is a kind of int in Python, so check it separately
     ok = (
         isinstance(value, bool)
@@ -155,6 +167,11 @@ def load_config(path=CONFIG_FILE) -> dict:
             raise ConfigError(f"weatherRainMapSpacing must be 1 to 50 km, not {raw['weatherRainMapSpacing']!r}")
         if settings["weatherRainMapInterval"] < 300:
             raise ConfigError(f"weatherRainMapInterval must be at least 300 s, not {raw['weatherRainMapInterval']!r}")
+        if DEFAULT_DBC_SET in settings["dbc_sets"]:
+            raise ConfigError(
+                f"dbc_sets cannot have a set called {DEFAULT_DBC_SET!r}: "
+                "that name stands for dbc_files"
+            )
     except ConfigError as e:
         raise ConfigError(f"{path}: {e}") from None
     # the output folders are always inside sessionLogsFolder
@@ -162,7 +179,25 @@ def load_config(path=CONFIG_FILE) -> dict:
         if kind == "subfolder":
             settings[name] = settings["sessionLogsFolder"] / settings[name]
     settings["dbc_files"] = [settings["dbc_folder"] / name for name in settings["dbc_files"]]
+    settings["dbc_sets"] = {
+        name: [settings["dbc_folder"] / file for file in files]
+        for name, files in settings["dbc_sets"].items()
+    }
     return settings
+
+
+def dbc_set_files(config: dict, name: Optional[str] = None) -> List[Path]:
+    """The files of one named DBC set in `config` (from load_config).
+
+    No name, or "default", gives dbc_files. Raises ConfigError, listing the
+    sets there are, if there is no set with that name.
+    """
+    if name is None or name == DEFAULT_DBC_SET:
+        return config["dbc_files"]
+    if name not in config["dbc_sets"]:
+        known = ", ".join([DEFAULT_DBC_SET, *config["dbc_sets"]])
+        raise ConfigError(f"no DBC set called {name!r}: choose from {known}")
+    return config["dbc_sets"][name]
 
 
 _settings = load_config()

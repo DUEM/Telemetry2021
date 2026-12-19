@@ -11,7 +11,7 @@ Run it as a script, from any directory. File paths are relative to the
 directory you run it from.
 
 usage:
-    `python3 tools/hex2influx.py [-h] -i HEXFILE [-d DATABASE]`
+    `python3 tools/hex2influx.py [-h] -i HEXFILE [-d DATABASE] [-s DBC_SET]`
 example (from the top of the repository):
     `python3 tools/hex2influx.py -i 23071805.BIN`
 """
@@ -35,7 +35,8 @@ from Receiver.frame_reader import read_frames
 from datetime import datetime
 
 
-def hex2influx(hex_file, telemetry_parser=None, database=None) -> None:
+def hex2influx(hex_file, telemetry_parser=None, database=None, config=None,
+               dbc_set=None) -> None:
     """Convert hex file to influx
 
     In contrast to telemetry_storer this write up to 5000 CAN messages at a time.
@@ -44,12 +45,14 @@ def hex2influx(hex_file, telemetry_parser=None, database=None) -> None:
         hex_file: hex file path
         telemetry_parser: parser to decode with, one is created if not given
         database: database to import into; the receiver's (receiver_config) if not given
+        config: settings (receiver_config.load_config) for a created parser
+        dbc_set: name of the config's DBC set for a created parser
 
     Returns:
             None
     """
     if telemetry_parser is None:
-        telemetry_parser = TelemetryParser()
+        telemetry_parser = TelemetryParser(config, dbc_set)
     time_start = time()
     msgs = read_frames(hex_file)
     data = list()
@@ -107,6 +110,7 @@ def to_point(msgItem: str, msgSource: str, msgBody: dict, msgTime: datetime,
 
 
 if __name__ == "__main__":
+    config = receiver_config.load_config()
     parser = argparse.ArgumentParser(
         description="Import hex file to influxdb, using the influx settings "
                     "in Receiver/config.yml"
@@ -127,6 +131,14 @@ if __name__ == "__main__":
         help="Database to import into (default: the receiver's, set in Receiver/config.yml)",
         default=None,
     )
+    parser.add_argument(
+        "-s",
+        "--dbc-set",
+        help="DBC set to decode with, from dbc_sets in Receiver/config.yml "
+             "(default: the files in dbc_files)",
+        choices=[receiver_config.DEFAULT_DBC_SET, *config["dbc_sets"]],
+    )
     args = parser.parse_args()
 
-    hex2influx(args.hexfile, database=args.database)
+    hex2influx(args.hexfile, database=args.database, config=config,
+               dbc_set=args.dbc_set)
