@@ -56,11 +56,9 @@ BO_ 1906 Woof: 7 Mppt
  SG_ UnderVoltage : 5|1@0+ (1,0) [0|0] "" Vector__XXX
  SG_ BatteryVoltageLevelReached : 4|1@0+ (1,0) [0|0] "" Vector__XXX
 
-BO_ 1809 MpptPollJaved: 1 Telemetry
- SG_ Blank : 0|8@1- (1,0) [0|0] "" Vector__XXX
+BO_ 1809 MpptPollJaved: 0 Telemetry
 
-BO_ 1810 MpptPollWoof: 1 Telemetry
- SG_ Blank : 0|8@1- (1,0) [0|0] "" Vector__XXX
+BO_ 1810 MpptPollWoof: 0 Telemetry
 
 
 CM_ BU_ Mppt "The two MPPTs (maximum power point trackers), named Javed and Woof. Each takes power from part of the solar array and converts it to charge the battery. TODO: add the MPPT make and model, and which part of Peri's solar array each MPPT (Javed, Woof) is connected to.";
@@ -84,9 +82,7 @@ CM_ SG_ 1906 NoCharge "1 if the MPPT reports that it is not charging. TODO: add 
 CM_ SG_ 1906 UnderVoltage "1 if the MPPT reports an undervoltage. TODO: add whether this is the solar array (input) or battery (output) side, from the MPPT datasheet.";
 CM_ SG_ 1906 BatteryVoltageLevelReached "1 if the battery has reached the MPPT's maximum output voltage, so the MPPT is limiting the charge.";
 CM_ BO_ 1809 "Request from the telemetry board asking the Javed MPPT to send its status (message Javed). Sent every mppt_update ms (Telemetry/config.txt).";
-CM_ SG_ 1809 Blank "Not used: the request carries no data.";
 CM_ BO_ 1810 "Request from the telemetry board asking the Woof MPPT to send its status (message Woof). Sent every mppt_update ms (Telemetry/config.txt).";
-CM_ SG_ 1810 Blank "Not used: the request carries no data.";
 BA_DEF_ BO_  "GenMsgCycleTime" INT 0 65535;
 BA_DEF_DEF_  "GenMsgCycleTime" 0;
 BA_ "GenMsgCycleTime" BO_ 1809 1000;

@@ -44,11 +44,11 @@ BO_ 1536 IdentificationInfo: 8 Tritium
  SG_ SerialNumber : 32|32@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 1537 StatusInformation: 8 Tritium
- SG_ ActiveMotor : 32|8@1+ (1,0) [0|0] "" Vector__XXX
- SG_ ErrorFlags : 16|8@1+ (1,0) [0|0] "" Vector__XXX
- SG_ LimitFlags : 0|8@1+ (1,0) [0|0] "" Vector__XXX
- SG_ TransmitErrorCount : 48|4@1+ (1,0) [0|0] "" Vector__XXX
- SG_ ReceiveErrorCount : 56|4@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ActiveMotor : 32|16@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ErrorFlags : 16|16@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ LimitFlags : 0|16@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ TransmitErrorCount : 48|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ ReceiveErrorCount : 56|8@1+ (1,0) [0|0] "" Vector__XXX
 
 BO_ 257 Left_Status: 8 Tritium
  SG_ ActiveMotor : 32|16@1+ (1,0) [0|0] "" Vector__XXX
@@ -196,11 +196,11 @@ BO_ 142 Right_OdometerBusAhMeasurement: 8 Tritium_Right
  SG_ DCBus : 32|32@1- (1,0) [0|0] "Ah" Vector__XXX
 
 BO_ 1281 SpeedValCurrVal: 8 DriverControls
- SG_ DriverSetSpeed : 0|32@1- (1,0) [0|0] "m/s" Vector__XXX
- SG_ DriverSetCurrent : 32|32@1- (1,0) [0|0] "%" Vector__XXX
+ SG_ DriverSetSpeed : 0|32@1- (0.03031637,0) [0|0] "m/s" Vector__XXX
+ SG_ DriverSetCurrent : 32|32@1- (1,0) [0|1] "" Vector__XXX
 
 BO_ 1282 Maxbuscurrent: 8 DriverControls
- SG_ MaxBusCurrent : 32|32@1- (1,0) [0|0] "%" Vector__XXX
+ SG_ MaxBusCurrent : 32|32@1- (50,0) [0|0] "A" Vector__XXX
  SG_ Zero : 0|32@1- (1,0) [0|0] "" Vector__XXX
 
 BO_ 35 Left_ResetCommand: 8 DriverControls
@@ -346,10 +346,10 @@ CM_ BO_ 142 "Right motor controller odometer and charge used. From an earlier tw
 CM_ SG_ 142 Odometer "Distance the vehicle has travelled since the controller was reset.";
 CM_ SG_ 142 DCBus "Charge drawn from the DC bus (battery) since the controller was reset.";
 CM_ BO_ 1281 "Drive command from the driver controls to the motor controller: target speed and motor current.";
-CM_ SG_ 1281 DriverSetSpeed "Target motor speed requested by the driver controls, in metres per second.";
-CM_ SG_ 1281 DriverSetCurrent "Motor current requested by the driver controls, as a percentage of the controller's maximum current setting. TODO: add whether this is sent as 0 to 1 or 0 to 100 (the unit says %), from the WaveSculptor22 user manual.";
+CM_ SG_ 1281 DriverSetSpeed "Target speed requested by the driver controls, in m/s. Sent as motor rpm; 0.03031637 m/s per rpm (a 0.579 m wheel) (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
+CM_ SG_ 1281 DriverSetCurrent "Motor current requested by the driver controls, as a fraction of the controller's maximum current setting (0 to 1, not 0 to 100), as in the default wavesculptor_22.dbc. TODO: add the maximum current setting, from the WaveSculptor22 configuration used at WSC 2023. Until then, amps = fraction x an assumed 50 A, not confirmed.";
 CM_ BO_ 1282 "Power command from the driver controls: limit on the current drawn from the battery.";
-CM_ SG_ 1282 MaxBusCurrent "Limit on current drawn from the DC bus (battery), as a percentage of the controller's absolute bus current limit. TODO: add whether this is sent as 0 to 1 or 0 to 100 (the unit says %), from the WaveSculptor22 user manual.";
+CM_ SG_ 1282 MaxBusCurrent "Limit on current drawn from the DC bus (battery), in A. Sent as a fraction, 0 to 1; 50 A at 1 (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
 CM_ SG_ 1282 Zero "Reserved, always 0.";
 CM_ BO_ 35 "Reset command for the left motor controller. From an earlier two-motor set-up (separate left and right controllers). Not seen in Tests/data/NRT.BIN. TODO: add whether Peri uses this message; if not, remove it from this file.";
 CM_ BO_ 65 "Drive command for the right motor controller. From an earlier two-motor set-up (separate left and right controllers). Not seen in Tests/data/NRT.BIN. TODO: add whether Peri uses this message; if not, remove it from this file.";

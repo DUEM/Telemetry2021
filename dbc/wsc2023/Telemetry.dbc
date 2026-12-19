@@ -47,7 +47,7 @@ BO_ 246 TimeAndFix: 8 Telemetry
  SG_ GpsFixquality : 56|8@1+ (1,0) [0|2] "" Vector__XXX
 
 BO_ 247 SpeedAndAngle: 8 Telemetry
- SG_ GpsSpeed : 0|32@1- (1,0) [0|0] "knots" Vector__XXX
+ SG_ GpsSpeed : 0|32@1- (0.51444444444,0) [0|0] "m/s" Vector__XXX
  SG_ GpsAngle : 32|32@1- (1,0) [0|360] "deg" Vector__XXX
 
 BO_ 248 Latitude: 5 Telemetry
@@ -84,7 +84,7 @@ CM_ SG_ 246 GpsYear "Year of the GPS date, last two digits only (e.g. 26 for 202
 CM_ SG_ 246 GpsFix "Whether the GPS has a position fix.";
 CM_ SG_ 246 GpsFixquality "How the GPS position was obtained (NMEA fix quality).";
 CM_ BO_ 247 "Speed and direction of travel from the GPS. Sent every gps_update ms.";
-CM_ SG_ 247 GpsSpeed "Speed over the ground, measured by the GPS, in knots (1 knot = 0.514 m/s). For the motor's own speed measurement see Tritium Velocity.";
+CM_ SG_ 247 GpsSpeed "Speed over the ground, measured by the GPS, in m/s. Sent in knots; 0.51444444444 m/s per knot (from the signal map of the WSC2023 analysis, checked against the race's .dat file). For the motor's own speed measurement see Tritium Velocity.";
 CM_ SG_ 247 GpsAngle "Direction of travel (course over the ground), in degrees clockwise from true north.";
 CM_ BO_ 248 "GPS latitude. Sent every gps_update ms.";
 CM_ SG_ 248 GpsLatitude "Latitude in NMEA ddmm.mmmm format (degrees x 100 + minutes, e.g. 5446.5 is 54 deg 46.5 min), always positive: the sign is in GpsLat. Not decimal degrees: Receiver/live_calculations/road_lookup.py converts it.";
