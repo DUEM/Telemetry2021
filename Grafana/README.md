@@ -62,7 +62,7 @@ The ESC dashboards had `Orion power - controller power`, which has the opposite 
 
 ## Telemetry Board dashboard
 
-Shows the telemetry board itself, from its own messages in `dbc/Telemetry.dbc` (CAN IDs 0xF6, 0xF7, 0xFA, 0xFB and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 5 minutes.
+Shows the telemetry board itself, from its own messages in `dbc/Peri-WSC-2027/Telemetry.dbc` (CAN IDs 0xF6, 0xF7, 0xFA, 0xFB and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 5 minutes.
 
 | Row | Panels | What to look for |
 |---|---|---|
@@ -135,7 +135,7 @@ The dashboards no longer contain the ESC Grafana's data source ID (which would n
 * **Speeds** are calculated from motor rpm as `rpm x 3.6 x 0.558 x 3.141 / 60` (km/h, for a 0.558 m wheel). The recordings confirm that the motor controller is set up with the same wheel size, so `Tritium/Velocity` field `VehicleVelocity` (m/s) could be used directly instead.
 * **Pack voltage scales** are for Peri's pack as of December 2026: **35 cells in series, 2.45 to 4.45 V per cell**, so 85.75 to 155.75 V (gauges 80 to 160 V). Warning colours: red below 85.75 V (2.45 V per cell) or above 154 V (4.4 V per cell), orange below 98 V (2.8 V per cell); the cell voltage panels use the same levels per cell. The iESC 2026 recordings had 30 cells (about 126 V full); the 14 December 2026 car test read 148 to 150 V at 95 % charge (4.28 V per cell). If the pack changes, change these and **Battery, Minimum pack voltage, 35 × lowest cell** (lowest cell voltage x 35).
 * **Battery, Temperatures (°C)** mixes the motor controller heatsink temperature with battery temperatures, on a 0 to 80 °C scale with their own limits (battery 43.5 / 55 °C, heatsink 70 / 85 °C). Check these limits against the cells' and the WaveSculptor's ratings.
-* **Orion BMS profile of 15 December 2026** (`dbc/Orion.dbc`, from `Orion_CANBUS_20261215_2.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are now sent as **2 bytes**, so the cell voltage panels show real values. The profile before it sent them as 1 byte (at most 0.0255 V); the panels (Battery; Lowest cell voltage on Electrical) leave out readings below 1 V, so for recordings made with it they show "No valid data". Check on the car: the temperatures (now 2 bytes, decoded as signed), pack current (signed), pack power, and the new `FanSpeed`, `PackHealth` and `TotalPackCapacity` (Orion.dbc says why each needs checking). All three Orion messages now come every 504 ms (pack summary 200 ms before).
+* **Orion BMS profile of 15 December 2026** (`dbc/Peri-WSC-2027/Orion.dbc`, from `Orion_CANBUS_20261215_2.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are now sent as **2 bytes**, so the cell voltage panels show real values. The profile before it sent them as 1 byte (at most 0.0255 V); the panels (Battery; Lowest cell voltage on Electrical) leave out readings below 1 V, so for recordings made with it they show "No valid data". Check on the car: the temperatures (now 2 bytes, decoded as signed), pack current (signed), pack power, and the new `FanSpeed`, `PackHealth` and `TotalPackCapacity` (Orion.dbc says why each needs checking). All three Orion messages now come every 504 ms (pack summary 200 ms before).
 * The BMS internal temperature (`InternalTemperature`) and the discharge current limit (`PackDcl`) are no longer sent, so the Battery temperature panels no longer show the BMS internal temperature.
 
 ## Checks
