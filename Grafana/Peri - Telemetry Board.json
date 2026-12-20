@@ -149,10 +149,10 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Total over the selected time range of messages the board left out of the radio stream because its radio send queue was full (they are still on the SD card). Should be 0. Firmware from before December 2026 always sends 0 here.",
+      "description": "Share of the board's messages lost on the radio link over the selected time range (they are still on the car's SD card). Estimated from the status messages received: the board sends one every status_update ms (500 ms in config.txt), so the share that arrived is 500 ms over the average time between them. Gaps of 60 s or more (board off or restarting) are left out, so a minute or more completely out of range is not counted either. Status messages are lost at the same rate as the rest: at the track test of 16 December 2026 this gave 18.2 % for a run where comparing the car's SD card with the radio log found 18.3 % of all messages lost. Orange from 5 %, red from 20 %. The Radio Drops status byte counts only messages the board itself left out of the radio stream because its 512-byte radio send queue was full (still written to its SD card); it does not see messages the XBee or the radio link lose, so it stayed 0 on 16 December 2026 while 18 % were lost over the air. Those are on the Telemetry Board dashboard.",
       "id": 3,
       "type": "stat",
-      "title": "Radio drops (count) \u2013 Telemetry board",
+      "title": "Radio loss (%) \u2013 Telemetry board",
       "gridPos": {
         "h": 4,
         "w": 3,
@@ -173,12 +173,17 @@
                 "value": null
               },
               {
+                "color": "orange",
+                "value": 5
+              },
+              {
                 "color": "red",
-                "value": 1
+                "value": 20
               }
             ]
           },
-          "unit": "none"
+          "unit": "percent",
+          "decimals": 1
         },
         "overrides": []
       },
@@ -207,7 +212,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT sum(\"RadioDrops\") FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter",
+          "query": "SELECT 100 - 50000 / mean(\"gap\") FROM (SELECT elapsed(\"Power\", 1ms) AS \"gap\" FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter) WHERE \"gap\" < 60000",
           "resultFormat": "time_series"
         }
       ]
@@ -1223,10 +1228,10 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Radio Drops status byte, added up per interval: messages left out of the radio stream because the board's radio send queue was full. Should be 0. Firmware from before December 2026 always sends 0 here.",
+      "description": "Left axis, line: share of the board's messages lost on the radio link in each interval. Estimated from the status messages received: the board sends one every status_update ms (500 ms in config.txt), so the share that arrived is 500 ms over the average time between them. Gaps of 60 s or more (board off or restarting) are left out, so a minute or more completely out of range is not counted either. Status messages are lost at the same rate as the rest: at the track test of 16 December 2026 this gave 18.2 % for a run where comparing the car's SD card with the radio log found 18.3 % of all messages lost. Right axis, bars: board queue drops per interval, which should be 0. The Radio Drops status byte counts only messages the board itself left out of the radio stream because its 512-byte radio send queue was full (still written to its SD card); it does not see messages the XBee or the radio link lose, so it stayed 0 on 16 December 2026 while 18 % were lost over the air. Firmware from before December 2026 always sends 0 here.",
       "id": 18,
       "type": "timeseries",
-      "title": "Radio drops (count) \u2013 Telemetry board",
+      "title": "Radio loss (%) and board queue drops (count) \u2013 Telemetry board",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1239,9 +1244,9 @@
             "mode": "palette-classic"
           },
           "custom": {
-            "drawStyle": "bars",
+            "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 60,
+            "fillOpacity": 10,
             "lineInterpolation": "linear",
             "showPoints": "never",
             "spanNulls": false,
@@ -1254,7 +1259,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -1264,13 +1269,46 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 20
               }
             ]
           },
-          "unit": "none",
+          "unit": "percent",
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Board queue drops"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 60
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1291,9 +1329,20 @@
           },
           "refId": "A",
           "rawQuery": true,
+          "query": "SELECT 100 - 50000 / mean(\"gap\") FROM (SELECT elapsed(\"Power\", 1ms) AS \"gap\" FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter) WHERE \"gap\" < 60000 AND $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "Radio loss (%)"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
           "query": "SELECT sum(\"RadioDrops\") FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
           "resultFormat": "time_series",
-          "alias": "Radio drops"
+          "alias": "Board queue drops"
         }
       ]
     },
