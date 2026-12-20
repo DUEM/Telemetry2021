@@ -12,11 +12,11 @@ logger = logging.getLogger(__name__)
 
 # Measurement names as written by the receiver: "<Source>/<Item>", i.e. the
 # sender and message name in the dbc files (see Receiver/README.md).
-VELOCITY_MEASUREMENT = "Tritium/Velocity"  # dbc/wavesculptor_22.dbc
+VELOCITY_MEASUREMENT = "Tritium/Velocity"  # wavesculptor_22.dbc
 ROAD_LOOKUP_MEASUREMENT = "road_lookup"  # written by road_lookup.py
 # Both MPPTs have the same fields (VoltageIn, CurrentIn), so each one's fields
 # get a suffix to tell them apart once merged.
-MPPT_MEASUREMENTS = {"Mppt/Javed": "1", "Mppt/Woof": "2"}  # dbc/MPPT.dbc
+MPPT_MEASUREMENTS = {"Mppt/Javed": "1", "Mppt/Woof": "2"}  # MPPT.dbc
 
 REQUIRED_COLUMNS = [
     "VehicleVelocity",
@@ -60,7 +60,7 @@ def calc_aero_power(df):
 
 def calc_solar_power(df):
     # VoltageIn and CurrentIn are already in V and A: the MPPT datasheet
-    # scaling is applied when decoding (dbc/MPPT.dbc). Data written to influx
+    # scaling is applied when decoding (MPPT.dbc). Data written to influx
     # before that change is raw and would need 0.15049 V and 8.72 mA per bit.
     df.loc[:, "SolarPower1"] = df.VoltageIn1 * df.CurrentIn1
     df.loc[:, "SolarPower2"] = df.VoltageIn2 * df.CurrentIn2

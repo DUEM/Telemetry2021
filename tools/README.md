@@ -7,7 +7,7 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [hex2csv.py](hex2csv.py) | Decodes an SD card log (`.BIN`) to a CSV file | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
 | [hex2influx.py](hex2influx.py) | Decodes an SD card log into InfluxDB | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
 | [batch_Read_Hex.py](batch_Read_Hex.py) | Runs `hex2influx.py` on every SD card log in a directory | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
-| [dbc_to_markdown.py](dbc_to_markdown.py) | Regenerates [dbc/SIGNALS.md](../dbc/SIGNALS.md) from the DBC files | [dbc/README.md](../dbc/README.md#how-the-documentation-is-kept-up-to-date) |
+| [dbc_to_markdown.py](dbc_to_markdown.py) | Regenerates [dbc/SIGNALS.md](../dbc/SIGNALS.md) from the default DBC set | [dbc/README.md](../dbc/README.md#how-the-documentation-is-kept-up-to-date) |
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 | [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
 | [csv_filter.py](csv_filter.py) | Filters `hex2csv.py` CSV files down to one message, saves those rows, and plots one of its fields against time (by Ben Jennery) | [below](#csv_filterpy) |
