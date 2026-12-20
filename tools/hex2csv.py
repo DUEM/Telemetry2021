@@ -13,7 +13,7 @@ usage:
 example (from the top of the repository):
     `python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a`
     `python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv
-    --dbc-set DUSC2023-WSC-2023`
+    --dbc-set Shrody-WSC-2023`
 """
 import argparse
 from time import time

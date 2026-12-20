@@ -19,7 +19,7 @@ from Receiver.telemetry_parser import TelemetryParser
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = load_config()
 DEFAULT = CONFIG["dbc_default_set"]
-WSC_2023 = "DUSC2023-WSC-2023"
+WSC_2023 = "Shrody-WSC-2023"
 # 0x602, the 2023 car's bus measurement: 120.5 V, -3.25 A
 BUS_DATA = struct.pack("<ff", 120.5, -3.25)
 BUS_VALUES = {"BusVoltage": 120.5, "BusCurrent": -3.25}

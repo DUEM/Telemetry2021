@@ -31,7 +31,7 @@ The receiver is a Python package, so run it as a module from the **top** of the 
 python3 -m Receiver.LiveTelemetry
 ```
 
-To decode with an older car's DBC files, e.g. when replaying one of its recordings, name their set: `python3 -m Receiver.LiveTelemetry --dbc-set DUSC2023-WSC-2023` (or `./RunTelem.sh --dbc-set DUSC2023-WSC-2023`). Without `--dbc-set` the default set, `dbc_default_set` in [config.yml](config.yml), is used. The choice is for this run only: it is not one of the questions, and is not saved as a last used setting. The set in use is printed at the start. Units and names can differ between sets, so use a separate InfluxDB database for another car's data; the dashboards are for the default set. `-h` lists the sets.
+To decode with an older car's DBC files, e.g. when replaying one of its recordings, name their set: `python3 -m Receiver.LiveTelemetry --dbc-set Shrody-WSC-2023` (or `./RunTelem.sh --dbc-set Shrody-WSC-2023`). Without `--dbc-set` the default set, `dbc_default_set` in [config.yml](config.yml), is used. The choice is for this run only: it is not one of the questions, and is not saved as a last used setting. The set in use is printed at the start. Units and names can differ between sets, so use a separate InfluxDB database for another car's data; the dashboards are for the default set. `-h` lists the sets.
 
 It first asks for these settings for this session, showing each default from [config.yml](config.yml) in square brackets. Press Enter to use the default, or type a new value; true/false questions also accept yes/no. The answers apply to this run only: `config.yml` is not changed.
 
@@ -155,7 +155,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | BIN folder, inside `sessionLogsFolder` | `binOutputFolder` | `BIN` |
 | Output file name | `sessionLogName` | `telem-received` (files are `telem-received-YEAR-MONTH-DAY-HHMMSS.xlsx` / `.csv` / `.BIN`) |
 | DBC set used when a run does not ask for one with `--dbc-set` | `dbc_default_set` | `Peri-WSC-2027` |
-| Named sets of CAN database files, called CAR-EVENT-DATE (see [../dbc/README.md](../dbc/README.md#dbc-sets)) | `dbc_sets`, in folder `dbc_folder` | `Peri-WSC-2027`, `DUSC2023-WSC-2023` |
+| Named sets of CAN database files, called CAR-EVENT-DATE (see [../dbc/README.md](../dbc/README.md#dbc-sets)) | `dbc_sets`, in folder `dbc_folder` | `Peri-WSC-2027`, `Shrody-WSC-2023` |
 
 The InfluxDB timings and `bandwidthLogInterval` must be more than 0; `influxBatchPoints` is a whole number.
 
@@ -259,7 +259,7 @@ The board writes every frame to its SD card as `YYMMDDNN.BIN`, in the same frame
 python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a     # -m a = append (default), w = overwrite
 
 # decode a recording of an older car with its DBC set (dbc_sets in config.yml); hex2influx.py and batch_Read_Hex.py have the same option
-python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set DUSC2023-WSC-2023
+python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set Shrody-WSC-2023
 
 # import into InfluxDB, in batches of 5000 points (much faster than the live receiver)
 python3 tools/hex2influx.py -i 23071805.BIN

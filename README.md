@@ -108,7 +108,7 @@ The [live calculations](Receiver/live_calculations/README.md) have their own req
    ```shell
    ./RunTelem.sh
    ```
-   (Only to replay an older car's recording: `./RunTelem.sh --dbc-set DUSC2023-WSC-2023` decodes with that car's DBC files. Without the option the default set is used, so leave it out on race day.)
+   (Only to replay an older car's recording: `./RunTelem.sh --dbc-set Shrody-WSC-2023` decodes with that car's DBC files. Without the option the default set is used, so leave it out on race day.)
 
    It first asks for the serial port, the session name (used in the output file names), which outputs to turn on (Excel, BIN, CSV, InfluxDB), if InfluxDB is on, its database name, username and password, and whether to set the laptop clock from GPS time (answer `true` at the track, once chrony is set up with `sudo python3 gpstime/setup_chrony.py`, so the dashboards are not behind: see [gpstime/README.md](gpstime/README.md); `false` when replaying an old log). The session name cannot contain spaces. If the InfluxDB database does not exist, it offers to create it or use the default (see [Receiver/README.md](Receiver/README.md#running)). Each question shows its default from [Receiver/config.yml](Receiver/config.yml), e.g. `Serial port [ default: /dev/ttyUSB0 ]:`; press Enter to use it. The answers are saved in `.env` in the directory you started it from (with `./RunTelem.sh`, always the repository root), and from then on each question also shows the last used value, e.g. `[ default: /dev/ttyUSB0, last used: /dev/ttyUSB1 ]`: type `l` to use it, or `d` (or Enter) for the default.
    Every decoded message is then printed to the terminal, with `CRC OK` or `CRC FAIL`.
@@ -192,7 +192,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   │   ├── Orion.dbc              (BMS)
 │   │   ├── MPPT.dbc               (MPPTs and the board's MPPT poll requests)
 │   │   └── Telemetry.dbc          (the board's own GPS and status messages)
-│   └── DUSC2023-WSC-2023/         (the same four files for WSC 2023 recordings: --dbc-set DUSC2023-WSC-2023)
+│   └── Shrody-WSC-2023/         (the same four files for WSC 2023 recordings: --dbc-set Shrody-WSC-2023)
 ├── tools                          (standalone scripts: python3 tools/<script>.py, see tools/README.md)
 │   ├── README.md                  (what each tool does; check_xbee_settings.py, compare_bins.py and csv_filter.py in full)
 │   ├── hex2csv.py                 (offline: SD card .BIN → CSV)

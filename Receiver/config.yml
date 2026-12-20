@@ -140,7 +140,7 @@ flagTypes:
 # relative to dbc_folder.
 dbc_folder: dbc
 # The set used unless a run asks for another by name, e.g.
-# ./RunTelem.sh --dbc-set DUSC2023-WSC-2023
+# ./RunTelem.sh --dbc-set Shrody-WSC-2023
 dbc_default_set: Peri-WSC-2027
 dbc_sets:
   Peri-WSC-2027:
@@ -148,8 +148,8 @@ dbc_sets:
     - Peri-WSC-2027/MPPT.dbc
     - Peri-WSC-2027/Telemetry.dbc
     - Peri-WSC-2027/Orion.dbc
-  DUSC2023-WSC-2023:
-    - DUSC2023-WSC-2023/wavesculptor_22.dbc
-    - DUSC2023-WSC-2023/MPPT.dbc
-    - DUSC2023-WSC-2023/Telemetry.dbc
-    - DUSC2023-WSC-2023/Orion.dbc
+  Shrody-WSC-2023:
+    - Shrody-WSC-2023/wavesculptor_22.dbc
+    - Shrody-WSC-2023/MPPT.dbc
+    - Shrody-WSC-2023/Telemetry.dbc
+    - Shrody-WSC-2023/Orion.dbc
