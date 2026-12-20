@@ -181,8 +181,9 @@ The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, 
 | `telemetry.dbc` | the default set's, with 0x111 and the GPS messages as the iESC 2026 firmware sent them | Keeps what the current receiver needs (GpsYear 20 to 79, so year 0 before the GPS has the date is not used as the time, and the `SentOnCanBus` attributes). `GpsPosition` (0x0FB, sent from November 2026) is left out: these logs have the GPS position in Latitude and Longitude (0x0F8, 0x0F9). Bytes 5 to 7 of 0x111 are `Spare1` to `Spare3` (always 0), not the CAN overflow, loop time and radio drop counts of later firmware. GPS messages every 2000 ms. |
 | `wavesculptor_22.dbc` | the default set's | The message layouts have not changed since iESC 2026; later changes are comments and one signal's range. |
 | `MPPT.dbc` | the default set's | Unchanged since 14 November 2026. |
+| `orion-thermister-expansion.dbc` | the default set's | The same module, with the same 40 thermistors (IDs 0 to 39), was on Ortus-T at iESC 2026. It decodes all 4.1 million of its frames in these logs (0x080, 0xF380, 0xFF80) with no errors: temperatures 9 to 40 C, in line with the Orion BMS's own 9 to 43 C. |
 
-About 39 % of the frames in these logs (4.8 million) are not decoded by this set: mostly the Orion thermistor expansion module (0x080, 0xF380, 0xFF80), which the default set decodes (see [Orion thermistor expansion module](#orion-thermistor-expansion-module)) but this set does not yet, and 0x7E3 and 0x7EB, which no DBC file here defines. Use a separate InfluxDB database for these logs: `hex2influx.py -d <database> --dbc-set ortus-ESC-2026`.
+About 6 % of the frames in these logs (684,000) have CAN IDs that no DBC file here defines: 0x7EB and 0x7E3, and a few 0x7DF and 0x8000. Use a separate InfluxDB database for these logs: `hex2influx.py -d <database> --dbc-set ortus-ESC-2026`.
 
 ## The WSC 2023 set (shrody-WSC-2023)
 

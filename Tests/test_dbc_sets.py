@@ -241,3 +241,14 @@ def test_esc_2026_status_message_has_spare_bytes_and_no_gps_position():
     database = TelemetryParser(CONFIG, ESC_2026).decoder.database
     assert "GpsPosition" not in {m.name for m in database.messages}  # from November 2026 firmware
     assert TelemetryParser(CONFIG, ESC_2026).gps_year_min == 20  # year 0 before the GPS has the date
+
+
+def test_esc_2026_decodes_the_orion_thermistor_expansion_module():
+    """The same module (40 thermistors) was on Ortus-T at iESC 2026."""
+    found = decoded_by_message(ESC_2026)
+
+    assert "ID UNRECOGNISED" not in found or all(
+        v["ID"] not in (0x080, 0xF380, 0xFF80) for v in found["ID UNRECOGNISED"])
+    module = found["ThermistorModuleToBms"]
+    assert module and all(m["ThermistorsEnabled"] == 40 for m in module)
+    assert all(0 < m["LowestTemperature"] <= m["HighestTemperature"] < 60 for m in module)

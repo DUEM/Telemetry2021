@@ -193,7 +193,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   │   ├── orion-thermister-expansion.dbc (Orion thermistor expansion module: 40 extra battery temperatures)
 │   │   ├── MPPT.dbc               (MPPTs and the board's MPPT poll requests)
 │   │   └── telemetry.dbc          (the board's own GPS and status messages)
-│   ├── ortus-ESC-2026/          (the same four files for iESC 2026 recordings: --dbc-set ortus-ESC-2026)
+│   ├── ortus-ESC-2026/          (the same five files for iESC 2026 recordings: --dbc-set ortus-ESC-2026)
 │   └── shrody-WSC-2023/         (the same four files for WSC 2023 recordings: --dbc-set shrody-WSC-2023)
 ├── tools                          (standalone scripts: python3 tools/<script>.py, see tools/README.md)
 │   ├── README.md                  (what each tool does; check_xbee_settings.py, compare_bins.py, csv_filter.py and track_video.py in full)

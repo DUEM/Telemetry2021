@@ -40,7 +40,7 @@ def test_shipped_settings():
     for name, files in settings["dbc_sets"].items():
         # each set is in the folder of the same name
         folder = REPO_ROOT / "dbc" / name
-        extra = ("orion-thermister-expansion.dbc",) if name == "peri-WSC-2027" else ()
+        extra = ("orion-thermister-expansion.dbc",) if name in ("peri-WSC-2027", "ortus-ESC-2026") else ()
         assert files == [folder / f for f in (
             "wavesculptor_22.dbc", "MPPT.dbc", "telemetry.dbc", "orion.dbc", *extra)]
         assert all(f.is_file() for f in files)
