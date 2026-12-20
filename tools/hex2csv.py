@@ -8,9 +8,12 @@ Run it as a script, from any directory. File paths are relative to the
 directory you run it from.
 
 usage:
-    `python3 tools/hex2csv.py [-h] -i HEXFILE [-o OUTFILE] [-m {a,w}]`
+    `python3 tools/hex2csv.py [-h] -i HEXFILE [-o OUTFILE] [-m {a,w}]
+    [-s DBC_SET]`
 example (from the top of the repository):
     `python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a`
+    `python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv
+    --dbc-set shrody-WSC-2023`
 """
 import argparse
 from time import time
@@ -30,10 +33,14 @@ from Receiver.telemetry_parser import TelemetryParser
 from Receiver.frame_reader import read_frames
 
 mode = "a"
-def hex2csv(hex_file, output_csv="output.csv", csv_write_mode=mode, telemetry_parser=None) -> None:
+
+
+def hex2csv(hex_file, output_csv="output.csv", csv_write_mode=mode,
+            telemetry_parser=None, config=None, dbc_set=None) -> None:
     """Convert hex file to csv
 
-    Decodes with the dbc files listed in receiver_config. Their paths are
+    Decodes with the DBC set in use in receiver_config, unless a config and
+    the name of one of its dbc_sets are given. The file paths are
     resolved relative to the repository, so this can be run from anywhere.
 
     Args:
@@ -41,12 +48,15 @@ def hex2csv(hex_file, output_csv="output.csv", csv_write_mode=mode, telemetry_pa
         output_csv: output file path
         csv_write_mode: write mode for the output csv, either "a" for append or
         "w" for overwrite
+        telemetry_parser: parser to decode with, one is created if not given
+        config: settings (receiver_config.load_config) for a created parser
+        dbc_set: name of the config's DBC set for a created parser
 
     Returns:
             None
     """
     if telemetry_parser is None:
-        telemetry_parser = TelemetryParser()
+        telemetry_parser = TelemetryParser(config, dbc_set)
     time_start = time()
     msgs = read_frames(hex_file)
     with open(output_csv, csv_write_mode) as file:
@@ -69,6 +79,9 @@ def hex2csv(hex_file, output_csv="output.csv", csv_write_mode=mode, telemetry_pa
 
 
 if __name__ == '__main__':
+    from Receiver import receiver_config
+
+    config = receiver_config.load_config()
     parser = argparse.ArgumentParser(description="Convert hex file to csv")
     parser.add_argument(
         "-i",
@@ -95,10 +108,17 @@ if __name__ == '__main__':
         default="a",
         choices=["a", "w"],
     )
+    parser.add_argument(
+        "-s",
+        "--dbc-set",
+        help="DBC set to decode with, from dbc_sets in Receiver/config.yml "
+             f"(default: {config['dbc_default_set']})",
+        choices=list(config["dbc_sets"]),
+    )
     args = parser.parse_args()
     # TODO: we can also consider taking a list of bin files?
 
     hexfile = args.hexfile
     outfile = args.outfile
     mode = args.mode
-    hex2csv(hexfile, outfile, mode)
+    hex2csv(hexfile, outfile, mode, config=config, dbc_set=args.dbc_set)

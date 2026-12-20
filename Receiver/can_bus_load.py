@@ -14,7 +14,7 @@ is added as one full-length frame, OVERFLOW_FRAME_BITS. That is still a
 lower bound: one overflow can lose more than one frame.
 
 No CAN IDs are set here: they all come from the DBC files the receiver
-decodes with (dbc_files in Receiver/config.yml):
+decodes with (the DBC set in use, see dbc_sets in Receiver/config.yml):
 * a message whose SentOnCanBus attribute is 0 is not counted (the
   telemetry board's own GPS and status messages, which it sends only to
   the radio and SD card); messages without it are counted;
@@ -119,7 +119,7 @@ class CanBusLoad:
     returns the total since it was last called.
 
     `database` is a cantools database; by default the receiver's DBC files
-    (dbc_files in Receiver/config.yml) are loaded."""
+    (the DBC set in use) are loaded."""
 
     def __init__(self, database=None):
         if database is None:

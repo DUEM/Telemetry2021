@@ -49,6 +49,22 @@ def test_main_runs_hex2influx_on_each_file(monkeypatch, bin_dir):
     assert exit_code == 1  # one file failed
 
 
+def test_main_passes_the_dbc_set_on(monkeypatch, bin_dir):
+    calls = []
+
+    def fake_run(cmd):
+        calls.append(cmd[2:])
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(batch_Read_Hex.sp, "run", fake_run)
+    argv = ["-d", str(bin_dir), "-p", r"23101900\.BIN",
+            "--dbc-set", "shrody-WSC-2023"]
+
+    assert batch_Read_Hex.main(argv) == 0
+    assert calls == [["-i", str(bin_dir / "23101900.BIN"),
+                      "--dbc-set", "shrody-WSC-2023"]]
+
+
 def test_main_dry_run_imports_nothing(monkeypatch, bin_dir, capsys):
     monkeypatch.setattr(batch_Read_Hex.sp, "run", pytest.fail)
 
