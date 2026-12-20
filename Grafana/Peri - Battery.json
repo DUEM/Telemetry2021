@@ -254,7 +254,7 @@
               },
               {
                 "color": "orange",
-                "value": 43.5
+                "value": 43
               },
               {
                 "color": "red",
@@ -358,14 +358,14 @@
       ],
       "title": "Temperatures (\u00b0C) \u2013 Orion/BMS, Tritium/MotorController",
       "type": "bargauge",
-      "description": "Battery sensors (lowest and highest cell temperature): orange from 43.5 \u00b0C, red from 55 \u00b0C. Motor controller heatsink: orange from 70 \u00b0C, red from 85 \u00b0C. Scale 0 to 80 \u00b0C."
+      "description": "Battery sensors (lowest and highest cell temperature): orange from 43 \u00b0C (as the driver controls), red from 55 \u00b0C. Motor controller heatsink: orange from 70 \u00b0C, red from 85 \u00b0C. Scale 0 to 80 \u00b0C."
     },
     {
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Highest and lowest readings of the battery's temperature sensors (HighTemperatureSensor, LowTemperatureSensors, Orion/CellTempsDCL). Red from 43.5 \u00b0C.",
+      "description": "Highest and lowest readings of the battery's temperature sensors (HighTemperatureSensor, LowTemperatureSensors, Orion/CellTempsDCL). Red from 43 \u00b0C (as the driver controls).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -418,7 +418,7 @@
               },
               {
                 "color": "red",
-                "value": 43.5
+                "value": 43
               }
             ]
           },

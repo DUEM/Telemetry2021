@@ -685,7 +685,7 @@
               },
               {
                 "color": "red",
-                "value": 80
+                "value": 75
               }
             ]
           },
@@ -733,7 +733,7 @@
       ],
       "title": "Phase B current (A) \u2013 Tritium/MotorController",
       "type": "gauge",
-      "description": "Scale 0 to 100 A: yellow from 60 A, red from the motor's 80 A maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A."
+      "description": "Scale 0 to 100 A: yellow from 60 A, red from 75 A, below the motor's 80 A maximum. Peri's motor is a Marand solar car motor rated 5 kW and 80 A."
     },
     {
       "datasource": {
@@ -1079,7 +1079,7 @@
             }
           },
           "mappings": [],
-          "max": 2000,
+          "max": 5000,
           "min": -1000,
           "thresholds": {
             "mode": "absolute",
@@ -1090,11 +1090,11 @@
               },
               {
                 "color": "orange",
-                "value": 1500
+                "value": 4000
               },
               {
                 "color": "red",
-                "value": 1800
+                "value": 4500
               }
             ]
           },
@@ -1173,7 +1173,7 @@
       ],
       "title": "Motor controller power over time (W) \u2013 Tritium/MotorController",
       "type": "timeseries",
-      "description": "Scale -1000 to 2000 W."
+      "description": "Scale -1000 to 5000 W. The motor's maximum is 5 kW (the gauge beside it is orange from 4000 W and red from 4500 W). Peri's motor is a Marand solar car motor rated 5 kW and 80 A."
     },
     {
       "datasource": {
@@ -1201,8 +1201,8 @@
             ]
           },
           "unit": "watt",
-          "min": -2000,
-          "max": 2000,
+          "min": -5000,
+          "max": 5000,
           "decimals": 0
         },
         "overrides": [
@@ -1288,7 +1288,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Power the motor controller draws from the battery (DC bus voltage x DC bus current, Tritium/BusMeasurement). Negative while regenerating. Scale -1000 to 2000 W: blue below 0 (regenerating), orange from 1500 W, red from the motor's 1800 W maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A.",
+      "description": "Power the motor controller draws from the battery (DC bus voltage x DC bus current, Tritium/BusMeasurement). Negative while regenerating. Scale -1000 to 5000 W: blue below 0 (regenerating), orange from 4000 W, red from 4500 W, below the motor's 5 kW maximum. Peri's motor is a Marand solar car motor rated 5 kW and 80 A.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1296,7 +1296,7 @@
           },
           "decimals": 0,
           "mappings": [],
-          "max": 2000,
+          "max": 5000,
           "min": -1000,
           "thresholds": {
             "mode": "absolute",
@@ -1311,11 +1311,11 @@
               },
               {
                 "color": "orange",
-                "value": 1500
+                "value": 4000
               },
               {
                 "color": "red",
-                "value": 1800
+                "value": 4500
               }
             ]
           },
