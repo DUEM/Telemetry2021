@@ -286,7 +286,7 @@
                     },
                     {
                       "color": "red",
-                      "value": 85
+                      "value": 75
                     }
                   ]
                 }
@@ -358,7 +358,7 @@
       ],
       "title": "Temperatures (\u00b0C) \u2013 Orion/BMS, Tritium/MotorController",
       "type": "bargauge",
-      "description": "Battery sensors (lowest and highest cell temperature): orange from 43 \u00b0C (as the driver controls), red from 55 \u00b0C. Motor controller heatsink: orange from 70 \u00b0C, red from 85 \u00b0C. Scale 0 to 80 \u00b0C."
+      "description": "Battery sensors (lowest and highest cell temperature): orange from 43 \u00b0C (as the driver controls), red from 55 \u00b0C. Motor controller heatsink (cold plate): orange from 70 \u00b0C, where the WaveSculptor22 starts reducing its motor current; red from 75 \u00b0C, where it is down to half; at 80 \u00b0C it shuts down (0 A) (WaveSculptor22 datasheet, TRI88.003 ver 2). Scale 0 to 80 \u00b0C."
     },
     {
       "datasource": {
