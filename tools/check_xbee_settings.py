@@ -20,17 +20,19 @@ example (from the top of the repository):
 
 import argparse
 import json
-import re
 import sys
-import time
+from pathlib import Path
 
 import serial
+
+# the XBee AT command code is shared with the receiver (Receiver/xbee_at.py)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from Receiver import xbee_at  # noqa: E402
+from Receiver.xbee_at import XBeeError  # noqa: E402
 
 DEFAULT_PORT = "/dev/ttyUSB0"
 DEFAULT_BAUD = 115200  # as used by the telemetry board and LiveTelemetry.py
 SCAN_BAUDS = [115200, 9600, 57600, 38400, 19200, 230400, 4800, 2400, 1200]
-GUARD_TIME = 1.1  # s of silence either side of +++ (XBee default GT = 1 s)
-RESPONSE_TIMEOUT = 1.5  # s to wait for each reply
 
 # (command, description, decoder name). Grouped as they are printed.
 SETTINGS = {
@@ -132,53 +134,8 @@ DECODERS = {
 }
 
 
-class XBeeError(Exception):
-    pass
-
-
-class XBee:
-    """AT command mode access to an XBee on an open serial port."""
-
-    def __init__(self, port, guard_time=GUARD_TIME, timeout=RESPONSE_TIMEOUT):
-        self.port, self.guard_time, self.timeout = port, guard_time, timeout
-        self.port.timeout = timeout
-
-    def enter_command_mode(self) -> bool:
-        """Send +++ with the guard times; True if the XBee answers OK.
-
-        Data received over the radio may arrive before the OK, so look for OK
-        at the end of whatever comes back.
-        """
-        time.sleep(self.guard_time)
-        self.port.reset_input_buffer()
-        self.port.write(b"+++")
-        self.port.flush()
-        time.sleep(self.guard_time)
-        received = bytearray()
-        deadline = time.monotonic() + self.timeout
-        while time.monotonic() < deadline:
-            received += self.port.read(self.port.in_waiting or 1)
-            if received.endswith(b"OK\r"):
-                return True
-        return False
-
-    def command(self, cmd: str):
-        """Send AT<cmd>; return the reply text, or None if the module does not support it."""
-        self.port.reset_input_buffer()
-        self.port.write(f"AT{cmd}\r".encode("ascii"))
-        raw = self.port.read_until(b"\r")
-        if not raw.endswith(b"\r"):
-            raise XBeeError(f"no reply to AT{cmd}: the XBee may have left command mode")
-        # Replies are printable ASCII. Radio data from the car arriving just
-        # before a reply is binary: keep only the printable text before the \r.
-        reply = re.split(rb"[^\x20-\x7e]", raw[:-1])[-1].decode("ascii").strip()
-        if reply == "":
-            raise XBeeError(f"no reply to AT{cmd}: the XBee may have left command mode")
-        return None if reply == "ERROR" else reply
-
-    def exit_command_mode(self):
-        self.port.write(b"ATCN\r")
-        self.port.read_until(b"\r")
+class XBee(xbee_at.XBee):
+    """An XBee in AT command mode (Receiver/xbee_at.py) that can read all its settings."""
 
     def read_settings(self) -> dict:
         """{group: [(command, description, raw value or None, meaning or None)]}"""

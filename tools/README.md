@@ -97,7 +97,7 @@ It only reads the CSV layout of `hex2csv.py` (no header row; time, item, source,
 
 Connects to an XBee radio on a serial port and lists its settings: firmware and serial number, network (channel, network ID, addresses), RF (power level, data rate, retries, signal strength), serial interface (baud rate, flow control, API mode), sleep and diagnostics (supply voltage, temperature). It also points out any setting that does not suit the telemetry link.
 
-It **only reads** settings. It puts the XBee into AT command mode (`+++`), asks for each setting (e.g. `ATBD`), and leaves command mode (`ATCN`). It never changes or saves a setting, so it is safe to run on a working radio. To change settings, use Digi's XCTU program.
+It **only reads** settings. It puts the XBee into AT command mode (`+++`), asks for each setting (e.g. `ATBD`), and leaves command mode (`ATCN`). It never changes or saves a setting, so it is safe to run on a working radio. To change settings, use Digi's XCTU program. The AT command code is shared with the receiver, in [Receiver/xbee_at.py](../Receiver/xbee_at.py) (the receiver uses it to [reset and print the laptop XBee's packet counters](../Receiver/README.md#running)).
 
 ```shell
 python3 tools/check_xbee_settings.py                       # the XBee on /dev/ttyUSB0 at 115200 baud

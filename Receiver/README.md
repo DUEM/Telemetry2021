@@ -57,6 +57,7 @@ InfluxDB database name [ default: DUSCiESC ]:
 InfluxDB username [ default: admin ]:
 InfluxDB password [ default: password ]:
 Set the laptop clock from GPS time (true/false) [ default: false ]:
+Reset (at start) and print the laptop XBee's packet counters at close down (true/false) [ default: true ]:
 ```
 
 The InfluxDB database name, username and password are only asked for if you answer `true` to `InfluxDB logging`. The receiver then checks that the database exists:
@@ -96,6 +97,20 @@ Field `LaptopClockOffsetSeconds`, in the same measurement, is how far the laptop
 
 Press **Ctrl-C** to stop it. The output files and the InfluxDB connection are closed cleanly. Ctrl-C at one of the questions quits without starting the receiver.
 
+**Laptop XBee link counters.** If you answer `true` to `Reset (at start) and print the laptop XBee's packet counters at close down` (the default is `xbeeLinkCounters` in [config.yml](config.yml), `true`), when the serial port opens the receiver prints `Resetting the laptop XBee's packet counters (about 3 s)` and sets the XBee's counts of good packets (`GD`) and packets with errors (`ER`) to 0. They count from when the XBee was powered on, and the laptop's XBee stays powered over USB between sessions. When you press Ctrl-C, after the output files are closed, it reads them and the signal strength of the last packet received (`DB`), and prints for example:
+
+```
+Laptop XBee during this session: 41230 good packets (about 8.2 a second), 312 with errors (0.75 % of packets), last packet received at -87 dBm
+```
+
+Each takes about 3 s in the XBee's AT command mode (`+++`, see [xbee_at.py](xbee_at.py)), in which radio data arriving is thrown away (at the start, only if the car is already sending). Nothing is saved to the XBee's settings. Things to know:
+
+* With unicast, each packet carries up to 256 bytes (about 14 frames), so about 8 good packets a second is the car's full rate with the BMS connected. Packets with errors are ones the XBee received but could not use; packets never heard at all are not counted (Grafana's Radio loss (%) shows those).
+* The signal strength is the *last* packet's: if the car was switched off before the receiver, it is from the car's last transmission, wherever the car was then. Near -106 dBm, the radio is at the limit of its range (see [tools/xbee-settings/README.md](../tools/xbee-settings/README.md#what-the-radio-can-carry)).
+* The counters go up to 65535 (FFFF): at about 8 packets a second, that is about 2 hours 15 minutes. At 65535 the receiver says there were probably more. Whether a counter then stops or starts again from 0 depends on the XBee model (not confirmed): for sessions over about 2 hours, treat the counts with care.
+* If the XBee does not answer (unplugged, or not in transparent mode), the receiver says it could not reset or read the counters and carries on. If the XBee answers but will not reset them, the counts printed at the end are since it was powered on, and the receiver says so.
+* Answer `false` when there is no XBee, e.g. replaying a log through a virtual serial port: otherwise the receiver waits about 3 s at the start and the end for an XBee that never answers.
+
 If the serial port cannot be opened, the receiver prints `Cannot open serial port ...` with the reason and what to check, lists the ports again and asks for the port again (Enter tries the default again, e.g. after plugging the XBee in); no output is created until a port opens. For example, the XBee is not plugged in or the port is the wrong one (`... does not exist`), another program has it open, or you do not have permission to use it (on Linux, add yourself to the `dialout` group). Ctrl-C at the question quits. If there is no keyboard input to ask with (e.g. started as a service), it exits instead.
 
 Once the port is open it prints `Opened <port> at <baud> baud`. If `serialBaud` in `config.yml` is not 115200, it also warns that it must match the XBee's baud rate: a wrong rate gives no error, only `CRC FAIL` frames. A port that opens is not proof the XBee is working: if nothing is printed, or every frame is `CRC FAIL`, check it with [tools/check_xbee_settings.py](../tools/check_xbee_settings.py).
@@ -125,6 +140,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | Serial port | `serialPort` | `/dev/ttyUSB0` |
 | Output folder | `sessionLogsFolder` | `session-logs` (relative to the top of the repository, or absolute) |
 | Baud rate | `serialBaud` | **115200** (must match the XBee) |
+| Reset the laptop XBee's packet counters at the start, print them at the end | `xbeeLinkCounters` | `true` (on) |
 | InfluxDB host, port, user, password, database | `host`, `port`, `username`, `password`, `db` under `ifCredentials` | `localhost`, `8086`, `admin`, `password`, `DUSCiESC` |
 | InfluxDB on / off | `enabled` under `ifCredentials` | `true` (on) |
 | Excel on / off | `xlsxEnabled` | `false` (off) |

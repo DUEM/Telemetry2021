@@ -39,6 +39,7 @@ class InfluxCredentials(NamedTuple):
 _SETTINGS = {
     "serialPort": str,
     "serialBaud": int,
+    "xbeeLinkCounters": bool,
     "sessionLogsFolder": "path",
     "sessionLogName": str,
     "xlsxEnabled": bool,
@@ -170,6 +171,9 @@ _settings = load_config()
 # XBee radio serial port
 serialPort: str = _settings["serialPort"]
 serialBaud: int = _settings["serialBaud"]
+# Reset the laptop XBee's packet counters when a session starts and print them
+# when it ends (see Receiver/xbee_at.py)
+xbeeLinkCounters: bool = _settings["xbeeLinkCounters"]
 
 # Output files: session-logs/<format>/<sessionLogName>-YYYY-MM-DD-HHMMSS.<ext>
 sessionLogsFolder: Path = _settings["sessionLogsFolder"]

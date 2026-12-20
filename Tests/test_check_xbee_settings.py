@@ -79,8 +79,8 @@ VALUES = {"VR": "10EF", "SH": "13A200", "SL": "41B2C3D4", "NI": "CAR", "CH": "C"
 def no_waiting(monkeypatch):
     """No real waiting: sleep returns at once and the clock moves on 0.1 s per look."""
     clock = iter(x / 10 for x in range(10**6))
-    monkeypatch.setattr(xs.time, "sleep", lambda s: None)
-    monkeypatch.setattr(xs.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(xs.xbee_at.time, "sleep", lambda s: None)
+    monkeypatch.setattr(xs.xbee_at.time, "monotonic", lambda: next(clock))
 
 
 def test_reports_settings_and_decodes_values(capsys):

@@ -14,6 +14,13 @@
 serialPort: /dev/ttyUSB0
 # Must match the XBee's BD setting (115200 is BD=7)
 serialBaud: 115200
+# Laptop XBee link counters (true/false; also asked at start-up). When a session starts, set the
+# XBee's counts of good packets (GD) and packets with errors (ER) to 0, and
+# when it ends (Ctrl-C) print them, with the signal strength of the last packet
+# received (DB). Each takes about 3 s, in which radio data is thrown away.
+# Set to false when there is no XBee, e.g. replaying a log through a virtual
+# serial port (otherwise each waits about 3 s for an XBee that never answers).
+xbeeLinkCounters: true
 
 # Each output is switched on or off with its own true/false setting, and has
 # its own folder inside sessionLogsFolder. Each run of the receiver writes new

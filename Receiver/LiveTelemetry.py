@@ -9,6 +9,7 @@ from Receiver.gps_clock import GpsClock
 from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports, suggest_port
 from Receiver.telemetry_storer import car_time, store_data, store_flag, store_receiver_stats, end_session
 from Receiver.weather_forecast import start_in_background as start_weather_forecast
+from Receiver.xbee_at import XBeeError, describe_link_counters, read_link_counters, reset_link_counters
 import atexit
 import errno
 import logging
@@ -367,6 +368,7 @@ _LAST_USED_KEYS = {
     "influxUsername": "INFLUX_USERNAME",
     "influxPassword": "INFLUX_PASSWORD",
     "gpsSetsLaptopClock": "GPS_SETS_LAPTOP_CLOCK",
+    "xbeeLinkCounters": "XBEE_LINK_COUNTERS",
 }
 
 
@@ -482,11 +484,14 @@ def prompt_settings(ask=input, last_used_file=None):
                                   _true_or_false, last("gpsSetsLaptopClock", _true_or_false))
     if cfg.gpsSetsLaptopClock:
         warn_if_chrony_not_set_up(cfg.chronySocket)
+    cfg.xbeeLinkCounters = _ask("Reset (at start) and print the laptop XBee's packet counters at close down (true/false)",
+                                cfg.xbeeLinkCounters, ask, _true_or_false,
+                                last("xbeeLinkCounters", _true_or_false))
 
     used = dict(saved or {})  # keeps the InfluxDB ones if not asked this time
     used.update(serialPort=cfg.serialPort, sessionLogName=cfg.sessionLogName, xlsxEnabled=cfg.xlsxEnabled,
                 binEnabled=cfg.binEnabled, csvEnabled=cfg.csvEnabled, influxEnabled=enabled,
-                gpsSetsLaptopClock=cfg.gpsSetsLaptopClock)
+                gpsSetsLaptopClock=cfg.gpsSetsLaptopClock, xbeeLinkCounters=cfg.xbeeLinkCounters)
     if enabled:
         used.update(influxDb=influx.db, influxUsername=influx.username, influxPassword=influx.password)
     return SessionAnswers(path, used, port_default, port_last)
@@ -527,6 +532,41 @@ def open_serial_port(answers, ask=input):
     return connection
 
 
+def reset_xbee_counters(connection):
+    """When a session starts, set the laptop XBee's counts of good packets (GD)
+    and packets with errors (ER) to 0, if xbeeLinkCounters is on in
+    config.yml. Takes about 3 s. Returns True if they were reset, False if the
+    XBee answered but would not reset them, None if off or no XBee answered."""
+    if not receiver_config.xbeeLinkCounters:
+        return None
+    print("Resetting the laptop XBee's packet counters (about 3 s)")
+    try:
+        reset = reset_link_counters(connection)
+    except (XBeeError, serial.SerialException, OSError) as e:
+        print(f"Could not reset the laptop XBee's packet counters: {e}")
+        return None
+    if not reset:
+        print("The laptop XBee would not reset its packet counters (ATGD0, ATER0): "
+              "the counts at the end will be since it was powered on")
+    return reset
+
+
+def print_xbee_counters(connection, reset, seconds):
+    """When a session ends, print the laptop XBee's packet counts and the
+    signal strength of the last packet received, if xbeeLinkCounters is on.
+    Takes about 3 s. `reset` is what reset_xbee_counters returned; `seconds`
+    the time since then."""
+    if not receiver_config.xbeeLinkCounters:
+        return
+    print("Reading the laptop XBee's packet counters (about 3 s)")
+    try:
+        counters = read_link_counters(connection)
+    except (XBeeError, serial.SerialException, OSError) as e:
+        print(f"Could not read the laptop XBee's packet counters: {e}")
+        return
+    print(describe_link_counters(counters, since_reset=bool(reset), seconds=seconds))
+
+
 if __name__ == "__main__":
     # before the Ctrl-C handler is installed, so Ctrl-C at a question still quits
     try:
@@ -536,6 +576,10 @@ if __name__ == "__main__":
 
     atexit.register(onProgramExit)
     signal.signal(signal.SIGINT, sigintHandler)
+
+    # after the Ctrl-C handler, so Ctrl-C meanwhile ends the session cleanly
+    xbeeCountersReset = reset_xbee_counters(serialConnection)
+    xbeeCountersSince = time.monotonic()
 
     gpsClock = GpsClock(receiver_config.gpsSetsLaptopClock, receiver_config.chronySocket)
     # the weather forecast for the Peri - Weather dashboard, in the InfluxDB database chosen above
@@ -554,6 +598,8 @@ if __name__ == "__main__":
         weatherStop.set()
     gpsClock.close()
     end_session()
+    # after the session's files are closed, so a slow or unplugged XBee cannot hold them up
+    print_xbee_counters(serialConnection, xbeeCountersReset, time.monotonic() - xbeeCountersSince)
     serialConnection.close()
     print(
         f"Exiting live telemetry ({assembler.rejoined} frames split by an unescaped 0x7E "
