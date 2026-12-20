@@ -7,13 +7,13 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
 ![Telemetry Architecture](./assets/telemetry-architecture.png)
 
 ```
- Vehicle CAN bus (125 kbps)
+ Vehicle CAN bus (125 kbit/s)
    │  BMS (Orion), motor controller (Tritium WaveSculptor), MPPTs, driver controls ...
    ▼
  Arduino Mega 2560 telemetry board  ──►  SD card (raw .BIN log of every frame)
    │  MCP2515 CAN controller, Adafruit GPS
    │  XBee radio on Serial2 @ 115200 baud
-   ▼
+   ▼  868 MHz radio link (XBee 868 MHz, DigiMesh, 80 kbit/s RF, ~16 kbit/s used)
  XBee (USB) on the telemetry laptop  →  /dev/ttyUSB0
    ▼
  python3 -m Receiver.LiveTelemetry  (CRC check, decode with dbc/*.dbc)
@@ -171,7 +171,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 ```
 ├── README.md
 ├── RunTelem.sh                    (starts the receiver: activates ~/virtualenvs/telemetry, runs python3 -m Receiver.LiveTelemetry)
-├── assets/                        (telemetry-architecture.png and its .drawio source, used above)
+├── assets/                        (telemetry-architecture.svg and .png, used above, with how to remake the PNG in the SVG)
 ├── SETUP.md                       (building a telemetry laptop: Ubuntu / VirtualBox, InfluxDB, Grafana, VS Code)
 ├── Grafana                        (dashboards to import into Grafana, see Grafana/README.md)
 │   ├── Peri - *.json              (Battery, Electrical, Race Strategy, Race Engineer, Telemetry Board, Weather)

@@ -17,7 +17,7 @@ In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and nor
 | Item | Connection |
 |---|---|
 | Board | Arduino **Mega 2560** |
-| CAN controller | MCP2515, SPI chip select pin **10** (CAN bus runs at **125 kbps**) |
+| CAN controller | MCP2515, SPI chip select pin **10** (CAN bus runs at **125 kbit/s**) |
 | SD card | SPI chip select pin **12** |
 | GPS (Adafruit) | `Serial1` |
 | XBee radio | `Serial2` @ **115200** baud |
