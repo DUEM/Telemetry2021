@@ -1134,7 +1134,7 @@ SELECT "Power" FROM "Telemetry/SystemStatusMessages" WHERE time > now() - 1h
 
 | Device (Source) | Description |
 |---|---|
-| `Tritium` | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. TODO: add the controller firmware version. |
+| `Tritium` | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. The firmware version is not sent on the CAN bus (none of the messages in section 18 of the WaveSculptor22 user's manual, TRI88.004 ver 4, carries it). TODO: add the controller firmware version, read with Tritium's WaveSculptor configuration software. |
 | `DriverControls` | Driver controls: send the driver's drive and power commands to the motor controller (base address 0x100), and the current dial setting (0x500). |
 
 <a id="speedvalcurrval-0x101"></a>
@@ -1154,7 +1154,7 @@ Drive command from the driver controls to the motor controller: target speed and
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `DriverSetSpeed` | Target motor speed requested by the driver controls, in motor rpm (negative = reverse). Evidence: the 16 BIN captures in (Aug to Nov 2026): about 480 rpm while the motor turns at about 330 rpm, i.e. set above the actual speed so that the current request (DriverSetCurrent) controls the car. | rpm | none (sent as a decimal number) |  |  |
+| `DriverSetSpeed` | Target motor speed requested by the driver controls, in motor rpm (negative = reverse). Peri's driver controls use velocity control (cruise) mode (WaveSculptor22 user's manual, TRI88.004 ver 4, section 18.3): the motor controller drives and regeneratively brakes the motor towards this speed, using no more than DriverSetCurrent of its motor current (torque mode, which would set this to an unreachable 20000 rpm, is not used). The driver controls (DriverControlsCode, BWSC2027 branch) set it from the speed dial, up to 30 m/s converted to motor rpm for 0.558 m wheels, and send 0 rpm when braking with the regen switch on (regenerative braking towards a stop, with DriverSetCurrent from the current dial). Seen in the 16 BIN captures (Aug to Nov 2026): about 480 rpm while the motor turned at about 330 rpm, i.e. the motor accelerating towards the set speed, limited by DriverSetCurrent. | rpm | none (sent as a decimal number) |  |  |
 | `DriverSetCurrent` | Motor current requested by the driver controls, as a fraction of the controller's maximum current setting (0 to 1, not 0 to 100). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 0.96. |  | none (sent as a decimal number) | 0 to 1 |  |
 
 Example InfluxDB query:
@@ -1822,7 +1822,7 @@ SELECT "OneNineVSupply" FROM "Tritium/Rail_3_3VAnd1_9V" WHERE time > now() - 1h
 
 ### Reserved1 (0x30A)
 
-Cooling fan drive and speed (WaveSculptor20 layout). Marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), and not seen in Tests/data/NRT.BIN. TODO: add whether Peri's motor controller sends this message; if not, remove it.
+Reserved message (base address + 0x0A). The WaveSculptor22 user's manual (TRI88.004 ver 4, section 18.4.11) marks both halves reserved and gives no interval, i.e. the WaveSculptor22 does not send it; the WaveSculptor22 has no fan of its own (section 5.3). Not seen in the car's SD logs of the track test of 16 December 2026 (about 4.8 hours) nor in Tests/data/NRT.BIN, nor marked active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e). The signals are the WaveSculptor20's cooling fan layout, kept only so that the message decodes if a WaveSculptor20 is ever fitted.
 
 | | |
 |---|---|
@@ -1990,7 +1990,7 @@ SELECT "DspBoardTemp" FROM "Tritium/DspBoardTemperature" WHERE time > now() - 1h
 
 ### Reserved (0x30D)
 
-Reserved message: marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), but it does appear in Tests/data/NRT.BIN. TODO: add what Peri's motor controller sends in this message (base address + 0x0D), from the WaveSculptor22 user manual.
+Reserved message (base address + 0x0D). The WaveSculptor22 user's manual (TRI88.004 ver 4, section 18.4.14) marks both halves reserved but sends it every 1 second, and Peri's controller does: 17,271 times in the car's SD logs of the track test of 16 December 2026, every 1000 ms, and in Tests/data/NRT.BIN (iESC 2026). Its 8 bytes were the same every time, f3 05 b7 44 00 00 00 00: bits 0 to 31 read as a float give 1464.186, bits 32 to 63 are 0. Tritium does not say what it means, so nothing should rely on it.
 
 | | |
 |---|---|
@@ -2003,8 +2003,8 @@ Reserved message: marked reserved and not active in the 2023 CAN bus config spre
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `Reserved0` | Reserved, first half of the message (bits 0 to 31): see the message comment. |  | none (sent as a decimal number) |  |  |
-| `Reserved` | Reserved, second half of the message (bits 32 to 63). TODO: add its meaning, see the message comment. | C | none (sent as a decimal number) |  |  |
+| `Reserved0` | Reserved, first half of the message (bits 0 to 31), not documented by Tritium. Always 1464.186 read as a float (bytes f3 05 b7 44): see the message comment. |  | none (sent as a decimal number) |  |  |
+| `Reserved` | Reserved, second half of the message (bits 32 to 63), not documented by Tritium. Always 0: see the message comment. | C | none (sent as a decimal number) |  |  |
 
 Example InfluxDB query:
 
@@ -2212,7 +2212,7 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 
 ## Still to be documented
 
-17 comments in the dbc files still contain a TODO:
+14 comments in the dbc files still contain a TODO:
 
 | File | Where | Comment |
 |---|---|---|
@@ -2229,7 +2229,4 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 | MPPT.dbc | signal Woof.AmbientTemperature | Temperature inside this MPPT. TODO: add scaling and unit from the MPPT datasheet (still the raw value). |
 | Orion.dbc | signal PackParameters.RelayState | Which of the BMS's relay and contactor outputs are on, one bit each (the profile's Relay_State). TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |
 | Telemetry.dbc | signal SystemStatusMessages.Flag | State of the marker flag input (pin 22), 0 or 1, wired to the telemetry flag switch on the driver's dashboard, for marking a moment in the data. The input has a pull-up, and the logs read 1 whenever the switch is not used. TODO: add which state means marked (probably 0, switch on), by checking on the car. |
-| wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. TODO: add the controller firmware version. |
-| wavesculptor_22.dbc | message Reserved1 | Cooling fan drive and speed (WaveSculptor20 layout). Marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), and not seen in Tests/data/NRT.BIN. TODO: add whether Peri's motor controller sends this message; if not, remove it. |
-| wavesculptor_22.dbc | message Reserved | Reserved message: marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), but it does appear in Tests/data/NRT.BIN. TODO: add what Peri's motor controller sends in this message (base address + 0x0D), from the WaveSculptor22 user manual. |
-| wavesculptor_22.dbc | signal Reserved.Reserved | Reserved, second half of the message (bits 32 to 63). TODO: add its meaning, see the message comment. |
+| wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. The firmware version is not sent on the CAN bus (none of the messages in section 18 of the WaveSculptor22 user's manual, TRI88.004 ver 4, carries it). TODO: add the controller firmware version, read with Tritium's WaveSculptor configuration software. |
