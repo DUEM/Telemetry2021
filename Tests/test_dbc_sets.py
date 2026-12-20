@@ -297,3 +297,20 @@ def test_no_message_decodes_to_more_than_8_signals(dbc_set):
     too_many = {m.name: len(m.signals) for m in database.messages
                 if not m.is_multiplexed() and len(m.signals) > 8}
     assert too_many == {}
+
+
+# The same kind of diagnostic tool polled Shrody's Orion BMS at WSC 2023 (payloads from its SD card logs)
+WSC_2023_ORION_DIAGNOSTICS = [
+    (0x7EB, "05 62 f0 0d 05 6b 00 00", "OrionDiagResponse", {"SfPid": 0xF00D, "ObdPackVoltage": 138.7}),
+    (0x7EB, "10 1b 62 f1 02 9a 59 9a", "OrionDiagResponse", {"FfPid": 0xF102, "ObdCell25Voltage": 3.9513}),
+    (0x7EB, "06 4a 02 0a 9c 0a a6 00", "OrionDiagResponse",
+     {"ObdDtcListCount": 2, "ObdDtc1": 0x0A9C, "ObdDtc2": 0x0AA6}),  # P0A9C and P0AA6
+    (0x7E3, "03 22 f1 00 00 00 00 00", "OrionDiagRequest", {"ReqService": 0x22, "ReqPid": 0xF100}),
+]
+
+
+@pytest.mark.parametrize("can_id, data, name, expected", WSC_2023_ORION_DIAGNOSTICS)
+def test_wsc_2023_decodes_the_orion_diagnostic_frames(can_id, data, name, expected):
+    result = TelemetryParser(CONFIG, WSC_2023).translate_msg(make_frame(can_id, bytes.fromhex(data)))
+    assert result[0] == name
+    assert {k: result[2][k] for k in expected} == pytest.approx(expected)

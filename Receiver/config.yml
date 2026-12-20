@@ -161,3 +161,4 @@ dbc_sets:
     - shrody-WSC-2023/MPPT.dbc
     - shrody-WSC-2023/telemetry.dbc
     - shrody-WSC-2023/orion.dbc
+    - shrody-WSC-2023/orion-diagnostics-tool.dbc

@@ -182,13 +182,13 @@ The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, 
 | `wavesculptor_22.dbc` | the default set's | The message layouts have not changed since iESC 2026; later changes are comments and one signal's range. |
 | `MPPT.dbc` | the default set's | Unchanged since 14 November 2026. |
 | `orion-thermister-expansion.dbc` | the default set's | The same module, with the same 40 thermistors (IDs 0 to 39), was on Ortus-T at iESC 2026. It decodes all 4.1 million of its frames in these logs (0x080, 0xF380, 0xFF80) with no errors: temperatures 9 to 40 C, in line with the Orion BMS's own 9 to 43 C. |
-| `orion-diagnostics-tool.dbc` | new, iESC 2026 only | A diagnostic tool, probably the Orion BMS Utility on a CAN adapter, was connected to the CAN bus for part of the event and polled the Orion BMS: requests on 0x7E3 and 0x7DF, answers on 0x7EB (Orion's default diagnostic IDs; the BMS answers mode 09 PID 0x0B with the text `ORIONBMS03`). This is about 6 % of the frames in these logs (684,000). See [below](#orion-diagnostic-frames-iesc-2026). |
+| `orion-diagnostics-tool.dbc` | new, iESC 2026 only | A diagnostic tool, probably the Orion BMS Utility on a CAN adapter, was connected to the CAN bus for part of the event and polled the Orion BMS: requests on 0x7E3 and 0x7DF, answers on 0x7EB (Orion's default diagnostic IDs; the BMS answers mode 09 PID 0x0B with the text `ORIONBMS03`). This is about 6 % of the frames in these logs (684,000). See [below](#orion-diagnostic-frames-iesc-2026-and-wsc-2023). |
 
 With these files, every frame in these logs decodes apart from 27 frames on 0x8000, whose sender is not known: they are stored as `ERROR/ID UNRECOGNISED`. Use a separate InfluxDB database for these logs: `hex2influx.py -d <database> --dbc-set ortus-ESC-2026`.
 
-### Orion diagnostic frames (iESC 2026)
+### Orion diagnostic frames (iESC 2026 and WSC 2023)
 
-[orion-diagnostics-tool.dbc](ortus-ESC-2026/orion-diagnostics-tool.dbc) decodes OBD-II / UDS diagnostic requests to the Orion BMS 2 and its answers. Each request asks for one value by its PID (e.g. mode 0x22 PID 0xF00D, the pack voltage), using the PIDs in Orion's [OBD2 PID list](https://www.orionbms.com/downloads/misc/orionbms_obd2_pids.pdf) and [Torque PID list](https://www.orionbms.com/downloads/misc/orionbms_torque_pids.pdf). The messages are sent with ISO-TP (ISO 15765-2): an answer of up to 7 bytes is a single frame; a longer one is a first frame followed by consecutive frames, with the tool's flow control frames on 0x7E3.
+[orion-diagnostics-tool.dbc](ortus-ESC-2026/orion-diagnostics-tool.dbc) (also in the [WSC 2023 set](#the-wsc-2023-set-shrody-wsc-2023)) decodes OBD-II / UDS diagnostic requests to the Orion BMS 2 and its answers. Each request asks for one value by its PID (e.g. mode 0x22 PID 0xF00D, the pack voltage), using the PIDs in Orion's [OBD2 PID list](https://www.orionbms.com/downloads/misc/orionbms_obd2_pids.pdf) and [Torque PID list](https://www.orionbms.com/downloads/misc/orionbms_torque_pids.pdf). The messages are sent with ISO-TP (ISO 15765-2): an answer of up to 7 bytes is a single frame; a longer one is a first frame followed by consecutive frames, with the tool's flow control frames on 0x7E3.
 
 A DBC file can only decode one frame at a time, so the messages are multiplexed: the first byte (`IsoTpFrame`) gives the frame type, then the service and PID select the signals (all named `Obd...`). What decodes:
 
@@ -201,7 +201,7 @@ A DBC file can only decode one frame at a time, so the messages are multiplexed:
 | Requests on 0x7E3 and 0x7DF | `ReqService` and `ReqPid` (the PID asked for), or the raw bytes |
 | Consecutive frames, other services (Orion's own 0xB2/0xF2, 0x17, 0x3C, freeze frames) | raw bytes (`CfByte1` to `CfByte7`, `SfByte2` to `SfByte7`, `FfByte3` to `FfByte7`) |
 
-The rest of a multi-frame answer (cells 2 to 12 of each block, the text `ORIONBMS03`) needs the frames reassembled, which a DBC file cannot do; the receiver does not do it either. About 7 % of the cell voltages read about 6.55 V (0xFFFF, no valid reading), and cells 31 to 36 read 0 (the pack has 30 cells). Every frame decodes to at most 8 signals, the most a [hex2csv.py](../tools/hex2csv.py) row holds. A mode 0x22 answer for a PID outside 0xF000 to 0xF0FF (single frame) or 0xF000 to 0xF3FF (first frame) would be a `DECODE ERROR`: listing every possible PID makes the file take over a minute to load. None are in these logs.
+The rest of a multi-frame answer (cells 2 to 12 of each block, the text `ORIONBMS03`) needs the frames reassembled, which a DBC file cannot do; the receiver does not do it either. At iESC 2026 about 7 % of the cell voltages read about 6.55 V (0xFFFF, no valid reading), and cells 31 to 36 read 0 (Ortus-T's pack has 30 cells; Shrody's at WSC 2023 had 35). Every frame decodes to at most 8 signals, the most a [hex2csv.py](../tools/hex2csv.py) row holds. A mode 0x22 answer for a PID outside 0xF000 to 0xF0FF (single frame) or 0xF000 to 0xF3FF (first frame) would be a `DECODE ERROR`: listing every possible PID makes the file take over a minute to load. None are in these logs.
 
 ## The WSC 2023 set (shrody-WSC-2023)
 
@@ -233,6 +233,8 @@ The rest of a multi-frame answer (cells 2 to 12 of each block, the text `ORIONBM
 The multipliers come from the signal map of the WSC 2023 race analysis. They have not been checked against the WaveSculptor22 manual or the Orion BMS 2 documents.
 
 TODO: confirm the maximum motor current setting used at WSC 2023. `DriverSetCurrent` in amps is the fraction × that setting; 50 A is assumed.
+
+**Orion diagnostic frames.** As at iESC 2026, a diagnostic tool polled the Orion BMS for much of the race: 0x7EB, 0x7E3 and 0x7DF are 27 % of the frames in the SD card logs (4.07 million of 15.0 million). [orion-diagnostics-tool.dbc](shrody-WSC-2023/orion-diagnostics-tool.dbc), the iESC 2026 set's with the comments changed for Shrody (35 cells), decodes all of them with no errors (see [Orion diagnostic frames](#orion-diagnostic-frames-iesc-2026-and-wsc-2023)): pack voltage 110.7 to 139 V, cells 1, 13 and 25 from 3.07 to 4.05 V, and trouble codes P0A9C (battery thermistor fault) and P0AA6 (high voltage isolation fault). These are the only cell voltages in the logs: every 0x702 (`CellVoltages`) frame is the same 8 bytes, `a8 10 00 00 d8 00 00 90` (the unknown kind of 0x701 frame), not cell voltages.
 
 Some units differ from the default files (e.g. `GpsSpeed`), so use a separate database if you import with this set: `hex2influx.py -d <database> --dbc-set shrody-WSC-2023`.
 
