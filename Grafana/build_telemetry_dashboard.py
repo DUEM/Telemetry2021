@@ -189,9 +189,12 @@ def health_stats(y, x0=0, w=3):
     """The board-health stats shared by both dashboards: one row, 8 panels of width w."""
     return [
         stat("CAN overflows / min",
-             [(f'SELECT sum("CanOverflows") * 60 / $__range_s FROM {STATUS} WHERE $timeFilter', None)], x0, y, w,
+             [(f'SELECT mean("perMinute") FROM (SELECT sum("CanOverflows") AS "perMinute" FROM {STATUS} '
+               'WHERE $timeFilter GROUP BY time(1m) fill(none))', None)], x0, y, w,
              th=thresholds(("green", None), ("orange", 4), ("red", 10)), calc="lastNotNull", decimals=1,
-             description="Average per minute over the selected time range of the board's CAN Overflows status byte: "
+             description="Average per minute of the board's CAN Overflows status byte, over the minutes of the "
+                         "selected time range in which the board sent status messages (time with the board off "
+                         "does not count): "
                          "times the MCP2515 CAN controller dropped a CAN message because both its receive buffers "
                          "were full. Each is at least one message lost on the car, before the SD card or radio. "
                          "Ideally 0; the 14 December 2026 car test ran at 0.2 to 3.6 per minute (about 0.1% of CAN "
