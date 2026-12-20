@@ -91,7 +91,7 @@ def test_receiver_command_line():
 
 
 def test_unknown_set_is_reported_with_the_sets_there_are():
-    message = f"no DBC set called 'x': choose from {DEFAULT}, {WSC_2023}"
+    message = f"no DBC set called 'x': choose from {', '.join(CONFIG['dbc_sets'])}"
     with pytest.raises(ConfigError, match=re.escape(message)):
         TelemetryParser(CONFIG, "x")
 
@@ -201,3 +201,43 @@ def test_mppt_polls_have_no_data(can_id, name):
     parser = TelemetryParser(CONFIG, WSC_2023)
     result = parser.translate_msg(make_frame(can_id, b""))
     assert result[:3] == (name, "Telemetry", {})
+
+
+# ---- the iESC 2026 set (Ortus-T), checked against the iESC 2026 qualifying capture
+
+ESC_2026 = "ortus-ESC-2026"
+
+
+def decoded_by_message(dbc_set):
+    """{message name: [decoded values, ...]} for Tests/data/NRT.BIN."""
+    from Receiver.frame_reader import read_frames
+    parser = TelemetryParser(CONFIG, dbc_set)
+    found = {}
+    for frame in read_frames(REPO_ROOT / "Tests" / "data" / "NRT.BIN"):
+        name, _, values = parser.translate_msg(frame)[:3]
+        found.setdefault(name, []).append(values)
+    return found
+
+
+def test_esc_2026_orion_layout_before_the_december_2026_profiles():
+    """0x701 and 0x702 as the Orion BMS sent them at iESC 2026: the default
+    set's December 2026 layout reads these as nonsense (e.g. the low cell
+    higher than the high cell)."""
+    found = decoded_by_message(ESC_2026)
+
+    cells = found["CellVoltages"]
+    assert cells and all(3.0 < c["LowCellVoltage"] <= c["HighCellVoltage"] < 4.5 for c in cells)
+    temps = found["CellTempsDCL"]
+    assert temps and all(0 < t["LowTemperatureSensors"] <= t["HighTemperatureSensor"] < 60 for t in temps)
+    default = decoded_by_message(DEFAULT)["CellVoltages"]
+    assert any(c["LowCellVoltage"] > c["HighCellVoltage"] for c in default)
+
+
+def test_esc_2026_status_message_has_spare_bytes_and_no_gps_position():
+    found = decoded_by_message(ESC_2026)
+
+    status = found["SystemStatusMessages"]
+    assert status and all(s["Spare1"] == s["Spare2"] == s["Spare3"] == 0 for s in status)
+    database = TelemetryParser(CONFIG, ESC_2026).decoder.database
+    assert "GpsPosition" not in {m.name for m in database.messages}  # from November 2026 firmware
+    assert TelemetryParser(CONFIG, ESC_2026).gps_year_min == 20  # year 0 before the GPS has the date

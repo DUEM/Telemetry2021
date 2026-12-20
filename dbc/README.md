@@ -18,6 +18,7 @@ The equipment on the car, and so its CAN messages, changes from one event to the
 | Set | For |
 |---|---|
 | [peri-WSC-2027](peri-WSC-2027/) | **The default.** The current car |
+| [ortus-ESC-2026](ortus-ESC-2026/) | Ortus-T at iESC 2026, August and September 2026, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN) (see [below](#the-iesc-2026-set-ortus-esc-2026)) |
 | [shrody-WSC-2023](shrody-WSC-2023/) | World Solar Challenge, October 2023 (see [below](#the-wsc-2023-set-shrody-wsc-2023)) |
 
 **Names** are CAR-EVENT-DATE, where CAR is the car's nickname in lower case (e.g. ortus, shrody, peri), and the folder has the same name as the set (capitals matter on Linux). The date is the year if one set covers the whole event, or YYYY-MM-DD if the definitions changed on a particular day: the first day the set is right for.
@@ -165,7 +166,20 @@ So that you can match older data:
 
 The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, a section of which is [Tests/data/NRT.BIN](../Tests/data/NRT.BIN)). Data recorded from the 2024 car, with its controller at 0x600, no longer decodes with these files: use the DBC files from git history (before these changes) for it.
 
-[orion.dbc](peri-WSC-2027/orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) is decoded as the raw byte, because the offsets would make them read 1720 or more, and in the 14 December 2026 car test those bytes were constant (184 and 0). Before December 2026 they held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: use orion.dbc from git history for them (before December 2026 for NRT.BIN; the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
+[orion.dbc](peri-WSC-2027/orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) is decoded as the raw byte, because the offsets would make them read 1720 or more, and in the 14 December 2026 car test those bytes were constant (184 and 0). Before December 2026 they held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: decode them with the [ortus-ESC-2026](#the-iesc-2026-set-ortus-esc-2026) set (recordings before December 2026, including NRT.BIN), or with orion.dbc from git history (the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
+
+## The iESC 2026 set (ortus-ESC-2026)
+
+[ortus-ESC-2026/](ortus-ESC-2026/) decodes the SD card logs of Ortus-T at iESC 2026 (the T-1 day and the race, August and September 2026), and [Tests/data/NRT.BIN](../Tests/data/NRT.BIN). Since then the Orion BMS profile changed (December 2026) and the board's firmware changed what it sends, so the default set decodes some of their messages wrongly. Each file is the best version in git history for these recordings, checked by decoding all 44 of them (12.3 million frames):
+
+| File | From | Why |
+|---|---|---|
+| `orion.dbc` | `Orion.dbc` at commit `960cdb6` (12 November 2026), the last before the December 2026 profiles | Written from these recordings. The December profiles moved the signals in 0x701 and 0x702 and byte 7 of 0x700: with the default set, the low cell voltage reads higher than the high cell and the temperatures read 120. With this one: cells 3.3 to 4.46 V, temperatures 9 to 43 C, discharge current limit 120 A. Byte 7 of 0x700 to 0x702 is the Orion checksum. |
+| `telemetry.dbc` | the default set's, with 0x111 and the GPS messages as the iESC 2026 firmware sent them | Keeps what the current receiver needs (GpsYear 20 to 79, so year 0 before the GPS has the date is not used as the time, and the `SentOnCanBus` attributes). `GpsPosition` (0x0FB, sent from November 2026) is left out: these logs have the GPS position in Latitude and Longitude (0x0F8, 0x0F9). Bytes 5 to 7 of 0x111 are `Spare1` to `Spare3` (always 0), not the CAN overflow, loop time and radio drop counts of later firmware. GPS messages every 2000 ms. |
+| `wavesculptor_22.dbc` | the default set's | The message layouts have not changed since iESC 2026; later changes are comments and one signal's range. |
+| `MPPT.dbc` | the default set's | Unchanged since 14 November 2026. |
+
+About 39 % of the frames in these logs (4.8 million) have CAN IDs that no DBC file here defines, and the default set does not decode them either: mostly the Orion thermistor expansion module (0x080, 0xF380, 0xFF80: see [CAN IDs seen but not decoded](#can-ids-seen-but-not-decoded)), and 0x7E3 and 0x7EB. Use a separate InfluxDB database for these logs: `hex2influx.py -d <database> --dbc-set ortus-ESC-2026`.
 
 ## The WSC 2023 set (shrody-WSC-2023)
 

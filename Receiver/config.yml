@@ -148,6 +148,11 @@ dbc_sets:
     - peri-WSC-2027/MPPT.dbc
     - peri-WSC-2027/telemetry.dbc
     - peri-WSC-2027/orion.dbc
+  ortus-ESC-2026:
+    - ortus-ESC-2026/wavesculptor_22.dbc
+    - ortus-ESC-2026/MPPT.dbc
+    - ortus-ESC-2026/telemetry.dbc
+    - ortus-ESC-2026/orion.dbc
   shrody-WSC-2023:
     - shrody-WSC-2023/wavesculptor_22.dbc
     - shrody-WSC-2023/MPPT.dbc
