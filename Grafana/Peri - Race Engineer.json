@@ -610,7 +610,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Average per minute over the selected time range of the board's CAN Overflows status byte: times the MCP2515 CAN controller dropped a CAN message because both its receive buffers were full. Each is at least one message lost on the car, before the SD card or radio. Ideally 0; the 14 December 2026 car test ran at 0.2 to 3.6 per minute (about 0.1% of CAN messages), so orange is 4 or more and red 10 or more. Firmware from before December 2026 always sends 0 here.",
+      "description": "Average per minute of the board's CAN Overflows status byte, over the minutes of the selected time range in which the board sent status messages (time with the board off does not count): times the MCP2515 CAN controller dropped a CAN message because both its receive buffers were full. Each is at least one message lost on the car, before the SD card or radio. Ideally 0; the 14 December 2026 car test ran at 0.2 to 3.6 per minute (about 0.1% of CAN messages), so orange is 4 or more and red 10 or more. Firmware from before December 2026 always sends 0 here.",
       "id": 102,
       "type": "stat",
       "title": "CAN overflows (per minute) \u2013 Telemetry board",
@@ -673,7 +673,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT sum(\"CanOverflows\") * 60 / $__range_s FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter",
+          "query": "SELECT mean(\"perMinute\") FROM (SELECT sum(\"CanOverflows\") AS \"perMinute\" FROM \"Telemetry/SystemStatusMessages\" WHERE $timeFilter GROUP BY time(1m) fill(none))",
           "resultFormat": "time_series"
         }
       ]
