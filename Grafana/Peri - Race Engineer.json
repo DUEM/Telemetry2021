@@ -430,7 +430,7 @@
           "refId": "A",
           "rawQuery": true,
           "resultFormat": "table",
-          "query": "SELECT \"GpsLatitudeDeg\" AS \"latitude\", \"GpsLongitudeDeg\" AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE $timeFilter ORDER BY time DESC LIMIT 300"
+          "query": "SELECT \"GpsLatitudeDeg\" AS \"latitude\", \"GpsLongitudeDeg\" AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE time <= ${__to}ms AND time > ${__to}ms - 1d ORDER BY time DESC LIMIT 300"
         },
         {
           "datasource": {
@@ -440,7 +440,7 @@
           "refId": "B",
           "rawQuery": true,
           "resultFormat": "table",
-          "query": "SELECT \"GpsLatitudeDeg\" AS \"latitude\", \"GpsLongitudeDeg\" AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE $timeFilter ORDER BY time DESC LIMIT 1"
+          "query": "SELECT \"GpsLatitudeDeg\" AS \"latitude\", \"GpsLongitudeDeg\" AS \"longitude\" FROM \"Telemetry/GpsPosition\" WHERE time <= ${__to}ms AND time > ${__to}ms - 1d ORDER BY time DESC LIMIT 1"
         }
       ],
       "title": "Location \u2013 GPS",
@@ -460,7 +460,7 @@
       ],
       "transparent": true,
       "type": "geomap",
-      "description": "Car position from GpsPosition (0x0FB), signed decimal degrees (north and east positive). Light purple: the last 300 GPS fixes in the selected time range (5 minutes at the default gps_update of 1000 ms), joined in time order by a light blue line; red: the latest fix. The map zooms to fit them, so it follows the car. Sent only with a position fix. Needs firmware with GpsPosition (December 2026 or later)."
+      "description": "Car position from GpsPosition (0x0FB), signed decimal degrees (north and east positive). Light purple: the last 300 GPS fixes up to the end of the selected time range (5 minutes at the default gps_update of 1000 ms), joined in time order by a light blue line; red: the latest fix. The map zooms to fit them, so it follows the car. They are taken from up to a day before the end of the time range, not only from within it, so when the GPS loses its fix or the car is off the map keeps showing where the car last was (the red point is then the last known position, not the current one) instead of zooming out to the whole world with nothing to fit. Sent only with a position fix. Needs firmware with GpsPosition (December 2026 or later)."
     },
     {
       "datasource": {
@@ -472,7 +472,7 @@
       "type": "stat",
       "title": "Velocity (km/h) \u2013 Tritium/MotorController",
       "gridPos": {
-        "h": 8,
+        "h": 6,
         "w": 6,
         "x": 18,
         "y": 0
@@ -537,10 +537,10 @@
       "type": "stat",
       "title": "GPS speed (km/h) \u2013 GPS",
       "gridPos": {
-        "h": 9,
+        "h": 7,
         "w": 6,
         "x": 18,
-        "y": 8
+        "y": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -589,6 +589,128 @@
           "rawQuery": true,
           "query": "SELECT last(\"GpsSpeed\")*1.852 FROM \"Telemetry/SpeedAndAngle\" WHERE $timeFilter",
           "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Seconds since the car's latest GPS fix (GpsPosition, 0x0FB) was received: how old the red point on the map is. The board sends one every gps_update ms (1000 ms) while the GPS has a position fix, so while driving in radio range this reads 0 to 2 s. Green under 10 s, orange from 10 s, red from 60 s, and red with \"No fix for 5 min\" when there has been none in the last 5 minutes (the map still shows the last known position, from up to a day back). Longer means the map shows the last known position, not the current one: the GPS has no fix, the radio link has dropped out, or the car is off. How it works: the query counts the fixes in each second of the last 5 minutes (counting empty seconds as 0); the panel sorts those seconds newest first, numbers them from 0 (Age), keeps the seconds with a fix and shows the first one's number. Always the last 5 minutes up to now, whatever the selected time range.",
+      "id": 4,
+      "type": "stat",
+      "title": "Time since last GPS fix \u2013 GPS",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "unit": "s",
+          "noValue": "No fix for 5 min",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "first"
+          ],
+          "fields": "/^Age$/",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT count(\"GpsLatitudeDeg\") FROM \"Telemetry/GpsPosition\" WHERE time > now() - 5m GROUP BY time(1s) fill(0)",
+          "resultFormat": "time_series",
+          "alias": "Fixes"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "index",
+            "index": {
+              "asPercentile": false
+            },
+            "alias": "Age",
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "Fixes",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 0
+                  }
+                }
+              }
+            ]
+          }
         }
       ]
     },
