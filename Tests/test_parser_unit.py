@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
+import numpy as np
 import pytest
 
 
@@ -365,7 +366,9 @@ class TestTelemetryParserGpsDate:
 
         parser = TelemetryParser()
         parser.translate_msg(self.frame(self.FIX_2026))      # board millis 0x04b740
-        parser.translate_msg(self.frame(self.DEFAULT_2080))
+        # the 2080 default date, 0.5 s later (DEFAULT_2080's own millis are
+        # earlier, which would now count as a board restart)
+        parser.translate_msg(make_frame(0x0F6, bytes.fromhex("0f0b060c01500000"), millis=0x04B740 + 500))
 
         assert parser.last_gps_time == datetime(2026, 9, 12, 15, 15, 0, tzinfo=timezone.utc)
         # a later message (board status, 1 s after the valid date) is timestamped from it, not from 2080
@@ -422,6 +425,82 @@ class TestTimeBeforeGps:
 
         assert name == "TimeAndFix"
         assert msg_time == datetime(2026, 9, 12, 15, 15, 0, tzinfo=timezone.utc)
+
+
+class TestBoardRestart:
+    """When the board restarts its millis go back to 0. Until its next GPS
+    time, frames are timed from the laptop's clock, not from the old GPS time
+    plus a uint32 difference of about 49.7 days."""
+
+    # Frames from the 16 Dec 2026 track test radio log: the last TimeAndFix
+    # before the board restarted at 15:12:21 (millis 57233), then the first
+    # frame received after the restart, a thermistor module frame (millis 994,
+    # the radio lost the TimeAndFix at 890), then the next TimeAndFix (1001)
+    GPS_BEFORE = (57233, 0x0F6, "0f0c15100c1a0101")  # 2026-12-16 15:12:21, fix
+    AFTER_RESTART = (994, 0xF380, "001d121d0e141603")
+    GPS_AFTER = (1001, 0x0F6, "0f0c1e100c1a0100")  # 2026-12-16 15:12:30, no fix
+
+    @staticmethod
+    def frame(millis, can_id, data_hex):
+        return make_frame(can_id, bytes.fromhex(data_hex), millis=millis)
+
+    def test_frame_after_a_restart_is_timed_now_not_in_2027(self, run_in_receiver, patch_receiver_config, caplog):
+        from Receiver.telemetry_parser import TelemetryParser
+
+        parser = TelemetryParser()
+        *_, gps_time, _ = parser.translate_msg(self.frame(*self.GPS_BEFORE))
+        assert gps_time == datetime(2026, 12, 16, 15, 12, 21, tzinfo=timezone.utc)
+
+        before = datetime.now(timezone.utc)
+        *_, restart_time, crc_ok = parser.translate_msg(self.frame(*self.AFTER_RESTART))
+
+        assert crc_ok
+        # was 2027-02-04T08:14:12.057 (15:12:21 + (994 - 57233) mod 2**32 ms)
+        assert before <= restart_time <= datetime.now(timezone.utc)
+        assert parser.time_fetched == 994
+        assert "board restarted" in caplog.text
+
+        # the next TimeAndFix sets the clock to GPS time again
+        name, _, _, next_gps_time, _ = parser.translate_msg(self.frame(*self.GPS_AFTER))
+        assert name == "TimeAndFix"
+        assert next_gps_time == datetime(2026, 12, 16, 15, 12, 30, tzinfo=timezone.utc)
+        assert parser.time_fetched == 1001
+
+    def test_frames_after_a_restart_keep_their_spacing(self, run_in_receiver, patch_receiver_config):
+        from Receiver.telemetry_parser import TelemetryParser
+
+        parser = TelemetryParser()
+        parser.translate_msg(self.frame(*self.GPS_BEFORE))
+        *_, first, _ = parser.translate_msg(make_frame(0x111, [1, 255, 255, 107, 1, 0, 0, 0], millis=994))
+        *_, second, _ = parser.translate_msg(make_frame(0x111, [1, 255, 255, 107, 1, 0, 0, 0], millis=999))
+
+        assert second - first == timedelta(milliseconds=5)
+
+    def test_millis_wrapping_after_49_7_days_is_not_a_restart(self, run_in_receiver, patch_receiver_config, caplog):
+        from Receiver.telemetry_parser import TelemetryParser
+
+        parser = TelemetryParser()
+        gps_time = datetime(2026, 12, 16, 15, 12, 21, tzinfo=timezone.utc)
+        parser.last_gps_time = gps_time
+        parser.time_fetched = np.uint32(2**32 - 1000)
+
+        *_, msg_time, _ = parser.translate_msg(make_frame(0x111, [1, 255, 255, 107, 1, 0, 0, 0], millis=100))
+
+        assert msg_time == gps_time + timedelta(milliseconds=1100)
+        assert parser.time_fetched == 2**32 - 1000
+        assert "board restarted" not in caplog.text
+
+    def test_frames_long_after_a_gps_time_are_not_a_restart(self, run_in_receiver, patch_receiver_config):
+        """Going forward is never a restart, even an hour without a GPS time."""
+        from Receiver.telemetry_parser import TelemetryParser
+
+        parser = TelemetryParser()
+        parser.translate_msg(self.frame(*self.GPS_BEFORE))
+        *_, msg_time, _ = parser.translate_msg(
+            make_frame(0x111, [1, 255, 255, 107, 1, 0, 0, 0], millis=57233 + 3_600_000)
+        )
+
+        assert msg_time == datetime(2026, 12, 16, 16, 12, 21, tzinfo=timezone.utc)
 
 
 def test_gps_time_id_and_years_come_from_the_dbc_files(run_in_receiver, patch_receiver_config, monkeypatch, tmp_path):

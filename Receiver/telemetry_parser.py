@@ -42,7 +42,9 @@ class TelemetryParser:
         # first one arrives, the first frame received sets it to the laptop's
         # clock at that frame's millis (time_fetched None means not set yet),
         # so early timestamps are only off by the radio delay, however long
-        # the board has been running.
+        # the board has been running. The same is done when the board's
+        # millis go back (it restarted) until the next TimeAndFix: see
+        # translate_msg.
         self.last_gps_time: datetime = datetime.now(timezone.utc)
         self.time_fetched: Optional[uint32] = None
         # True while implausible GPS dates are being ignored (logged once per run)
@@ -62,6 +64,19 @@ class TelemetryParser:
             current_time.strftime("%Y-%m-%d %H:%M:%S.%f"),
         )
         return current_time
+
+    def __millis_went_back(self, received_millis: uint32) -> bool:
+        """True if the frame's millis are before the time reference's.
+
+        A difference of 2**31 ms (24.9 days) or more in the uint32 subtraction
+        means the millis went back, not forward: the board restarted. (Normal
+        running never goes back: in the 16 Dec 2026 radio log of 1.6 million
+        frames, the only times it did were the 7 board restarts.) The wrap of
+        millis after 49.7 days still counts as going forward.
+        """
+        with np.errstate(over="ignore"):
+            millis_delta: uint32 = received_millis - self.time_fetched
+        return millis_delta.item() >= 2**31
 
     # TRANSLATE MESSAGE REGION
     def translate_msg(
@@ -90,6 +105,20 @@ class TelemetryParser:
             msg_bytes_and_time[:4], dtype=uint32
         )[0]
         if self.time_fetched is None:  # first frame: no GPS time yet
+            self.last_gps_time = datetime.now(timezone.utc)
+            self.time_fetched = received_millis_time
+        elif self.__millis_went_back(received_millis_time):
+            # The board restarted (its millis start again from 0). Until its
+            # next TimeAndFix, time frames from the laptop's clock now, as for
+            # the first frame of a run: otherwise the uint32 subtraction in
+            # __get_time gives about 49.7 days, e.g. 2027-02-04 for a frame
+            # sent on 2026-12-16, when the radio loses the first TimeAndFix
+            # after the restart and another frame arrives first.
+            logger.warning(
+                "Board millis went back from %i to %i (board restarted): "
+                "timing frames from the laptop's clock until the next GPS time",
+                self.time_fetched, received_millis_time,
+            )
             self.last_gps_time = datetime.now(timezone.utc)
             self.time_fetched = received_millis_time
         msg_time = self.__get_time(received_millis_time)
