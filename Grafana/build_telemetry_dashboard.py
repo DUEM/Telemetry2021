@@ -133,6 +133,26 @@ def row(title, y, collapsed=False):
 GOOD_BAD = {255: ("Good", "green"), 170: ("Bad", "red"), 187: ("Using defaults", "orange"), 0: ("Unknown", "text")}
 OLD_FW = " Firmware from before December 2026 always sends 0 here."
 
+# Radio loss, estimated from the status messages received: the board sends one
+# every status_update ms (500 ms in Telemetry/config.txt), so with nothing lost
+# they arrive 500 ms apart on average, and the fraction received is 500 ms over
+# the average time between them. Gaps of 60 s or more (the board off or
+# restarting) are left out. Checked against the track test of 16 December 2026,
+# where comparing the car's SD card log with the radio log frame by frame found
+# 18.3 % lost in an 87-minute run; this estimate gave 18.2 % for the same run.
+STATUS_GAPS = f'SELECT elapsed("Power", 1ms) AS "gap" FROM {STATUS} WHERE $timeFilter'
+RADIO_LOSS = 'SELECT 100 - 50000 / mean("gap") FROM (' + STATUS_GAPS + ') WHERE "gap" < 60000'
+RADIO_LOSS_ABOUT = ("Estimated from the status messages received: the board sends one every status_update ms "
+                    "(500 ms in config.txt), so the share that arrived is 500 ms over the average time between "
+                    "them. Gaps of 60 s or more (board off or restarting) are left out, so a minute or more "
+                    "completely out of range is not counted either. Status messages are lost at the same rate as "
+                    "the rest: at the track test of 16 December 2026 this gave 18.2 % for a run where comparing "
+                    "the car's SD card with the radio log found 18.3 % of all messages lost.")
+QUEUE_DROPS_ABOUT = ("The Radio Drops status byte counts only messages the board itself left out of the radio "
+                     "stream because its 512-byte radio send queue was full (still written to its SD card); it does "
+                     "not see messages the XBee or the radio link lose, so it stayed 0 on 16 December 2026 while "
+                     "18 % were lost over the air.")
+
 
 def last(field, meas=STATUS):
     return f'SELECT last("{field}") FROM {meas} WHERE $timeFilter'
@@ -144,7 +164,8 @@ def last(field, meas=STATUS):
 TITLES = {
     "CAN overflows": "CAN overflows (count) – Telemetry board",
     "CAN overflows / min": "CAN overflows (per minute) – Telemetry board",
-    "Radio drops": "Radio drops (count) – Telemetry board",
+    "Radio loss": "Radio loss (%) – Telemetry board",
+    "Radio loss and queue drops": "Radio loss (%) and board queue drops (count) – Telemetry board",
     "Longest loop": "Longest Loop Delay Onboard (CAN incoming vs. SD Card Write) (ms) – Telemetry board",
     "Status msgs / s": "Status messages (per s) – Telemetry board",
     "GPS time": "GPS time obtained – GPS",
@@ -199,10 +220,11 @@ def health_stats(y, x0=0, w=3):
                          "were full. Each is at least one message lost on the car, before the SD card or radio. "
                          "Ideally 0; the 14 December 2026 car test ran at 0.2 to 3.6 per minute (about 0.1% of CAN "
                          "messages), so orange is 4 or more and red 10 or more." + OLD_FW),
-        stat("Radio drops", [(f'SELECT sum("RadioDrops") FROM {STATUS} WHERE $timeFilter', None)], x0 + w, y, w,
-             th=thresholds(("green", None), ("red", 1)),
-             description="Total over the selected time range of messages the board left out of the radio stream "
-                         "because its radio send queue was full (they are still on the SD card). Should be 0." + OLD_FW),
+        stat("Radio loss", [(RADIO_LOSS, None)], x0 + w, y, w, unit="percent", decimals=1,
+             th=thresholds(("green", None), ("orange", 5), ("red", 20)),
+             description="Share of the board's messages lost on the radio link over the selected time range "
+                         "(they are still on the car's SD card). " + RADIO_LOSS_ABOUT + " Orange from 5 %, red from "
+                         "20 %. " + QUEUE_DROPS_ABOUT + " Those are on the Telemetry Board dashboard."),
         stat("Longest loop", [(f'SELECT max("MaxLoopTime") FROM {STATUS} WHERE $timeFilter', None)], x0 + 2 * w, y, w,
              unit="ms", th=thresholds(("green", None), ("orange", 30), ("red", 50)),
              description="Longest pass of the board's main loop over the selected time range. CAN messages can "
@@ -277,10 +299,20 @@ def telemetry_dashboard():
                         threshold_style="line",
                         description="Max Loop Time status byte: the longest pass of the board's main loop in each "
                                     "interval. Spikes every sd_update ms are the SD card flush." + OLD_FW))
-    p.append(timeseries("Radio drops", [(f'SELECT sum("RadioDrops") FROM {STATUS} WHERE $timeFilter GROUP BY time($__interval) fill(none)', "Radio drops")],
-                        16, y, 8, bars=True, min_=0,
-                        description="Radio Drops status byte, added up per interval: messages left out of the radio "
-                                    "stream because the board's radio send queue was full. Should be 0." + OLD_FW))
+    queue_drops_bars = [{"matcher": {"id": "byName", "options": "Board queue drops"},
+                         "properties": [{"id": "custom.drawStyle", "value": "bars"},
+                                        {"id": "custom.fillOpacity", "value": 60},
+                                        {"id": "custom.axisPlacement", "value": "right"},
+                                        {"id": "unit", "value": "none"}]}]
+    p.append(timeseries("Radio loss and queue drops",
+                        [(RADIO_LOSS + ' AND $timeFilter GROUP BY time($__interval) fill(none)', "Radio loss (%)"),
+                         (f'SELECT sum("RadioDrops") FROM {STATUS} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
+                          "Board queue drops")],
+                        16, y, 8, unit="percent", min_=0, overrides=queue_drops_bars,
+                        th=thresholds(("green", None), ("orange", 5), ("red", 20)), threshold_style="line",
+                        description="Left axis, line: share of the board's messages lost on the radio link in each "
+                                    "interval. " + RADIO_LOSS_ABOUT + " Right axis, bars: board queue drops per "
+                                    "interval, which should be 0. " + QUEUE_DROPS_ABOUT + OLD_FW))
     y += 8
     right_axis = [{"matcher": {"id": "byName", "options": name},
                    "properties": [{"id": "custom.axisPlacement", "value": "right"}]}
