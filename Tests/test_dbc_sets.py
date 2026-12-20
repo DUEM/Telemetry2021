@@ -252,3 +252,36 @@ def test_esc_2026_decodes_the_orion_thermistor_expansion_module():
     module = found["ThermistorModuleToBms"]
     assert module and all(m["ThermistorsEnabled"] == 40 for m in module)
     assert all(0 < m["LowestTemperature"] <= m["HighestTemperature"] < 60 for m in module)
+
+
+# Payloads from the iESC 2026 SD card logs: a diagnostic tool polling the Orion BMS
+# (requests on 0x7E3 and 0x7DF, answers on 0x7EB), decoded by orion-diagnostics-tool.dbc
+ORION_DIAGNOSTICS = [
+    (0x7EB, "05 62 f0 0d 04 61 00 00", "OrionDiagResponse", {"SfPid": 0xF00D, "ObdPackVoltage": 112.1}),
+    (0x7EB, "05 62 f0 0c ff fe 00 00", "OrionDiagResponse", {"ObdPackCurrent": -0.2}),
+    (0x7EB, "10 1b 62 f1 00 92 12 91", "OrionDiagResponse", {"FfLength": 27, "FfPid": 0xF100, "ObdCell1Voltage": 3.7394}),
+    (0x7EB, "10 1b 62 f2 00 80 00 80", "OrionDiagResponse", {"ObdCell1Balancing": 1, "ObdCell1Resistance": 0}),
+    (0x7EB, "06 4a 02 0a c0 0a a6 00", "OrionDiagResponse",
+     {"ObdDtcListCount": 2, "ObdDtc1": 0x0AC0, "ObdDtc2": 0x0AA6}),  # P0AC0 and P0AA6
+    (0x7EB, "03 41 01 83 00 00 00 00", "OrionDiagResponse", {"ObdMilOn": 1, "ObdDtcCount": 3}),
+    (0x7EB, "21 4f 4e 42 4d 53 30 33", "OrionDiagResponse", {"CfByte1": ord("O"), "CfByte7": ord("3")}),
+    (0x7EB, "04 f2 06 00 00 00 00 00", "OrionDiagResponse", {"SfService": 0xF2, "SfByte2": 6}),
+    (0x7EB, "10 0e 49 0b 01 4f 52 49", "OrionDiagResponse", {"FfService": 0x49, "FfByte3": 0x0B}),
+    (0x7E3, "03 22 f0 0d 00 00 00 00", "OrionDiagRequest", {"ReqService": 0x22, "ReqPid": 0xF00D}),
+    (0x7E3, "30 07 00 00 00 00 00 00", "OrionDiagRequest", {"FcBlockSize": 7, "FcSeparationTime": 0}),
+    (0x7DF, "02 09 0b 00 00 00 00 00", "ObdBroadcastRequest", {"Service": 9, "Pid": 0x0B}),
+]
+
+
+@pytest.fixture(scope="module")
+def esc_2026_parser():
+    return TelemetryParser(CONFIG, ESC_2026)
+
+
+@pytest.mark.parametrize("can_id, data, name, expected", ORION_DIAGNOSTICS)
+def test_esc_2026_decodes_the_orion_diagnostic_frames(esc_2026_parser, can_id, data, name, expected):
+    result = esc_2026_parser.translate_msg(make_frame(can_id, bytes.fromhex(data)))
+    assert result[0] == name
+    assert {k: result[2][k] for k in expected} == pytest.approx(expected)
+    # hex2csv's rows have room for 8 signals
+    assert len(result[2]) <= 8

@@ -1,0 +1,520 @@
+VERSION ""
+
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: Orion Tool
+
+
+BO_ 2027 OrionDiagResponse: 8 Orion
+ SG_ IsoTpFrame M : 7|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfLength m16 : 15|8@0+ (1,0) [0|255] "bytes" Tool
+ SG_ CfByte1 m32 : 15|8@0+ (1,0) [0|255] "" Tool
+ SG_ CfByte2 m32 : 23|8@0+ (1,0) [0|255] "" Tool
+ SG_ CfByte3 m32 : 31|8@0+ (1,0) [0|255] "" Tool
+ SG_ CfByte4 m32 : 39|8@0+ (1,0) [0|255] "" Tool
+ SG_ CfByte5 m32 : 47|8@0+ (1,0) [0|255] "" Tool
+ SG_ CfByte6 m32 : 55|8@0+ (1,0) [0|255] "" Tool
+ SG_ CfByte7 m32 : 63|8@0+ (1,0) [0|255] "" Tool
+ SG_ FcBlockSize m48 : 15|8@0+ (1,0) [0|255] "" Tool
+ SG_ FcSeparationTime m48 : 23|8@0+ (1,0) [0|255] "ms" Tool
+ SG_ SfService m0M : 15|8@0+ (1,0) [0|255] "" Tool
+ SG_ SfPid m98M : 23|16@0+ (1,0) [0|65535] "" Tool
+ SG_ ObdRelaysStatus m61444 : 39|16@0+ (1,0) [0|65535] "" Tool
+ SG_ ObdMaxCellsSupported m61446 : 39|8@0+ (1,0) [0|255] "" Tool
+ SG_ ObdPopulatedCellCount m61447 : 39|8@0+ (1,0) [0|255] "" Tool
+ SG_ ObdPackCcl m61450 : 39|16@0+ (1,0) [0|65535] "A" Tool
+ SG_ ObdPackDcl m61451 : 39|16@0+ (1,0) [0|65535] "A" Tool
+ SG_ ObdPackCurrent m61452 : 39|16@0- (0.1,0) [-3276.8|3276.7] "A" Tool
+ SG_ ObdPackVoltage m61453 : 39|16@0+ (0.1,0) [0|6553.5] "V" Tool
+ SG_ ObdPackOpenVoltage m61454 : 39|16@0+ (0.1,0) [0|6553.5] "V" Tool
+ SG_ ObdPackSoc m61455 : 39|8@0+ (0.5,0) [0|100] "%" Tool
+ SG_ ObdPackAmphours m61456 : 39|16@0+ (0.1,0) [0|6553.5] "Ah" Tool
+ SG_ ObdPackResistance m61457 : 39|16@0+ (0.01,0) [0|655.35] "mOhm" Tool
+ SG_ ObdPackDod m61458 : 39|8@0+ (0.5,0) [0|100] "%" Tool
+ SG_ ObdPackHealth m61459 : 39|8@0+ (1,0) [0|100] "%" Tool
+ SG_ ObdPackSummedVoltage m61460 : 39|16@0+ (0.01,0) [0|655.35] "V" Tool
+ SG_ ObdPackCurrentUnsigned m61461 : 39|16@0+ (0.1,0) [0|6553.5] "A" Tool
+ SG_ ObdTotalPackCycles m61464 : 39|16@0+ (1,0) [0|65535] "" Tool
+ SG_ ObdDriveMode m61471 : 39|8@0+ (1,0) [0|255] "" Tool
+ SG_ ObdHighTemperature m61480 : 39|8@0- (1,0) [-40|80] "degC" Tool
+ SG_ ObdLowTemperature m61481 : 39|8@0- (1,0) [-40|80] "degC" Tool
+ SG_ ObdAvgTemperature m61482 : 39|8@0- (1,0) [-40|80] "degC" Tool
+ SG_ ObdFanSpeed m61483 : 39|8@0+ (1,0) [0|6] "" Tool
+ SG_ ObdRequestedFanSpeed m61484 : 39|8@0+ (1,0) [0|6] "" Tool
+ SG_ ObdHeatsinkTemperature m61485 : 39|8@0- (1,0) [-40|80] "degC" Tool
+ SG_ ObdLowCellVoltage m61490 : 39|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdHighCellVoltage m61491 : 39|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdAvgCellVoltage m61492 : 39|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdLowOpenCellVoltage m61493 : 39|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdHighOpenCellVoltage m61494 : 39|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdAvgOpenCellVoltage m61495 : 39|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdLowCellResistance m61496 : 39|16@0+ (0.01,0) [0|655.35] "mOhm" Tool
+ SG_ ObdHighCellResistance m61497 : 39|16@0+ (0.01,0) [0|655.35] "mOhm" Tool
+ SG_ ObdAvgCellResistance m61498 : 39|16@0+ (0.01,0) [0|655.35] "mOhm" Tool
+ SG_ ObdHighCellVoltageId m61501 : 39|16@0+ (1,0) [0|180] "" Tool
+ SG_ ObdLowCellVoltageId m61502 : 39|16@0+ (1,0) [0|180] "" Tool
+ SG_ ObdHighOpenCellVoltageId m61503 : 39|16@0+ (1,0) [0|180] "" Tool
+ SG_ ObdLowOpenCellVoltageId m61504 : 39|16@0+ (1,0) [0|180] "" Tool
+ SG_ ObdHighCellResistanceId m61505 : 39|16@0+ (1,0) [0|180] "" Tool
+ SG_ ObdLowCellResistanceId m61506 : 39|16@0+ (1,0) [0|180] "" Tool
+ SG_ ObdSupplyVoltage m61510 : 39|16@0+ (0.1,0) [0|35] "V" Tool
+ SG_ ObdFanVoltage m61513 : 39|16@0+ (0.01,0) [0|15] "V" Tool
+ SG_ ObdOtherPidData m61440 : 39|32@0+ (1,0) [0|4294967295] "" Tool
+ SG_ ObdMode01Pid m65M : 23|8@0+ (1,0) [0|255] "" Tool
+ SG_ ObdMilOn m1 : 31|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdDtcCount m1 : 30|7@0+ (1,0) [0|127] "" Tool
+ SG_ ObdMode01Data m0 : 31|32@0+ (1,0) [0|4294967295] "" Tool
+ SG_ ObdDtcListCount m67 : 23|8@0+ (1,0) [0|255] "" Tool
+ SG_ ObdDtc1 m67 : 31|16@0+ (1,0) [0|65535] "" Tool
+ SG_ ObdDtc2 m67 : 47|16@0+ (1,0) [0|65535] "" Tool
+ SG_ ObdNrcService m127 : 23|8@0+ (1,0) [0|255] "" Tool
+ SG_ ObdNrcCode m127 : 31|8@0+ (1,0) [0|255] "" Tool
+ SG_ SfByte2 m0 : 23|8@0+ (1,0) [0|255] "" Tool
+ SG_ SfByte3 m0 : 31|8@0+ (1,0) [0|255] "" Tool
+ SG_ SfByte4 m0 : 39|8@0+ (1,0) [0|255] "" Tool
+ SG_ SfByte5 m0 : 47|8@0+ (1,0) [0|255] "" Tool
+ SG_ SfByte6 m0 : 55|8@0+ (1,0) [0|255] "" Tool
+ SG_ SfByte7 m0 : 63|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfService m16M : 23|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfPid m98M : 31|16@0+ (1,0) [0|65535] "" Tool
+ SG_ ObdCell1Voltage m61696 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell1OpenVoltage m62208 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell1Resistance m61952 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell1Balancing m61952 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell13Voltage m61697 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell13OpenVoltage m62209 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell13Resistance m61953 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell13Balancing m61953 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell25Voltage m61698 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell25OpenVoltage m62210 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell25Resistance m61954 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell25Balancing m61954 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell37Voltage m61699 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell37OpenVoltage m62211 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell37Resistance m61955 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell37Balancing m61955 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell49Voltage m61700 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell49OpenVoltage m62212 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell49Resistance m61956 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell49Balancing m61956 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell61Voltage m61701 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell61OpenVoltage m62213 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell61Resistance m61957 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell61Balancing m61957 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell73Voltage m61702 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell73OpenVoltage m62214 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell73Resistance m61958 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell73Balancing m61958 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell85Voltage m61703 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell85OpenVoltage m62215 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell85Resistance m61959 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell85Balancing m61959 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell97Voltage m61704 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell97OpenVoltage m62216 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell97Resistance m61960 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell97Balancing m61960 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell109Voltage m61705 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell109OpenVoltage m62217 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell109Resistance m61961 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell109Balancing m61961 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell121Voltage m61706 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell121OpenVoltage m62218 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell121Resistance m61962 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell121Balancing m61962 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell133Voltage m61707 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell133OpenVoltage m62219 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell133Resistance m61963 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell133Balancing m61963 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell145Voltage m61708 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell145OpenVoltage m62220 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell145Resistance m61964 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell145Balancing m61964 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell157Voltage m61709 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell157OpenVoltage m62221 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell157Resistance m61965 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell157Balancing m61965 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell169Voltage m61710 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell169Resistance m61966 : 46|15@0+ (0.01,0) [0|327.67] "mOhm" Tool
+ SG_ ObdCell169Balancing m61966 : 47|1@0+ (1,0) [0|1] "" Tool
+ SG_ ObdCell169OpenVoltage m62222 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdCell169OpenVoltageF23E m62014 : 47|16@0+ (0.0001,0) [0|5] "V" Tool
+ SG_ ObdHeatsinkTemp m61695 : 47|8@0- (1,0) [-40|80] "degC" Tool
+ SG_ ObdTemperature1 m61695 : 55|8@0- (1,0) [-40|80] "degC" Tool
+ SG_ ObdTemperature2 m61695 : 63|8@0- (1,0) [-40|80] "degC" Tool
+ SG_ FfPidByte5 m61440 : 47|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfPidByte6 m61440 : 55|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfPidByte7 m61440 : 63|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfByte3 m0 : 31|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfByte4 m0 : 39|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfByte5 m0 : 47|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfByte6 m0 : 55|8@0+ (1,0) [0|255] "" Tool
+ SG_ FfByte7 m0 : 63|8@0+ (1,0) [0|255] "" Tool
+
+BO_ 2019 OrionDiagRequest: 8 Tool
+ SG_ IsoTpFrame M : 7|8@0+ (1,0) [0|255] "" Orion
+ SG_ FfLength m16 : 15|8@0+ (1,0) [0|255] "bytes" Orion
+ SG_ CfByte1 m32 : 15|8@0+ (1,0) [0|255] "" Orion
+ SG_ CfByte2 m32 : 23|8@0+ (1,0) [0|255] "" Orion
+ SG_ CfByte3 m32 : 31|8@0+ (1,0) [0|255] "" Orion
+ SG_ CfByte4 m32 : 39|8@0+ (1,0) [0|255] "" Orion
+ SG_ CfByte5 m32 : 47|8@0+ (1,0) [0|255] "" Orion
+ SG_ CfByte6 m32 : 55|8@0+ (1,0) [0|255] "" Orion
+ SG_ CfByte7 m32 : 63|8@0+ (1,0) [0|255] "" Orion
+ SG_ FcBlockSize m48 : 15|8@0+ (1,0) [0|255] "" Orion
+ SG_ FcSeparationTime m48 : 23|8@0+ (1,0) [0|255] "ms" Orion
+ SG_ ReqService m0M : 15|8@0+ (1,0) [0|255] "" Orion
+ SG_ ReqPid m34 : 23|16@0+ (1,0) [0|65535] "" Orion
+ SG_ ReqByte2 m0 : 23|8@0+ (1,0) [0|255] "" Orion
+ SG_ ReqByte3 m0 : 31|8@0+ (1,0) [0|255] "" Orion
+ SG_ ReqByte4 m0 : 39|8@0+ (1,0) [0|255] "" Orion
+ SG_ ReqByte5 m0 : 47|8@0+ (1,0) [0|255] "" Orion
+ SG_ ReqByte6 m0 : 55|8@0+ (1,0) [0|255] "" Orion
+ SG_ ReqByte7 m0 : 63|8@0+ (1,0) [0|255] "" Orion
+ SG_ FfService m16 : 23|8@0+ (1,0) [0|255] "" Orion
+
+BO_ 2015 ObdBroadcastRequest: 8 Tool
+ SG_ Length : 7|8@0+ (1,0) [0|255] "bytes" Orion
+ SG_ Service : 15|8@0+ (1,0) [0|255] "" Orion
+ SG_ Pid : 23|8@0+ (1,0) [0|255] "" Orion
+
+CM_ BU_ Tool "A diagnostic tool, probably the Orion BMS Utility on a CAN adapter, connected to the car's CAN bus for part of iESC 2026. Nothing in the logs says which tool it was.";
+CM_ BO_ 2027 "Orion BMS 2 diagnostic (OBD-II / UDS over ISO-TP) responses, sent only when a tool asks on 0x7E3 or 0x7DF (Orion's default IDs). Single frame answers decode fully; answers longer than 7 bytes (cell voltages, resistances, vehicle information) are split into a first frame and consecutive frames, and only the first frame's first value can be decoded here; the rest are left as raw bytes. Multiplexed: IsoTpFrame selects the frame type, then the service and PID select the signals. See dbc/README.md.";
+CM_ BO_ 2019 "Diagnostic requests to the Orion BMS 2 (ISO-TP), and the tool's flow control frames for the BMS's multi-frame answers.";
+CM_ BO_ 2015 "OBD-II functional (broadcast) request, from the same tool as 0x7E3; the Orion answers on 0x7EB.";
+CM_ SG_ 2027 IsoTpFrame "ISO-TP (ISO 15765-2) protocol control byte, used to select the frame's layout. 0-7: single frame (the low nibble is the number of data bytes that follow); 16-31: first frame of a longer message (the low nibble is the top 4 bits of its length); 32-47: consecutive frame (the low nibble is the sequence number, 1-15 then 0); 48-63: flow control (48 = continue to send, 49 = wait, 50 = overflow).";
+CM_ SG_ 2027 FfLength "First frame: number of bytes in the whole message (low 8 bits of the 12 bit length).";
+CM_ SG_ 2027 CfByte1 "Consecutive frame: data byte 1. The bytes continue the message begun by the last first frame from this ID; a DBC cannot say which signal they belong to, so they are left as raw bytes (decoding them needs the frames reassembled, see dbc/README.md).";
+CM_ SG_ 2027 CfByte2 "Consecutive frame: data byte 2 (raw, see CfByte1).";
+CM_ SG_ 2027 CfByte3 "Consecutive frame: data byte 3 (raw, see CfByte1).";
+CM_ SG_ 2027 CfByte4 "Consecutive frame: data byte 4 (raw, see CfByte1).";
+CM_ SG_ 2027 CfByte5 "Consecutive frame: data byte 5 (raw, see CfByte1).";
+CM_ SG_ 2027 CfByte6 "Consecutive frame: data byte 6 (raw, see CfByte1).";
+CM_ SG_ 2027 CfByte7 "Consecutive frame: data byte 7 (raw, see CfByte1).";
+CM_ SG_ 2027 FcBlockSize "Flow control: number of consecutive frames the sender may send before waiting for another flow control frame (0 = all of them).";
+CM_ SG_ 2027 FcSeparationTime "Flow control: minimum gap between consecutive frames (0-127 ms; 241-249 mean 100-900 us).";
+CM_ SG_ 2027 SfService "Single frame: service (OBD-II mode) of the response, which selects its layout. A positive response is the request's service + 0x40: 0x62 ReadDataByIdentifier (mode 0x22), 0x41 current data (mode 01), 0x43/0x47/0x4A stored/pending/permanent trouble codes (modes 03/07/0A). 0x7F is a negative response. Other services (e.g. Orion's own 0xF2) are left as raw bytes.";
+CM_ SG_ 2027 SfPid "Single frame mode 0x22 response: the 2 byte PID (data identifier) that was read; selects the value signal. PIDs from Orion's OBD2 PID list (orionbms.com/downloads/misc/orionbms_obd2_pids.pdf, updated 27 Aug 2018).";
+CM_ SG_ 2027 ObdRelaysStatus "PID 0xF004: Relay and input status, same bits as RelayState in 0x700 (orion.dbc).";
+CM_ SG_ 2027 ObdMaxCellsSupported "PID 0xF006: Number of cells the BMS supports.";
+CM_ SG_ 2027 ObdPopulatedCellCount "PID 0xF007: Number of cells populated.";
+CM_ SG_ 2027 ObdPackCcl "PID 0xF00A: Pack charge current limit.";
+CM_ SG_ 2027 ObdPackDcl "PID 0xF00B: Pack discharge current limit.";
+CM_ SG_ 2027 ObdPackCurrent "PID 0xF00C: Pack current, signed; positive is discharge (as PackCurrent in 0x700).";
+CM_ SG_ 2027 ObdPackVoltage "PID 0xF00D: Pack voltage.";
+CM_ SG_ 2027 ObdPackOpenVoltage "PID 0xF00E: Pack open circuit voltage.";
+CM_ SG_ 2027 ObdPackSoc "PID 0xF00F: Pack state of charge.";
+CM_ SG_ 2027 ObdPackAmphours "PID 0xF010: Pack amp hours.";
+CM_ SG_ 2027 ObdPackResistance "PID 0xF011: Pack resistance.";
+CM_ SG_ 2027 ObdPackDod "PID 0xF012: Pack depth of discharge.";
+CM_ SG_ 2027 ObdPackHealth "PID 0xF013: Pack health.";
+CM_ SG_ 2027 ObdPackSummedVoltage "PID 0xF014: Sum of the cell voltages.";
+CM_ SG_ 2027 ObdPackCurrentUnsigned "PID 0xF015: Pack current, offset by 32767 (subtract 3276.7 A from the value).";
+CM_ SG_ 2027 ObdTotalPackCycles "PID 0xF018: Total pack cycles.";
+CM_ SG_ 2027 ObdDriveMode "PID 0xF01F: Drive mode (Prius); from Orion's Torque PID list.";
+CM_ SG_ 2027 ObdHighTemperature "PID 0xF028: Highest pack temperature.";
+CM_ SG_ 2027 ObdLowTemperature "PID 0xF029: Lowest pack temperature.";
+CM_ SG_ 2027 ObdAvgTemperature "PID 0xF02A: Average pack temperature.";
+CM_ SG_ 2027 ObdFanSpeed "PID 0xF02B: Fan speed (0-6).";
+CM_ SG_ 2027 ObdRequestedFanSpeed "PID 0xF02C: Requested fan speed (0-6).";
+CM_ SG_ 2027 ObdHeatsinkTemperature "PID 0xF02D: BMS heatsink temperature sensor.";
+CM_ SG_ 2027 ObdLowCellVoltage "PID 0xF032: Lowest cell voltage.";
+CM_ SG_ 2027 ObdHighCellVoltage "PID 0xF033: Highest cell voltage.";
+CM_ SG_ 2027 ObdAvgCellVoltage "PID 0xF034: Average cell voltage.";
+CM_ SG_ 2027 ObdLowOpenCellVoltage "PID 0xF035: Lowest open cell voltage.";
+CM_ SG_ 2027 ObdHighOpenCellVoltage "PID 0xF036: Highest open cell voltage.";
+CM_ SG_ 2027 ObdAvgOpenCellVoltage "PID 0xF037: Average open cell voltage.";
+CM_ SG_ 2027 ObdLowCellResistance "PID 0xF038: Lowest cell resistance.";
+CM_ SG_ 2027 ObdHighCellResistance "PID 0xF039: Highest cell resistance.";
+CM_ SG_ 2027 ObdAvgCellResistance "PID 0xF03A: Average cell resistance.";
+CM_ SG_ 2027 ObdHighCellVoltageId "PID 0xF03D: Cell number of the highest cell voltage.";
+CM_ SG_ 2027 ObdLowCellVoltageId "PID 0xF03E: Cell number of the lowest cell voltage.";
+CM_ SG_ 2027 ObdHighOpenCellVoltageId "PID 0xF03F: Cell number of the highest open cell voltage.";
+CM_ SG_ 2027 ObdLowOpenCellVoltageId "PID 0xF040: Cell number of the lowest open cell voltage.";
+CM_ SG_ 2027 ObdHighCellResistanceId "PID 0xF041: Cell number of the highest cell resistance.";
+CM_ SG_ 2027 ObdLowCellResistanceId "PID 0xF042: Cell number of the lowest cell resistance.";
+CM_ SG_ 2027 ObdSupplyVoltage "PID 0xF046: BMS input (12 V) power supply voltage.";
+CM_ SG_ 2027 ObdFanVoltage "PID 0xF049: Fan voltage.";
+CM_ SG_ 2027 ObdOtherPidData "Mode 0x22 response for a PID from 0xF000 to 0xF0FF not in Orion's published list (a PID outside that range is a decode error; in the iESC 2026 logs: 0xF027, 2 bytes, meaning unknown; 0xF020, 1 byte): up to 4 data bytes, big endian, raw. Unused trailing bytes are padding.";
+CM_ SG_ 2027 ObdMode01Pid "Mode 01 response: the PID that was read.";
+CM_ SG_ 2027 ObdMilOn "Mode 01 PID 01: malfunction indicator lamp (check engine light) on.";
+CM_ SG_ 2027 ObdDtcCount "Mode 01 PID 01: number of stored trouble codes.";
+CM_ SG_ 2027 ObdMode01Data "Mode 01 response for another PID: up to 4 data bytes, big endian, raw.";
+CM_ SG_ 2027 ObdDtcListCount "Mode 03/07/0A (stored/pending/permanent trouble codes) response: number of codes.";
+CM_ SG_ 2027 ObdDtc1 "Trouble code 1 (if the count is at least 1), as 2 bytes. In hex the top 2 bits give the letter (0 = P) and the rest the digits: 0x0AC0 = 2752 is P0AC0 (current sensor fault), 0x0AA6 = 2726 is P0AA6 (high voltage isolation fault). Orion's codes are listed in orionbms.com/manuals/utility/page_trouble_codes.html. A message with more than 2 codes is a multi-frame message (raw first and consecutive frame bytes).";
+CM_ SG_ 2027 ObdDtc2 "Trouble code 2 (if the count is at least 2), as 2 bytes. In hex the top 2 bits give the letter (0 = P) and the rest the digits: 0x0AC0 = 2752 is P0AC0 (current sensor fault), 0x0AA6 = 2726 is P0AA6 (high voltage isolation fault). Orion's codes are listed in orionbms.com/manuals/utility/page_trouble_codes.html. A message with more than 2 codes is a multi-frame message (raw first and consecutive frame bytes).";
+CM_ SG_ 2027 ObdNrcService "Negative response: the service that was refused.";
+CM_ SG_ 2027 ObdNrcCode "Negative response code, e.g. 0x11 service not supported, 0x12 sub-function not supported, 0x31 request out of range.";
+CM_ SG_ 2027 SfByte2 "Single frame response to another service (e.g. Orion's own 0xF2, the reply to 0xB2): data byte 2, raw.";
+CM_ SG_ 2027 SfByte3 "Single frame response to another service: data byte 3, raw.";
+CM_ SG_ 2027 SfByte4 "Single frame response to another service: data byte 4, raw.";
+CM_ SG_ 2027 SfByte5 "Single frame response to another service: data byte 5, raw.";
+CM_ SG_ 2027 SfByte6 "Single frame response to another service: data byte 6, raw.";
+CM_ SG_ 2027 SfByte7 "Single frame response to another service: data byte 7, raw.";
+CM_ SG_ 2027 FfService "First frame: service of the response, which selects its layout (0x62 = mode 0x22 response).";
+CM_ SG_ 2027 FfPid "First frame of a mode 0x22 response: the PID read; selects the signals. The first frame holds only the first value of a block (e.g. cell 1 of the cells 1-12 voltages); the rest are in the consecutive frames, which a DBC cannot decode.";
+CM_ SG_ 2027 ObdCell1Voltage "PID 0xF100 (voltages of cells 1-12): cell 1 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell1OpenVoltage "PID 0xF300 (open circuit voltages of cells 1-12): cell 1 open voltage.";
+CM_ SG_ 2027 ObdCell1Resistance "PID 0xF200 (internal resistances of cells 1-12): cell 1 resistance.";
+CM_ SG_ 2027 ObdCell1Balancing "PID 0xF200: cell 1 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell13Voltage "PID 0xF101 (voltages of cells 13-24): cell 13 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell13OpenVoltage "PID 0xF301 (open circuit voltages of cells 13-24): cell 13 open voltage.";
+CM_ SG_ 2027 ObdCell13Resistance "PID 0xF201 (internal resistances of cells 13-24): cell 13 resistance.";
+CM_ SG_ 2027 ObdCell13Balancing "PID 0xF201: cell 13 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell25Voltage "PID 0xF102 (voltages of cells 25-36): cell 25 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell25OpenVoltage "PID 0xF302 (open circuit voltages of cells 25-36): cell 25 open voltage.";
+CM_ SG_ 2027 ObdCell25Resistance "PID 0xF202 (internal resistances of cells 25-36): cell 25 resistance.";
+CM_ SG_ 2027 ObdCell25Balancing "PID 0xF202: cell 25 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell37Voltage "PID 0xF103 (voltages of cells 37-48): cell 37 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell37OpenVoltage "PID 0xF303 (open circuit voltages of cells 37-48): cell 37 open voltage.";
+CM_ SG_ 2027 ObdCell37Resistance "PID 0xF203 (internal resistances of cells 37-48): cell 37 resistance.";
+CM_ SG_ 2027 ObdCell37Balancing "PID 0xF203: cell 37 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell49Voltage "PID 0xF104 (voltages of cells 49-60): cell 49 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell49OpenVoltage "PID 0xF304 (open circuit voltages of cells 49-60): cell 49 open voltage.";
+CM_ SG_ 2027 ObdCell49Resistance "PID 0xF204 (internal resistances of cells 49-60): cell 49 resistance.";
+CM_ SG_ 2027 ObdCell49Balancing "PID 0xF204: cell 49 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell61Voltage "PID 0xF105 (voltages of cells 61-72): cell 61 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell61OpenVoltage "PID 0xF305 (open circuit voltages of cells 61-72): cell 61 open voltage.";
+CM_ SG_ 2027 ObdCell61Resistance "PID 0xF205 (internal resistances of cells 61-72): cell 61 resistance.";
+CM_ SG_ 2027 ObdCell61Balancing "PID 0xF205: cell 61 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell73Voltage "PID 0xF106 (voltages of cells 73-84): cell 73 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell73OpenVoltage "PID 0xF306 (open circuit voltages of cells 73-84): cell 73 open voltage.";
+CM_ SG_ 2027 ObdCell73Resistance "PID 0xF206 (internal resistances of cells 73-84): cell 73 resistance.";
+CM_ SG_ 2027 ObdCell73Balancing "PID 0xF206: cell 73 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell85Voltage "PID 0xF107 (voltages of cells 85-96): cell 85 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell85OpenVoltage "PID 0xF307 (open circuit voltages of cells 85-96): cell 85 open voltage.";
+CM_ SG_ 2027 ObdCell85Resistance "PID 0xF207 (internal resistances of cells 85-96): cell 85 resistance.";
+CM_ SG_ 2027 ObdCell85Balancing "PID 0xF207: cell 85 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell97Voltage "PID 0xF108 (voltages of cells 97-108): cell 97 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell97OpenVoltage "PID 0xF308 (open circuit voltages of cells 97-108): cell 97 open voltage.";
+CM_ SG_ 2027 ObdCell97Resistance "PID 0xF208 (internal resistances of cells 97-108): cell 97 resistance.";
+CM_ SG_ 2027 ObdCell97Balancing "PID 0xF208: cell 97 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell109Voltage "PID 0xF109 (voltages of cells 109-120): cell 109 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell109OpenVoltage "PID 0xF309 (open circuit voltages of cells 109-120): cell 109 open voltage.";
+CM_ SG_ 2027 ObdCell109Resistance "PID 0xF209 (internal resistances of cells 109-120): cell 109 resistance.";
+CM_ SG_ 2027 ObdCell109Balancing "PID 0xF209: cell 109 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell121Voltage "PID 0xF10A (voltages of cells 121-132): cell 121 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell121OpenVoltage "PID 0xF30A (open circuit voltages of cells 121-132): cell 121 open voltage.";
+CM_ SG_ 2027 ObdCell121Resistance "PID 0xF20A (internal resistances of cells 121-132): cell 121 resistance.";
+CM_ SG_ 2027 ObdCell121Balancing "PID 0xF20A: cell 121 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell133Voltage "PID 0xF10B (voltages of cells 133-144): cell 133 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell133OpenVoltage "PID 0xF30B (open circuit voltages of cells 133-144): cell 133 open voltage.";
+CM_ SG_ 2027 ObdCell133Resistance "PID 0xF20B (internal resistances of cells 133-144): cell 133 resistance.";
+CM_ SG_ 2027 ObdCell133Balancing "PID 0xF20B: cell 133 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell145Voltage "PID 0xF10C (voltages of cells 145-156): cell 145 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell145OpenVoltage "PID 0xF30C (open circuit voltages of cells 145-156): cell 145 open voltage.";
+CM_ SG_ 2027 ObdCell145Resistance "PID 0xF20C (internal resistances of cells 145-156): cell 145 resistance.";
+CM_ SG_ 2027 ObdCell145Balancing "PID 0xF20C: cell 145 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell157Voltage "PID 0xF10D (voltages of cells 157-168): cell 157 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell157OpenVoltage "PID 0xF30D (open circuit voltages of cells 157-168): cell 157 open voltage.";
+CM_ SG_ 2027 ObdCell157Resistance "PID 0xF20D (internal resistances of cells 157-168): cell 157 resistance.";
+CM_ SG_ 2027 ObdCell157Balancing "PID 0xF20D: cell 157 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell169Voltage "PID 0xF10E (voltages of cells 169-180): cell 169 voltage. About 0xFFFF (6.55 V) means no valid reading. Cells beyond the pack's 30 read 0.";
+CM_ SG_ 2027 ObdCell169Resistance "PID 0xF20E (internal resistances of cells 169-180): cell 169 resistance.";
+CM_ SG_ 2027 ObdCell169Balancing "PID 0xF20E: cell 169 is being balanced (top bit of its resistance).";
+CM_ SG_ 2027 ObdCell169OpenVoltage "PID 0xF30E: cell 169 open voltage (Orion's list gives 0xF23E for cells 169-180, probably a typo for 0xF30E, so both are decoded).";
+CM_ SG_ 2027 ObdCell169OpenVoltageF23E "PID 0xF23E: cell 169 open voltage (Orion's list gives 0xF23E for cells 169-180, probably a typo for 0xF30E, so both are decoded).";
+CM_ SG_ 2027 ObdHeatsinkTemp "PID 0xF0FF (temperatures, from Orion's Torque PID list): BMS heatsink temperature. Thermistors 3 and 4 are in the consecutive frame.";
+CM_ SG_ 2027 ObdTemperature1 "PID 0xF0FF: thermistor 1 temperature.";
+CM_ SG_ 2027 ObdTemperature2 "PID 0xF0FF: thermistor 2 temperature.";
+CM_ SG_ 2027 FfPidByte5 "First frame of a mode 0x22 response for another PID from 0xF000 to 0xF3FF (outside that range is a decode error): data byte 5, raw.";
+CM_ SG_ 2027 FfPidByte6 "First frame of a mode 0x22 response for another PID: data byte 6, raw.";
+CM_ SG_ 2027 FfPidByte7 "First frame of a mode 0x22 response for another PID: data byte 7, raw.";
+CM_ SG_ 2027 FfByte3 "First frame of a response to another service (e.g. 0x49 vehicle information, whose PID 0x0B reply here is the text ORIONBMS03; 0x42 freeze frame; Orion's own 0x57, 0x7C, 0xF0): data byte 3, raw.";
+CM_ SG_ 2027 FfByte4 "First frame of a response to another service: data byte 4, raw.";
+CM_ SG_ 2027 FfByte5 "First frame of a response to another service: data byte 5, raw.";
+CM_ SG_ 2027 FfByte6 "First frame of a response to another service: data byte 6, raw.";
+CM_ SG_ 2027 FfByte7 "First frame of a response to another service: data byte 7, raw.";
+CM_ SG_ 2019 IsoTpFrame "ISO-TP (ISO 15765-2) protocol control byte, used to select the frame's layout. 0-7: single frame (the low nibble is the number of data bytes that follow); 16-31: first frame of a longer message (the low nibble is the top 4 bits of its length); 32-47: consecutive frame (the low nibble is the sequence number, 1-15 then 0); 48-63: flow control (48 = continue to send, 49 = wait, 50 = overflow).";
+CM_ SG_ 2019 FfLength "First frame: number of bytes in the whole message (low 8 bits of the 12 bit length).";
+CM_ SG_ 2019 CfByte1 "Consecutive frame: data byte 1. The bytes continue the message begun by the last first frame from this ID; a DBC cannot say which signal they belong to, so they are left as raw bytes (decoding them needs the frames reassembled, see dbc/README.md).";
+CM_ SG_ 2019 CfByte2 "Consecutive frame: data byte 2 (raw, see CfByte1).";
+CM_ SG_ 2019 CfByte3 "Consecutive frame: data byte 3 (raw, see CfByte1).";
+CM_ SG_ 2019 CfByte4 "Consecutive frame: data byte 4 (raw, see CfByte1).";
+CM_ SG_ 2019 CfByte5 "Consecutive frame: data byte 5 (raw, see CfByte1).";
+CM_ SG_ 2019 CfByte6 "Consecutive frame: data byte 6 (raw, see CfByte1).";
+CM_ SG_ 2019 CfByte7 "Consecutive frame: data byte 7 (raw, see CfByte1).";
+CM_ SG_ 2019 FcBlockSize "Flow control: number of consecutive frames the sender may send before waiting for another flow control frame (0 = all of them).";
+CM_ SG_ 2019 FcSeparationTime "Flow control: minimum gap between consecutive frames (0-127 ms; 241-249 mean 100-900 us).";
+CM_ SG_ 2019 ReqService "Single frame request: service (OBD-II mode). 0x22 = read a PID (ReadDataByIdentifier), 0x01 = current data, 0x02 = freeze frame, 0x03/0x07/0x0A = trouble codes, 0x09 = vehicle information. Orion's own services (0xB2, 0x17, 0x3C, 0x21) are not documented and are left as raw bytes.";
+CM_ SG_ 2019 ReqPid "Mode 0x22 request: the PID asked for (see SfPid / FfPid on 0x7EB for its meaning).";
+CM_ SG_ 2019 ReqByte2 "Single frame request for another service: data byte 2 (for modes 01, 02 and 09 the PID), raw.";
+CM_ SG_ 2019 ReqByte3 "Single frame request for another service: data byte 3, raw.";
+CM_ SG_ 2019 ReqByte4 "Single frame request for another service: data byte 4, raw.";
+CM_ SG_ 2019 ReqByte5 "Single frame request for another service: data byte 5, raw.";
+CM_ SG_ 2019 ReqByte6 "Single frame request for another service: data byte 6, raw.";
+CM_ SG_ 2019 ReqByte7 "Single frame request for another service: data byte 7, raw.";
+CM_ SG_ 2019 FfService "First frame of a long request: its service.";
+CM_ SG_ 2015 Length "ISO-TP single frame: number of data bytes that follow.";
+CM_ SG_ 2015 Service "OBD-II mode (0x01 current data, 0x09 vehicle information).";
+CM_ SG_ 2015 Pid "PID asked for; mode 09 PID 0x0B is answered on 0x7EB with the text ORIONBMS03.";
+
+SG_MUL_VAL_ 2027 FfLength IsoTpFrame 16-31;
+SG_MUL_VAL_ 2027 CfByte1 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2027 CfByte2 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2027 CfByte3 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2027 CfByte4 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2027 CfByte5 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2027 CfByte6 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2027 CfByte7 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2027 FcBlockSize IsoTpFrame 48-63;
+SG_MUL_VAL_ 2027 FcSeparationTime IsoTpFrame 48-63;
+SG_MUL_VAL_ 2027 SfService IsoTpFrame 0-7;
+SG_MUL_VAL_ 2027 SfPid SfService 98-98;
+SG_MUL_VAL_ 2027 ObdRelaysStatus SfPid 61444-61444;
+SG_MUL_VAL_ 2027 ObdMaxCellsSupported SfPid 61446-61446;
+SG_MUL_VAL_ 2027 ObdPopulatedCellCount SfPid 61447-61447;
+SG_MUL_VAL_ 2027 ObdPackCcl SfPid 61450-61450;
+SG_MUL_VAL_ 2027 ObdPackDcl SfPid 61451-61451;
+SG_MUL_VAL_ 2027 ObdPackCurrent SfPid 61452-61452;
+SG_MUL_VAL_ 2027 ObdPackVoltage SfPid 61453-61453;
+SG_MUL_VAL_ 2027 ObdPackOpenVoltage SfPid 61454-61454;
+SG_MUL_VAL_ 2027 ObdPackSoc SfPid 61455-61455;
+SG_MUL_VAL_ 2027 ObdPackAmphours SfPid 61456-61456;
+SG_MUL_VAL_ 2027 ObdPackResistance SfPid 61457-61457;
+SG_MUL_VAL_ 2027 ObdPackDod SfPid 61458-61458;
+SG_MUL_VAL_ 2027 ObdPackHealth SfPid 61459-61459;
+SG_MUL_VAL_ 2027 ObdPackSummedVoltage SfPid 61460-61460;
+SG_MUL_VAL_ 2027 ObdPackCurrentUnsigned SfPid 61461-61461;
+SG_MUL_VAL_ 2027 ObdTotalPackCycles SfPid 61464-61464;
+SG_MUL_VAL_ 2027 ObdDriveMode SfPid 61471-61471;
+SG_MUL_VAL_ 2027 ObdHighTemperature SfPid 61480-61480;
+SG_MUL_VAL_ 2027 ObdLowTemperature SfPid 61481-61481;
+SG_MUL_VAL_ 2027 ObdAvgTemperature SfPid 61482-61482;
+SG_MUL_VAL_ 2027 ObdFanSpeed SfPid 61483-61483;
+SG_MUL_VAL_ 2027 ObdRequestedFanSpeed SfPid 61484-61484;
+SG_MUL_VAL_ 2027 ObdHeatsinkTemperature SfPid 61485-61485;
+SG_MUL_VAL_ 2027 ObdLowCellVoltage SfPid 61490-61490;
+SG_MUL_VAL_ 2027 ObdHighCellVoltage SfPid 61491-61491;
+SG_MUL_VAL_ 2027 ObdAvgCellVoltage SfPid 61492-61492;
+SG_MUL_VAL_ 2027 ObdLowOpenCellVoltage SfPid 61493-61493;
+SG_MUL_VAL_ 2027 ObdHighOpenCellVoltage SfPid 61494-61494;
+SG_MUL_VAL_ 2027 ObdAvgOpenCellVoltage SfPid 61495-61495;
+SG_MUL_VAL_ 2027 ObdLowCellResistance SfPid 61496-61496;
+SG_MUL_VAL_ 2027 ObdHighCellResistance SfPid 61497-61497;
+SG_MUL_VAL_ 2027 ObdAvgCellResistance SfPid 61498-61498;
+SG_MUL_VAL_ 2027 ObdHighCellVoltageId SfPid 61501-61501;
+SG_MUL_VAL_ 2027 ObdLowCellVoltageId SfPid 61502-61502;
+SG_MUL_VAL_ 2027 ObdHighOpenCellVoltageId SfPid 61503-61503;
+SG_MUL_VAL_ 2027 ObdLowOpenCellVoltageId SfPid 61504-61504;
+SG_MUL_VAL_ 2027 ObdHighCellResistanceId SfPid 61505-61505;
+SG_MUL_VAL_ 2027 ObdLowCellResistanceId SfPid 61506-61506;
+SG_MUL_VAL_ 2027 ObdSupplyVoltage SfPid 61510-61510;
+SG_MUL_VAL_ 2027 ObdFanVoltage SfPid 61513-61513;
+SG_MUL_VAL_ 2027 ObdOtherPidData SfPid 61440-61443, 61445-61445, 61448-61449, 61462-61463, 61465-61470, 61472-61479, 61486-61489, 61499-61500, 61507-61509, 61511-61512, 61514-61695;
+SG_MUL_VAL_ 2027 ObdMode01Pid SfService 65-65;
+SG_MUL_VAL_ 2027 ObdMilOn ObdMode01Pid 1-1;
+SG_MUL_VAL_ 2027 ObdDtcCount ObdMode01Pid 1-1;
+SG_MUL_VAL_ 2027 ObdMode01Data ObdMode01Pid 0-0, 2-255;
+SG_MUL_VAL_ 2027 ObdDtcListCount SfService 67-67, 71-71, 74-74;
+SG_MUL_VAL_ 2027 ObdDtc1 SfService 67-67, 71-71, 74-74;
+SG_MUL_VAL_ 2027 ObdDtc2 SfService 67-67, 71-71, 74-74;
+SG_MUL_VAL_ 2027 ObdNrcService SfService 127-127;
+SG_MUL_VAL_ 2027 ObdNrcCode SfService 127-127;
+SG_MUL_VAL_ 2027 SfByte2 SfService 0-64, 66-66, 68-70, 72-73, 75-97, 99-126, 128-255;
+SG_MUL_VAL_ 2027 SfByte3 SfService 0-64, 66-66, 68-70, 72-73, 75-97, 99-126, 128-255;
+SG_MUL_VAL_ 2027 SfByte4 SfService 0-64, 66-66, 68-70, 72-73, 75-97, 99-126, 128-255;
+SG_MUL_VAL_ 2027 SfByte5 SfService 0-64, 66-66, 68-70, 72-73, 75-97, 99-126, 128-255;
+SG_MUL_VAL_ 2027 SfByte6 SfService 0-64, 66-66, 68-70, 72-73, 75-97, 99-126, 128-255;
+SG_MUL_VAL_ 2027 SfByte7 SfService 0-64, 66-66, 68-70, 72-73, 75-97, 99-126, 128-255;
+SG_MUL_VAL_ 2027 FfService IsoTpFrame 16-31;
+SG_MUL_VAL_ 2027 FfPid FfService 98-98;
+SG_MUL_VAL_ 2027 ObdCell1Voltage FfPid 61696-61696;
+SG_MUL_VAL_ 2027 ObdCell1OpenVoltage FfPid 62208-62208;
+SG_MUL_VAL_ 2027 ObdCell1Resistance FfPid 61952-61952;
+SG_MUL_VAL_ 2027 ObdCell1Balancing FfPid 61952-61952;
+SG_MUL_VAL_ 2027 ObdCell13Voltage FfPid 61697-61697;
+SG_MUL_VAL_ 2027 ObdCell13OpenVoltage FfPid 62209-62209;
+SG_MUL_VAL_ 2027 ObdCell13Resistance FfPid 61953-61953;
+SG_MUL_VAL_ 2027 ObdCell13Balancing FfPid 61953-61953;
+SG_MUL_VAL_ 2027 ObdCell25Voltage FfPid 61698-61698;
+SG_MUL_VAL_ 2027 ObdCell25OpenVoltage FfPid 62210-62210;
+SG_MUL_VAL_ 2027 ObdCell25Resistance FfPid 61954-61954;
+SG_MUL_VAL_ 2027 ObdCell25Balancing FfPid 61954-61954;
+SG_MUL_VAL_ 2027 ObdCell37Voltage FfPid 61699-61699;
+SG_MUL_VAL_ 2027 ObdCell37OpenVoltage FfPid 62211-62211;
+SG_MUL_VAL_ 2027 ObdCell37Resistance FfPid 61955-61955;
+SG_MUL_VAL_ 2027 ObdCell37Balancing FfPid 61955-61955;
+SG_MUL_VAL_ 2027 ObdCell49Voltage FfPid 61700-61700;
+SG_MUL_VAL_ 2027 ObdCell49OpenVoltage FfPid 62212-62212;
+SG_MUL_VAL_ 2027 ObdCell49Resistance FfPid 61956-61956;
+SG_MUL_VAL_ 2027 ObdCell49Balancing FfPid 61956-61956;
+SG_MUL_VAL_ 2027 ObdCell61Voltage FfPid 61701-61701;
+SG_MUL_VAL_ 2027 ObdCell61OpenVoltage FfPid 62213-62213;
+SG_MUL_VAL_ 2027 ObdCell61Resistance FfPid 61957-61957;
+SG_MUL_VAL_ 2027 ObdCell61Balancing FfPid 61957-61957;
+SG_MUL_VAL_ 2027 ObdCell73Voltage FfPid 61702-61702;
+SG_MUL_VAL_ 2027 ObdCell73OpenVoltage FfPid 62214-62214;
+SG_MUL_VAL_ 2027 ObdCell73Resistance FfPid 61958-61958;
+SG_MUL_VAL_ 2027 ObdCell73Balancing FfPid 61958-61958;
+SG_MUL_VAL_ 2027 ObdCell85Voltage FfPid 61703-61703;
+SG_MUL_VAL_ 2027 ObdCell85OpenVoltage FfPid 62215-62215;
+SG_MUL_VAL_ 2027 ObdCell85Resistance FfPid 61959-61959;
+SG_MUL_VAL_ 2027 ObdCell85Balancing FfPid 61959-61959;
+SG_MUL_VAL_ 2027 ObdCell97Voltage FfPid 61704-61704;
+SG_MUL_VAL_ 2027 ObdCell97OpenVoltage FfPid 62216-62216;
+SG_MUL_VAL_ 2027 ObdCell97Resistance FfPid 61960-61960;
+SG_MUL_VAL_ 2027 ObdCell97Balancing FfPid 61960-61960;
+SG_MUL_VAL_ 2027 ObdCell109Voltage FfPid 61705-61705;
+SG_MUL_VAL_ 2027 ObdCell109OpenVoltage FfPid 62217-62217;
+SG_MUL_VAL_ 2027 ObdCell109Resistance FfPid 61961-61961;
+SG_MUL_VAL_ 2027 ObdCell109Balancing FfPid 61961-61961;
+SG_MUL_VAL_ 2027 ObdCell121Voltage FfPid 61706-61706;
+SG_MUL_VAL_ 2027 ObdCell121OpenVoltage FfPid 62218-62218;
+SG_MUL_VAL_ 2027 ObdCell121Resistance FfPid 61962-61962;
+SG_MUL_VAL_ 2027 ObdCell121Balancing FfPid 61962-61962;
+SG_MUL_VAL_ 2027 ObdCell133Voltage FfPid 61707-61707;
+SG_MUL_VAL_ 2027 ObdCell133OpenVoltage FfPid 62219-62219;
+SG_MUL_VAL_ 2027 ObdCell133Resistance FfPid 61963-61963;
+SG_MUL_VAL_ 2027 ObdCell133Balancing FfPid 61963-61963;
+SG_MUL_VAL_ 2027 ObdCell145Voltage FfPid 61708-61708;
+SG_MUL_VAL_ 2027 ObdCell145OpenVoltage FfPid 62220-62220;
+SG_MUL_VAL_ 2027 ObdCell145Resistance FfPid 61964-61964;
+SG_MUL_VAL_ 2027 ObdCell145Balancing FfPid 61964-61964;
+SG_MUL_VAL_ 2027 ObdCell157Voltage FfPid 61709-61709;
+SG_MUL_VAL_ 2027 ObdCell157OpenVoltage FfPid 62221-62221;
+SG_MUL_VAL_ 2027 ObdCell157Resistance FfPid 61965-61965;
+SG_MUL_VAL_ 2027 ObdCell157Balancing FfPid 61965-61965;
+SG_MUL_VAL_ 2027 ObdCell169Voltage FfPid 61710-61710;
+SG_MUL_VAL_ 2027 ObdCell169Resistance FfPid 61966-61966;
+SG_MUL_VAL_ 2027 ObdCell169Balancing FfPid 61966-61966;
+SG_MUL_VAL_ 2027 ObdCell169OpenVoltage FfPid 62222-62222;
+SG_MUL_VAL_ 2027 ObdCell169OpenVoltageF23E FfPid 62014-62014;
+SG_MUL_VAL_ 2027 ObdHeatsinkTemp FfPid 61695-61695;
+SG_MUL_VAL_ 2027 ObdTemperature1 FfPid 61695-61695;
+SG_MUL_VAL_ 2027 ObdTemperature2 FfPid 61695-61695;
+SG_MUL_VAL_ 2027 FfPidByte5 FfPid 61440-61694, 61711-61951, 61967-62013, 62015-62207, 62223-62463;
+SG_MUL_VAL_ 2027 FfPidByte6 FfPid 61440-61694, 61711-61951, 61967-62013, 62015-62207, 62223-62463;
+SG_MUL_VAL_ 2027 FfPidByte7 FfPid 61440-61694, 61711-61951, 61967-62013, 62015-62207, 62223-62463;
+SG_MUL_VAL_ 2027 FfByte3 FfService 0-97, 99-255;
+SG_MUL_VAL_ 2027 FfByte4 FfService 0-97, 99-255;
+SG_MUL_VAL_ 2027 FfByte5 FfService 0-97, 99-255;
+SG_MUL_VAL_ 2027 FfByte6 FfService 0-97, 99-255;
+SG_MUL_VAL_ 2027 FfByte7 FfService 0-97, 99-255;
+SG_MUL_VAL_ 2019 FfLength IsoTpFrame 16-31;
+SG_MUL_VAL_ 2019 CfByte1 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2019 CfByte2 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2019 CfByte3 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2019 CfByte4 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2019 CfByte5 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2019 CfByte6 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2019 CfByte7 IsoTpFrame 32-47;
+SG_MUL_VAL_ 2019 FcBlockSize IsoTpFrame 48-63;
+SG_MUL_VAL_ 2019 FcSeparationTime IsoTpFrame 48-63;
+SG_MUL_VAL_ 2019 ReqService IsoTpFrame 0-7;
+SG_MUL_VAL_ 2019 ReqPid ReqService 34-34;
+SG_MUL_VAL_ 2019 ReqByte2 ReqService 0-33, 35-255;
+SG_MUL_VAL_ 2019 ReqByte3 ReqService 0-33, 35-255;
+SG_MUL_VAL_ 2019 ReqByte4 ReqService 0-33, 35-255;
+SG_MUL_VAL_ 2019 ReqByte5 ReqService 0-33, 35-255;
+SG_MUL_VAL_ 2019 ReqByte6 ReqService 0-33, 35-255;
+SG_MUL_VAL_ 2019 ReqByte7 ReqService 0-33, 35-255;
+SG_MUL_VAL_ 2019 FfService IsoTpFrame 16-31;

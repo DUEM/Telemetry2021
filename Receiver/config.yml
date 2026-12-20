@@ -155,6 +155,7 @@ dbc_sets:
     - ortus-ESC-2026/telemetry.dbc
     - ortus-ESC-2026/orion.dbc
     - ortus-ESC-2026/orion-thermister-expansion.dbc
+    - ortus-ESC-2026/orion-diagnostics-tool.dbc
   shrody-WSC-2023:
     - shrody-WSC-2023/wavesculptor_22.dbc
     - shrody-WSC-2023/MPPT.dbc

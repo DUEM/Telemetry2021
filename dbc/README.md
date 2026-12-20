@@ -182,8 +182,26 @@ The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, 
 | `wavesculptor_22.dbc` | the default set's | The message layouts have not changed since iESC 2026; later changes are comments and one signal's range. |
 | `MPPT.dbc` | the default set's | Unchanged since 14 November 2026. |
 | `orion-thermister-expansion.dbc` | the default set's | The same module, with the same 40 thermistors (IDs 0 to 39), was on Ortus-T at iESC 2026. It decodes all 4.1 million of its frames in these logs (0x080, 0xF380, 0xFF80) with no errors: temperatures 9 to 40 C, in line with the Orion BMS's own 9 to 43 C. |
+| `orion-diagnostics-tool.dbc` | new, iESC 2026 only | A diagnostic tool, probably the Orion BMS Utility on a CAN adapter, was connected to the CAN bus for part of the event and polled the Orion BMS: requests on 0x7E3 and 0x7DF, answers on 0x7EB (Orion's default diagnostic IDs; the BMS answers mode 09 PID 0x0B with the text `ORIONBMS03`). This is about 6 % of the frames in these logs (684,000). See [below](#orion-diagnostic-frames-iesc-2026). |
 
-About 6 % of the frames in these logs (684,000) have CAN IDs that no DBC file here defines: 0x7EB and 0x7E3, and a few 0x7DF and 0x8000. Use a separate InfluxDB database for these logs: `hex2influx.py -d <database> --dbc-set ortus-ESC-2026`.
+With these files, every frame in these logs decodes apart from 27 frames on 0x8000, whose sender is not known: they are stored as `ERROR/ID UNRECOGNISED`. Use a separate InfluxDB database for these logs: `hex2influx.py -d <database> --dbc-set ortus-ESC-2026`.
+
+### Orion diagnostic frames (iESC 2026)
+
+[orion-diagnostics-tool.dbc](ortus-ESC-2026/orion-diagnostics-tool.dbc) decodes OBD-II / UDS diagnostic requests to the Orion BMS 2 and its answers. Each request asks for one value by its PID (e.g. mode 0x22 PID 0xF00D, the pack voltage), using the PIDs in Orion's [OBD2 PID list](https://www.orionbms.com/downloads/misc/orionbms_obd2_pids.pdf) and [Torque PID list](https://www.orionbms.com/downloads/misc/orionbms_torque_pids.pdf). The messages are sent with ISO-TP (ISO 15765-2): an answer of up to 7 bytes is a single frame; a longer one is a first frame followed by consecutive frames, with the tool's flow control frames on 0x7E3.
+
+A DBC file can only decode one frame at a time, so the messages are multiplexed: the first byte (`IsoTpFrame`) gives the frame type, then the service and PID select the signals (all named `Obd...`). What decodes:
+
+| Frames | Decoded as |
+|---|---|
+| Single frame mode 0x22 answers (PIDs 0xF004 to 0xF049) | values: `ObdPackCurrent`, `ObdPackVoltage`, `ObdPackCcl`, `ObdPackDcl`, `ObdPackSoc`, `ObdRelaysStatus`, `ObdHighTemperature`, `ObdLowTemperature`, `ObdHighCellVoltage`, `ObdLowCellVoltage`, `ObdSupplyVoltage` and the rest of Orion's list. They match the BMS's own 0x700 and 0x701 messages. 0xF027 is not in Orion's list (`ObdOtherPidData`, raw). |
+| First frame of the cell voltage, open voltage and resistance answers (PIDs 0xF100, 0xF200, 0xF300 and on) | only the first cell of each block of 12: `ObdCell1Voltage`, `ObdCell13Voltage`, `ObdCell25Voltage`, `ObdCell1Resistance` and `ObdCell1Balancing`, and so on |
+| Mode 01 PID 01 | `ObdMilOn` and `ObdDtcCount` (3 or 4 stored trouble codes for much of the event) |
+| Modes 03, 07 and 0A (trouble codes) | `ObdDtc1`, `ObdDtc2` as numbers: in hex, 0x0AC0 is P0AC0 (current sensor fault) and 0x0AA6 is P0AA6 (high voltage isolation fault, informational only), see Orion's [trouble codes](https://orionbms.com/manuals/utility/page_trouble_codes.html) |
+| Requests on 0x7E3 and 0x7DF | `ReqService` and `ReqPid` (the PID asked for), or the raw bytes |
+| Consecutive frames, other services (Orion's own 0xB2/0xF2, 0x17, 0x3C, freeze frames) | raw bytes (`CfByte1` to `CfByte7`, `SfByte2` to `SfByte7`, `FfByte3` to `FfByte7`) |
+
+The rest of a multi-frame answer (cells 2 to 12 of each block, the text `ORIONBMS03`) needs the frames reassembled, which a DBC file cannot do; the receiver does not do it either. About 7 % of the cell voltages read about 6.55 V (0xFFFF, no valid reading), and cells 31 to 36 read 0 (the pack has 30 cells). Every frame decodes to at most 8 signals, the most a [hex2csv.py](../tools/hex2csv.py) row holds. A mode 0x22 answer for a PID outside 0xF000 to 0xF0FF (single frame) or 0xF000 to 0xF3FF (first frame) would be a `DECODE ERROR`: listing every possible PID makes the file take over a minute to load. None are in these logs.
 
 ## The WSC 2023 set (shrody-WSC-2023)
 
