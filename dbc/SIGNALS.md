@@ -14,6 +14,11 @@ Every CAN message the receiver can decode, what each signal means, and where to 
   * [MpptPollWoof](#mpptpollwoof-0x712) (0x712, from Telemetry)
   * [Javed](#javed-0x771) (0x771, from Mppt)
   * [Woof](#woof-0x772) (0x772, from Mppt)
+* [Orion-thermister-expansion.dbc](#orion-thermister-expansion)
+  * [LegacyBroadcast](#legacybroadcast-0x080) (0x080, from OrionThermistor)
+  * [ThermistorGeneral](#thermistorgeneral-0x1838f380) (0x1838F380, received as 0xF380, from OrionThermistor)
+  * [ThermistorModuleToBms](#thermistormoduletobms-0x1839f380) (0x1839F380, received as 0xF380, from OrionThermistor)
+  * [AddressClaim](#addressclaim-0x18eeff80) (0x18EEFF80, received as 0xFF80, from OrionThermistor)
 * [Orion.dbc](#orion)
   * [PackParameters](#packparameters-0x700) (0x700, from Orion)
   * [CellTempsDCL](#celltempsdcl-0x701) (0x701, from Orion)
@@ -225,6 +230,273 @@ SELECT "OverTemperature" FROM "Mppt/Woof" WHERE time > now() - 1h
      6 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
                                      +-- AmbientTemperature
+```
+
+</details>
+
+<a id="orion-thermister-expansion"></a>
+
+## Orion-thermister-expansion.dbc
+
+| Device (Source) | Description |
+|---|---|
+| `OrionThermistor` | Orion thermistor expansion module: measures extra battery temperatures (Peri has 40 thermistors on it, IDs 0 to 39) and reports them to the Orion BMS. Its messages are in Orion's Thermistor Expansion CANBUS Protocol (thermistor_module_canbus.pdf, https://www.orionbms.com/downloads/misc/thermistor_module_canbus.pdf). Three of them have 29-bit (extended) CAN IDs, but the telemetry board sends only the lowest 16 bits of a CAN ID over the radio and to its SD card (Telemetry/SendMessage.cpp), so they arrive with the 16-bit IDs given in each message's comment, the ID as received. ThermistorGeneral (0x1838F380) and ThermistorModuleToBms (0x1839F380) both arrive as 0xF380: the receiver tells them apart by the checksum in byte 7, which only ThermistorModuleToBms has (Receiver/can_dbc_decoder.py). In the documentation the two are type 1 (ThermistorModuleToBms, checksum correct) and type 2 (ThermistorGeneral, checksum wrong). The IDs here are those of module 1: a second module would send 0x1839F381 and so on (the last byte of the ID is the module's source address). The telemetry board's CAN controller only accepts these two of its extended IDs, so its J1939 address claim (0x18EEFF80) is no longer received (Telemetry/Telemetry.ino, setupCAN). |
+
+<a id="legacybroadcast-0x080"></a>
+
+### LegacyBroadcast (0x080)
+
+Legacy broadcast, 11-bit CAN ID 0x80, arrives as 0x080. Reserved by Orion for legacy equipment: its meaning is not published. Every 100 ms, 4 bytes. Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN, e.g. 06 16 00 a0), not on Peri on 16 December 2026.
+
+| | |
+|---|---|
+| From | `OrionThermistor` |
+| CAN ID | 0x080 (128) |
+| Length | 4 bytes |
+| Sent every | 100 ms |
+| On the CAN bus | yes |
+| InfluxDB measurement | `"OrionThermistor/LegacyBroadcast"` |
+
+| Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
+|---|---|---|---|---|---|
+| `Reserved` | The 4 data bytes as one number (byte 0 lowest). Reserved by Orion for legacy equipment: their meaning is not published. |  | none | 0 to 4.29497e+09 |  |
+
+Example InfluxDB query:
+
+```
+SELECT "Reserved" FROM "OrionThermistor/LegacyBroadcast" WHERE time > now() - 1h
+```
+
+<details><summary>Bit layout</summary>
+
+```
+                      Bit
+
+         7   6   5   4   3   2   1   0
+       +---+---+---+---+---+---+---+---+
+     0 |------------------------------x|
+       +---+---+---+---+---+---+---+---+
+ B   1 |-------------------------------|
+ y     +---+---+---+---+---+---+---+---+
+ t   2 |-------------------------------|
+ e     +---+---+---+---+---+---+---+---+
+     3 |<------------------------------|
+       +---+---+---+---+---+---+---+---+
+         +-- Reserved
+```
+
+</details>
+
+<a id="thermistorgeneral-0x1838f380"></a>
+
+### ThermistorGeneral (0x1838F380, received as 0xF380)
+
+Thermistor general broadcast (Orion's Thermistor General Broadcast), 29-bit CAN ID 0x1838F380, arrives as 0xF380 (type 2 of 0xF380: its byte 7 is not a checksum). Every 100 ms, each time with the temperature of one thermistor, cycling through all the thermistors enabled on the module (thermistors not enabled are skipped), so each thermistor's temperature is updated once per cycle (every 4 s for Peri's 40). Each message also has the module's lowest and highest temperature and which thermistors they are. In InfluxDB each thermistor is therefore a separate set of points with its ThermistorId: in Grafana select WHERE "ThermistorId" = n. The only type of 0xF380 seen on Peri on 16 December 2026: 176,252 frames on the car's SD card, none of which passes the type 1 checksum.
+
+| | |
+|---|---|
+| From | `OrionThermistor` |
+| CAN ID | 0x1838F380 (406385536), 29-bit (extended) |
+| ID as received (radio, SD card log) | 0xF380 (62336): the telemetry board sends only the lowest 16 bits of the CAN ID |
+| Length | 8 bytes |
+| Sent every | 100 ms |
+| On the CAN bus | yes |
+| InfluxDB measurement | `"OrionThermistor/ThermistorGeneral"` |
+
+| Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
+|---|---|---|---|---|---|
+| `ThermistorId` | Which thermistor this message's Temperature is, relative to all the thermistor modules (Orion's NOTE #5), zero based, 2 bytes (big-endian). For module 1 (expansion module #1) the first thermistor is 0; module 2 starts at 80, and so on. On Peri: 0 to 39. |  | none | 0 to 65535 |  |
+| `Temperature` | Temperature of thermistor ThermistorId, 1 degC per bit, signed (Orion's NOTE #7: it changes with ThermistorId on each message). | C | none | -128 to 127 |  |
+| `ModuleThermistorId` | Which thermistor this message's Temperature is, relative to this module, zero based (Orion's NOTE #6): bits 0 to 6 of byte 3. The same as ThermistorId for module 1. |  | none | 0 to 127 |  |
+| `ThermistorFault` | 1 if the module reports a fault for this thermistor (bit 7 of byte 3, Orion's NOTE #6), e.g. a disconnected or shorted thermistor. Its Temperature is then not a real reading. |  | none | 0 to 1 | 0 = OK, 1 = Fault |
+| `LowestTemperature` | Lowest temperature of all the module's thermistors, 1 degC per bit, signed. | C | none | -128 to 127 |  |
+| `HighestTemperature` | Highest temperature of all the module's thermistors, 1 degC per bit, signed. | C | none | -128 to 127 |  |
+| `HighestThermistorId` | Which of the module's thermistors has the highest temperature, zero based. |  | none | 0 to 255 |  |
+| `LowestThermistorId` | Which of the module's thermistors has the lowest temperature, zero based. |  | none | 0 to 255 |  |
+
+Example InfluxDB query:
+
+```
+SELECT "ThermistorId" FROM "OrionThermistor/ThermistorGeneral" WHERE time > now() - 1h
+```
+
+<details><summary>Bit layout</summary>
+
+```
+                      Bit
+
+         7   6   5   4   3   2   1   0
+       +---+---+---+---+---+---+---+---+
+     0 |<------------------------------|
+       +---+---+---+---+---+---+---+---+
+     1 |------------------------------x|
+       +---+---+---+---+---+---+---+---+
+                                     +-- ThermistorId
+       +---+---+---+---+---+---+---+---+
+     2 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- Temperature
+       +---+---+---+---+---+---+---+---+
+     3 |<-x|<-------------------------x|
+       +---+---+---+---+---+---+---+---+
+ B       |   +-- ModuleThermistorId
+ y       +-- ThermistorFault
+ t     +---+---+---+---+---+---+---+---+
+ e   4 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- LowestTemperature
+       +---+---+---+---+---+---+---+---+
+     5 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- HighestTemperature
+       +---+---+---+---+---+---+---+---+
+     6 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- HighestThermistorId
+       +---+---+---+---+---+---+---+---+
+     7 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- LowestThermistorId
+```
+
+</details>
+
+<a id="thermistormoduletobms-0x1839f380"></a>
+
+### ThermistorModuleToBms (0x1839F380, received as 0xF380)
+
+Thermistor module to BMS summary (Orion's Thermistor Module -> BMS Broadcast), 29-bit CAN ID 0x1839F380, arrives as 0xF380 (type 1 of 0xF380: byte 7 is its checksum, (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, which the receiver checks to tell it from type 2). Every 100 ms: the module's lowest, highest and average temperature and how many thermistors are enabled. This is the message the Orion BMS itself reads (Orion's NOTE #8). Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN), not on Peri on 16 December 2026.
+
+| | |
+|---|---|
+| From | `OrionThermistor` |
+| CAN ID | 0x1839F380 (406451072), 29-bit (extended) |
+| ID as received (radio, SD card log) | 0xF380 (62336): the telemetry board sends only the lowest 16 bits of the CAN ID |
+| Length | 8 bytes |
+| Sent every | 100 ms |
+| On the CAN bus | yes |
+| InfluxDB measurement | `"OrionThermistor/ThermistorModuleToBms"` |
+
+| Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
+|---|---|---|---|---|---|
+| `ModuleNumber` | The module's number, as set in Orion's thermistor module utility (0 for the first module). |  | none | 0 to 255 |  |
+| `LowestTemperature` | Lowest temperature of the module's thermistors, 1 degC per bit, signed. | C | none | -128 to 127 |  |
+| `HighestTemperature` | Highest temperature of the module's thermistors, 1 degC per bit, signed. | C | none | -128 to 127 |  |
+| `AverageTemperature` | Average temperature of the module's thermistors, 1 degC per bit, signed. | C | none | -128 to 127 |  |
+| `ThermistorsEnabled` | How many thermistors are enabled on the module: bits 0 to 6 of byte 4 (Orion's NOTE #3). |  | none | 0 to 127 |  |
+| `ThermistorFault` | 1 if the module reports a fault on any of its thermistors (bit 7 of byte 4, Orion's NOTE #3). |  | none | 0 to 1 | 0 = OK, 1 = Fault |
+| `HighestThermistorId` | Which of the module's thermistors has the highest temperature, zero based. |  | none | 0 to 255 |  |
+| `LowestThermistorId` | Which of the module's thermistors has the lowest temperature, zero based. |  | none | 0 to 255 |  |
+| `Checksum` | Checksum: (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, where 0x39 is from the CAN ID and 8 is the length. The receiver decodes a 0xF380 frame as this message only if this is correct, and as ThermistorGeneral if not. |  | none | 0 to 255 |  |
+
+Example InfluxDB query:
+
+```
+SELECT "ModuleNumber" FROM "OrionThermistor/ThermistorModuleToBms" WHERE time > now() - 1h
+```
+
+<details><summary>Bit layout</summary>
+
+```
+                      Bit
+
+         7   6   5   4   3   2   1   0
+       +---+---+---+---+---+---+---+---+
+     0 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- ModuleNumber
+       +---+---+---+---+---+---+---+---+
+     1 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- LowestTemperature
+       +---+---+---+---+---+---+---+---+
+     2 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- HighestTemperature
+       +---+---+---+---+---+---+---+---+
+     3 |<-----------------------------x|
+ B     +---+---+---+---+---+---+---+---+
+ y       +-- AverageTemperature
+ t     +---+---+---+---+---+---+---+---+
+ e   4 |<-x|<-------------------------x|
+       +---+---+---+---+---+---+---+---+
+         |   +-- ThermistorsEnabled
+         +-- ThermistorFault
+       +---+---+---+---+---+---+---+---+
+     5 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- HighestThermistorId
+       +---+---+---+---+---+---+---+---+
+     6 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- LowestThermistorId
+       +---+---+---+---+---+---+---+---+
+     7 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- Checksum
+```
+
+</details>
+
+<a id="addressclaim-0x18eeff80"></a>
+
+### AddressClaim (0x18EEFF80, received as 0xFF80)
+
+J1939 address claim (Orion's J1939 Address Claim Broadcast), 29-bit CAN ID 0x18EEFF80, arrives as 0xFF80. Every 200 ms, always the same: f3 00 80 f3 00 40 1e 90 for module 1 (on Ortus-T at iESC 2026 and on Peri on 16 December 2026). It carries no measurements, so the telemetry board's CAN controller no longer accepts it (Telemetry/Telemetry.ino, setupCAN): it is only decoded from recordings made before that.
+
+| | |
+|---|---|
+| From | `OrionThermistor` |
+| CAN ID | 0x18EEFF80 (418316160), 29-bit (extended) |
+| ID as received (radio, SD card log) | 0xFF80 (65408): the telemetry board sends only the lowest 16 bits of the CAN ID |
+| Length | 8 bytes |
+| Sent every | 200 ms |
+| On the CAN bus | yes |
+| InfluxDB measurement | `"OrionThermistor/AddressClaim"` |
+
+| Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
+|---|---|---|---|---|---|
+| `J1939Identifier` | Unique J1939 identifier for the address claim, bytes 0 to 2: 0xF30080 by default. |  | none | 0 to 1.67772e+07 |  |
+| `BmsTargetAddress` | The BMS's J1939 address the module reports to: 0xF3 by default. |  | none | 0 to 255 |  |
+| `ModuleNumber` | The module's number: byte 4 is the module number shifted left by 3 bits, so this is bits 3 to 7 of byte 4 (0 for the first module). |  | none | 0 to 31 |  |
+| `Constant` | Bytes 5 to 7, always 0x401E90. |  | none | 0 to 1.67772e+07 |  |
+
+Example InfluxDB query:
+
+```
+SELECT "J1939Identifier" FROM "OrionThermistor/AddressClaim" WHERE time > now() - 1h
+```
+
+<details><summary>Bit layout</summary>
+
+```
+                      Bit
+
+         7   6   5   4   3   2   1   0
+       +---+---+---+---+---+---+---+---+
+     0 |<------------------------------|
+       +---+---+---+---+---+---+---+---+
+     1 |-------------------------------|
+       +---+---+---+---+---+---+---+---+
+     2 |------------------------------x|
+       +---+---+---+---+---+---+---+---+
+                                     +-- J1939Identifier
+       +---+---+---+---+---+---+---+---+
+     3 |<-----------------------------x|
+ B     +---+---+---+---+---+---+---+---+
+ y       +-- BmsTargetAddress
+ t     +---+---+---+---+---+---+---+---+
+ e   4 |<-----------------x|   |   |   |
+       +---+---+---+---+---+---+---+---+
+         +-- ModuleNumber
+       +---+---+---+---+---+---+---+---+
+     5 |<------------------------------|
+       +---+---+---+---+---+---+---+---+
+     6 |-------------------------------|
+       +---+---+---+---+---+---+---+---+
+     7 |------------------------------x|
+       +---+---+---+---+---+---+---+---+
+                                     +-- Constant
 ```
 
 </details>

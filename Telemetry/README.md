@@ -2,7 +2,7 @@
 
 This Arduino firmware runs on the vehicle telemetry board. It started from the firmware on the [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Telemetry) branch and uses the same CANApi submodule commit (`8d050b1`, the `CanApiv04` API) and the same radio frame format, so both branches' receivers can read its frames. It has since gained a radio send queue, CAN reception fixes, the NMEA log, the board health status bytes, GPS time at start-up and the GpsPosition message (0x0FB, defined in [GpsPosition.hpp](GpsPosition.hpp), not in CANApi), all described below, which `ESC-CODE` does not have. It no longer sends the separate Latitude and Longitude messages (0x0F8, 0x0F9), so an `ESC-CODE` receiver gets no position from it. The old default branch [`nick-22Library`](https://github.com/DUEM/Telemetry2021/tree/nick-22Library) has newer firmware updated to CANApi v1.0-beta.4, which has **not** been merged into this branch.
 
-It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](UseMsgList.hpp)) over the XBee radio and logs it to the SD card. It also:
+It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](UseMsgList.hpp)) over the XBee radio and logs it to the SD card, except the extended (29-bit ID) frames its CAN controller filters out (see [CAN acceptance filters](#can-acceptance-filters)). It also:
 
 * adds GPS messages: time and fix (sent every `gps_update` ms once the GPS has the time, with or without a position fix; its `GpsFix` field says which), and speed and angle, position (latitude and longitude in one message, GpsPosition 0x0FB, signed degrees × 10^7), altitude and satellites (sent only with a fix)
 * adds a periodic system status message
@@ -10,7 +10,19 @@ It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](U
 
 ## CAN reception
 
-In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate and normal mode again ([Telemetry.ino](Telemetry.ino)). The reset turns on rollover from receive buffer 0 to receive buffer 1 and clears the acceptance masks and filters, so the controller can hold two frames while the board is busy. Each pass of `loop()`, `readCAN()` reads every frame waiting in the two buffers, up to 8, so that a long burst cannot hold up the GPS, SD card and status work. Each frame is built in one buffer, added to the SD card log buffer in RAM (see [SD card](#sd-card)), and put in a 512-byte radio send queue (`sendMessage` in [SendMessage.cpp](SendMessage.cpp)). `serviceXBee()`, called by `sendMessage()` and on every pass of `loop()`, moves queued bytes to the XBee serial port only as fast as its 64-byte send buffer has room, so the board never waits for the radio. Before the queue, each 18-byte frame took 1.6 ms to send at 115200 baud, and during a burst of CAN frames (about 1 ms apart) the board waited for the serial port while the MCP2515 dropped frames: about 20% of some WaveSculptor messages were missing from both the SD card log and the radio. The queue holds about 28 frames. If it is ever full, the new frame is left out of the radio stream (it is still on the SD card) and counted in the status message. `CANHandler` (CANApi) keeps its MCP2515 object private, so the firmware uses a second handle on the same chip, `canController`, for the reset and for checking for waiting frames.
+In `setup()`, `setupCAN()` resets the MCP2515 and then sets the bit rate, the acceptance filters and normal mode again ([Telemetry.ino](Telemetry.ino)). The reset turns on rollover from receive buffer 0 to receive buffer 1, so the controller can hold two frames while the board is busy. Each pass of `loop()`, `readCAN()` reads every frame waiting in the two buffers, up to 8, so that a long burst cannot hold up the GPS, SD card and status work. Each frame is built in one buffer, added to the SD card log buffer in RAM (see [SD card](#sd-card)), and put in a 512-byte radio send queue (`sendMessage` in [SendMessage.cpp](SendMessage.cpp)). `serviceXBee()`, called by `sendMessage()` and on every pass of `loop()`, moves queued bytes to the XBee serial port only as fast as its 64-byte send buffer has room, so the board never waits for the radio. Before the queue, each 18-byte frame took 1.6 ms to send at 115200 baud, and during a burst of CAN frames (about 1 ms apart) the board waited for the serial port while the MCP2515 dropped frames: about 20% of some WaveSculptor messages were missing from both the SD card log and the radio. The queue holds about 28 frames. If it is ever full, the new frame is left out of the radio stream (it is still on the SD card) and counted in the status message. `CANHandler` (CANApi) keeps its MCP2515 object private, so the firmware uses a second handle on the same chip, `canController`, for the reset and for checking for waiting frames.
+
+### CAN acceptance filters
+
+The MCP2515's acceptance masks and filters decide which frames it receives at all, in hardware, so frames filtered out cost the board nothing. `setupCAN()` sets them so that:
+
+* **receive buffer 0** (mask 0, filters 0 and 1) accepts **every standard (11-bit ID) frame**: the mask compares no ID bits, and both filters are for standard frames (a filter's `EXIDE` bit makes it match only standard or only extended frames);
+* **receive buffer 1** (mask 1, filters 2 to 5) accepts only the **Orion thermistor expansion module's two temperature messages**, 0x1838F380 (type 2) and 0x1839F380 (type 1): all four filters are 0x1838F380 for extended frames, and the mask, 0x1FFEFFFF, compares every ID bit except bit 16, the only one in which the two differ (`THERMISTOR_EXT_ID` and `THERMISTOR_EXT_MASK`);
+* a standard frame that arrives while buffer 0 is full still rolls over into buffer 1, whatever buffer 1's filters, so standard frames keep both buffers.
+
+So every **other extended (29-bit ID) frame is dropped**, in particular the module's J1939 address claim, 0x18EEFF80 (0xFF80 as sent), 5 times a second with no measurements in it (about 4% of the frames on Peri on 16 December 2026). As of December 2026 no other device on Peri uses 29-bit IDs; a new one would need a filter here (two of filters 3 to 5 can be changed for it, with mask 1 adjusted to suit). See [dbc/README.md](../dbc/README.md#orion-thermistor-expansion-module) for the module's messages.
+
+**Bench check after flashing**, before the car runs: with the BMS and the thermistor module powered, record a few minutes and check the SD card log (e.g. with `python3 tools/hex2csv.py`): there should be no `AddressClaim` (0xFF80) frames, there should still be `ThermistorGeneral` frames (0xF380), and all the usual 11-bit messages (motor controller, driver controls, Orion BMS) at their usual rates, with no more CAN overflows than before.
 
 ## Hardware
 
@@ -136,7 +148,7 @@ As a result, the data still in RAM is lost when the power goes: up to about 1 s 
 [millis 4B, little-endian][CAN ID 2B, big-endian][DLC 1B][data, DLC bytes][CRC16 2B, big-endian][0x7E]
 ```
 
-Only the lowest 16 bits of the CAN ID are sent, so 29-bit extended IDs (e.g. from the Orion thermistor module) arrive truncated.
+Only the lowest 16 bits of the CAN ID are sent, so 29-bit extended IDs (e.g. from the Orion thermistor module) arrive truncated. The receiver finds them in the DBC files by those 16 bits (see [dbc/README.md](../dbc/README.md#orion-thermistor-expansion-module)).
 
 The CRC is AVR `_crc16_update` with initial value `0xFFFF`, calculated over the millis, CAN ID, DLC and data bytes. `0x7E` is not escaped inside frames. See [SendMessage.cpp](SendMessage.cpp) and [Receiver/README.md](../Receiver/README.md).
 

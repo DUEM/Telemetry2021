@@ -1,6 +1,6 @@
 # CAN database (DBC) files
 
-The receiver decodes the vehicle's CAN messages using the `.dbc` files in this directory (those listed under `dbc_files` in [Receiver/config.yml](../Receiver/config.yml): currently all four). They are the single place where the meaning of every message and signal is written down.
+The receiver decodes the vehicle's CAN messages using the `.dbc` files in this directory (those listed under `dbc_files` in [Receiver/config.yml](../Receiver/config.yml): currently all five). They are the single place where the meaning of every message and signal is written down.
 
 **Looking for what a value means, or what to query in Grafana? See the generated [CAN signal reference (SIGNALS.md)](SIGNALS.md).**
 
@@ -8,6 +8,7 @@ The receiver decodes the vehicle's CAN messages using the `.dbc` files in this d
 |---|---|
 | [Telemetry.dbc](Telemetry.dbc) | The DUSC telemetry board itself: GPS and board status |
 | [Orion.dbc](Orion.dbc) | Orion BMS (battery management system) |
+| [Orion-thermister-expansion.dbc](Orion-thermister-expansion.dbc) | Orion thermistor expansion module: 40 extra battery temperatures (see [below](#orion-thermistor-expansion-module)) |
 | [MPPT.dbc](MPPT.dbc) | The two MPPTs (solar charge controllers), and the telemetry board's requests to them |
 | [wavesculptor_22.dbc](wavesculptor_22.dbc) | Tritium WaveSculptor motor controller and the driver controls |
 
@@ -92,7 +93,7 @@ Following one value all the way through:
   * every device, message and signal has a comment
   * the number of `TODO` comments only ever goes down (`MAX_TODOS`)
   * value tables do not change the values the receiver stores
-  * the DBC comments about the `Tests/data/NRT.BIN` capture, and the Orion thermistor module IDs in this README, are true to that capture
+  * the DBC comments about the `Tests/data/NRT.BIN` capture, and the Orion thermistor module IDs in this README, are true to that capture (and [Tests/test_orion_thermistor.py](../Tests/test_orion_thermistor.py) that every thermistor frame in it decodes as the right type)
 
 Where something is not known yet, the comment says so with **`TODO: add ...`**, naming what is missing and where to find it (e.g. the Orion BMS profile, or the MPPT datasheet). All of them are listed at the end of [SIGNALS.md](SIGNALS.md#still-to-be-documented).
 
@@ -141,25 +142,32 @@ So that you can match older data:
 | Orion BMS profile of 15 December 2026: `CellVoltages` (0x702) | cell voltages 1 byte each; `PackPower` byte 4; `Blank1` to `Blank3` | `HighCellVoltage`, `LowCellVoltage` (**2 bytes each**, bytes 0 to 3), `HighCellId`, `LowCellId` (bytes 4 and 5), `PackPower` (byte 6), `TotalPackCapacity` (Ah, byte 7) |
 | Orion BMS profile of 15 December 2026: message periods | 0x700 200 ms | all three 504 ms |
 | Orion `FanSpeed` and `PackHealth` decoded with offsets (after the 16 December 2026 track test) | raw byte (e.g. 184, 29) | byte - 184 (fan speed, e.g. 0), byte + 71 (health in %, e.g. 100) |
+| Orion thermistor expansion module decoded (new [Orion-thermister-expansion.dbc](Orion-thermister-expansion.dbc), December 2026) | 0x080, 0xF380 and 0xFF80 stored as `ERROR/ID UNRECOGNISED` | `OrionThermistor/LegacyBroadcast`, `OrionThermistor/ThermistorModuleToBms` (0xF380 type 1), `OrionThermistor/ThermistorGeneral` (0xF380 type 2), `OrionThermistor/AddressClaim` |
 
 The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, a section of which is [Tests/data/NRT.BIN](../Tests/data/NRT.BIN)). Data recorded from the 2024 car, with its controller at 0x600, no longer decodes with these files: use the DBC files from git history (before these changes) for it.
 
 [Orion.dbc](Orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) holds the value plus the offset, keeping only the low byte (the 16 December 2026 track test: 184 = fan speed 0 + 1720, 29 = health 100 % + 1721), which a DBC file cannot undo, so they are decoded with offsets of -184 and +71, correct for fan speeds 0 to 71 and a health of 71 to 100 %; setting the offsets to 0 in the profile would avoid this. Before December 2026 these bytes held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah; Peri's pack reads 22.0 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: use Orion.dbc from git history for them (before December 2026 for NRT.BIN; the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
 
-## CAN IDs seen but not decoded
+## Orion thermistor expansion module
 
-These are in no DBC file, so the receiver stores them as `ERROR/ID UNRECOGNISED`. Together they are about a third of the traffic on Ortus-T's CAN bus (32% of the frames in the iESC 2026 race SD card logs, 41% on the day before), and they are only present while the Orion BMS is powered.
+[Orion-thermister-expansion.dbc](Orion-thermister-expansion.dbc) decodes the messages of the **Orion thermistor expansion module**, which measures extra battery temperatures (40 thermistors on Peri, IDs 0 to 39) and reports them to the Orion BMS. They follow Orion's [Thermistor Expansion CANBUS Protocol](https://www.orionbms.com/downloads/misc/thermistor_module_canbus.pdf). Until December 2026 they were in no DBC file, so the receiver stored them as `ERROR/ID UNRECOGNISED`: they were about 13% of the frames on Peri on 16 December 2026, and about a third on Ortus-T at iESC 2026 (32% of the frames in the race SD card logs, 41% the day before).
 
-They all come from the **Orion thermistor expansion module**, which measures extra battery temperatures and reports them to the Orion BMS. Its messages are listed in Orion's [Thermistor Expansion CANBUS Protocol](https://www.orionbms.com/downloads/misc/thermistor_module_canbus.pdf):
+Three of its four messages have 29-bit (extended) CAN IDs. The telemetry board sends only the lowest 16 bits of a CAN ID over the radio and to its SD card (`SendMessage.cpp`), so they arrive with a 16-bit ID, the **ID as received**. The DBC file has each message under its full 29-bit ID, the one on the CAN bus; the ID as received is in each message's comment and in [SIGNALS.md](SIGNALS.md#orion-thermister-expansion). The receiver finds an extended message by its lowest 16 bits ([can_dbc_decoder.py](../Receiver/can_dbc_decoder.py)).
 
-| ID as received | Orion ID | Message | Data bytes | Period | Example |
+| ID as received | CAN ID | Message (InfluxDB measurement `OrionThermistor/...`) | Data bytes | Period | Example |
 |---|---|---|---|---|---|
-| 0x080 | 0x80 | Legacy broadcast (reserved) | 4 | 100 ms | `06 16 00 a0` |
-| 0xF380 | 0x1839F380 | Thermistor module → BMS: module number, lowest, highest and average temperature (°C), number of thermistors, highest and lowest thermistor ID, checksum (sum of bytes + 0x39 + 8) | 8 | 100 ms | `00 11 1a 17 28 00 07 b2` |
-| 0xF380 | 0x1838F380 | Thermistor general broadcast: one thermistor's temperature (°C) each time, cycling through all of them | 8 | 100 ms | `00 21 19 21 11 1a 00 07` |
-| 0xFF80 | 0x18EEFF80 | J1939 address claim (always the same) | 8 | 200 ms | `f3 00 80 f3 00 40 1e 90` |
+| 0x080 | 0x080 (11-bit) | `LegacyBroadcast`: reserved by Orion for legacy equipment, meaning not published | 4 | 100 ms | `06 16 00 a0` |
+| 0xF380 | 0x1839F380 (29-bit) | `ThermistorModuleToBms`, **type 1**: the module's lowest, highest and average temperature (°C), number of thermistors enabled and a fault flag, highest and lowest thermistor ID, and a checksum (sum of bytes 0 to 6 + 0x39 + 8) | 8 | 100 ms | `00 11 1a 17 28 00 07 b2` |
+| 0xF380 | 0x1838F380 (29-bit) | `ThermistorGeneral`, **type 2**: one thermistor's ID, temperature (°C) and fault bit each time, cycling through all of them, plus the module's lowest and highest temperature and which thermistors they are | 8 | 100 ms | `00 21 19 21 11 1a 00 07` |
+| 0xFF80 | 0x18EEFF80 (29-bit) | `AddressClaim`: J1939 address claim, always the same | 8 | 200 ms | `f3 00 80 f3 00 40 1e 90` |
 
-The last three are 29-bit extended IDs, and the telemetry board only sends the lowest 16 bits of each ID (see `SendMessage.cpp`). So the two temperature messages arrive with the same ID, 0xF380, and cannot be told apart by ID alone (they can by content: only the first passes its checksum). Decoding them properly needs the firmware to send the full 29-bit ID, which changes the radio frame format for the receiver too. The Orion BMS already reports the pack's highest and lowest temperatures in `CellTempsDCL` (0x701), so the thermistor module's own messages add per-thermistor detail only. If that detail is not needed, filtering these IDs out on the board would also cut the radio traffic by about a third.
+**Types 1 and 2 of 0xF380.** The two temperature messages differ only in bit 16 of their CAN ID, so both arrive as 0xF380. The receiver tells them apart by their content: a frame whose byte 7 is the type 1 checksum, (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, is decoded as type 1 (`ThermistorModuleToBms`), any other as type 2 (`ThermistorGeneral`). In [Tests/data/NRT.BIN](../Tests/data/NRT.BIN) (Ortus-T, iESC 2026) the module sent both, and every frame decodes consistently this way (tested). On Peri on 16 December 2026 it sent only type 2: none of the 176,252 0xF380 frames on the car's SD card passes the checksum, so none would be taken for type 1 by chance either.
+
+**Each thermistor in InfluxDB.** Type 2 carries one thermistor per message, so each thermistor's readings are the points with its `ThermistorId`, updated every 4 s for 40 thermistors. In Grafana select them with a condition on the field, e.g. `SELECT "Temperature" FROM "OrionThermistor/ThermistorGeneral" WHERE "ThermistorId" = 5 AND "ThermistorFault" = 0 AND $timeFilter`. The Battery dashboard's thermistor row does this for each of the 40 ([Grafana/README.md](../Grafana/README.md)).
+
+**What the telemetry board passes on.** Its CAN controller now accepts every standard (11-bit ID) frame but only these two extended IDs, 0x1838F380 and 0x1839F380 (acceptance masks and filters in `setupCAN()`, [Telemetry.ino](../Telemetry/Telemetry.ino)). So the address claim (0xFF80), which carries no measurements, no longer reaches the radio or the SD card, and nor would any other device's 29-bit IDs: none are on Peri as of December 2026, but a new one needs a filter added there. `AddressClaim` stays in the DBC file to decode earlier recordings.
+
+A second thermistor module would use the next IDs (0x1838F381 and so on, arriving as 0xF381): add its messages to the DBC file and its IDs to the board's filters.
 
 ## Glossary
 

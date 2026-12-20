@@ -20,7 +20,16 @@ decodes with (dbc_files in Receiver/config.yml):
   the radio and SD card); messages without it are counted;
 * the overflow count is the signal named OVERFLOW_SIGNAL, in whichever
   message has it;   
-* the full 29-bit ID of an extended frame is taken from its DBC message.
+* the full 29-bit ID of an extended frame is taken from its DBC message
+  (for the two Orion thermistor messages that share 0xF380, the one picked
+  by Receiver/can_dbc_decoder.py's checksum test).
+
+The Orion thermistor module's J1939 address claim (AddressClaim in the DBC
+files) is on the bus but filtered out by the board's CAN controller, so it
+is added: one frame per its DBC cycle time (200 ms) of board time while the
+module's temperature messages (0xF380) arrive (THERMISTOR_MAX_GAP_MS). In a
+recording from before that filter the address claims are received, and are
+counted as they arrive instead.
 
 Limits, because of what the radio frame carries:
 * Only the lowest 16 bits of the CAN ID are sent. An ID above 0x7FF must
@@ -46,6 +55,18 @@ _TAIL_BITS = 1 + 1 + 1 + 7 + 3
 # Longest possible standard frame with 8 data bytes: 111 bits, plus at
 # most 24 stuff bits in its 98 stuffed bits. Used for each CAN overflow.
 OVERFLOW_FRAME_BITS = 135
+
+# The Orion thermistor module's J1939 address claim is on the CAN bus whenever
+# the module is on, but the board's CAN controller filters it out, so it never
+# reaches the radio. It is added from the module's temperature messages
+# (0xF380, either type), which do: one address claim per cycle time of the
+# AddressClaim message in the DBC files (200 ms) of board time between them.
+# A gap longer than this between them (module off, or frames lost on the
+# radio, which are not counted either) adds none.
+THERMISTOR_MAX_GAP_MS = 1000
+# Its data, always the same for module 1 (dbc/Orion-thermister-expansion.dbc),
+# for its exact length on the bus with stuff bits
+ADDRESS_CLAIM_DATA = bytes.fromhex("f30080f300401e90")
 
 _CRC15_POLY = 0x4599
 
@@ -134,9 +155,27 @@ class CanBusLoad:
             for m in database.messages
             if any(signal.name == OVERFLOW_SIGNAL for signal in m.signals)
         }
-        self._extended_ids = {
-            m.frame_id & 0xFFFF: m.frame_id for m in database.messages if m.is_extended_frame
-        }
+        from Receiver.can_dbc_decoder import (
+            THERMISTOR_ADDRESS_CLAIM, THERMISTOR_TYPE_1, THERMISTOR_TYPE_2,
+            extended_by_radio_id, pick_extended,
+        )
+        self._extended = extended_by_radio_id(database)
+        self._pick_extended = pick_extended
+        # The thermistor module's address claim, added while its temperature
+        # messages arrive: only if the DBC files have all three, and the
+        # address claim's cycle time
+        names = {m.name: m for m in database.messages}
+        claim = names.get(THERMISTOR_ADDRESS_CLAIM)
+        if claim is not None and claim.cycle_time and {THERMISTOR_TYPE_1, THERMISTOR_TYPE_2} <= set(names):
+            self._thermistor_messages = {THERMISTOR_TYPE_1, THERMISTOR_TYPE_2}
+            self._claim_period_ms = claim.cycle_time
+            self._claim_bits = frame_bits(claim.frame_id, ADDRESS_CLAIM_DATA, extended=True)
+            self._claim_name = THERMISTOR_ADDRESS_CLAIM
+        else:
+            self._thermistor_messages = set()
+            self._claim_name = None
+        self._last_thermistor_ms = None  # board millis of the last temperature message
+        self._claim_ms = 0  # board time since the last address claim was added
         self.bits = 0
 
     def add_frame(self, frame):
@@ -156,11 +195,32 @@ class CanBusLoad:
             self.bits += int(overflows) * OVERFLOW_FRAME_BITS
         if can_id in self._not_on_bus:
             return
-        full_id = self._extended_ids.get(can_id)  # an extended message in the DBC files
-        if full_id is not None:
-            self.bits += frame_bits(full_id, data, extended=True)
+        # an extended message in the DBC files (two can share the radio ID: see pick_extended)
+        message = self._pick_extended(self._extended.get(can_id, []), data)
+        if message is not None:
+            self.bits += frame_bits(message.frame_id, data, extended=True)
+            if message.name in self._thermistor_messages:
+                self._add_address_claims(int.from_bytes(frame[0:4], "little"))
+            elif message.name == self._claim_name:
+                # received, so the board passes it on (firmware before its
+                # CAN filters): it is counted as it is, never added as well
+                self._thermistor_messages = set()
         else:  # above MAX_STANDARD_ID: extended, top 13 ID bits unknown (taken as 0)
             self.bits += frame_bits(can_id, data)
+
+    def _add_address_claims(self, millis):
+        """Add the address claims sent since the module's last temperature
+        message, at board time `millis`: one per claim period, carrying the
+        remainder over to the next message."""
+        last, self._last_thermistor_ms = self._last_thermistor_ms, millis
+        if last is None:
+            return
+        gap = (millis - last) & 0xFFFFFFFF  # millis is a uint32 and wraps round
+        if gap > THERMISTOR_MAX_GAP_MS:
+            return  # module off, board restarted, or frames lost on the radio
+        self._claim_ms += gap
+        claims, self._claim_ms = divmod(self._claim_ms, self._claim_period_ms)
+        self.bits += claims * self._claim_bits
 
     def take_bits(self):
         bits, self.bits = self.bits, 0

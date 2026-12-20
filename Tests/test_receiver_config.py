@@ -36,7 +36,7 @@ def test_shipped_settings():
     credentials = settings["ifCredentials"]
     assert (credentials.db, credentials.host, credentials.port) == ("DUSCiESC", "localhost", 8086)
     assert type(credentials.enabled) is bool
-    assert [f.name for f in settings["dbc_files"]] == ["wavesculptor_22.dbc", "MPPT.dbc", "Telemetry.dbc", "Orion.dbc"]
+    assert [f.name for f in settings["dbc_files"]] == ["wavesculptor_22.dbc", "MPPT.dbc", "Telemetry.dbc", "Orion.dbc", "Orion-thermister-expansion.dbc"]
     assert all(f.is_file() for f in settings["dbc_files"])
 
 

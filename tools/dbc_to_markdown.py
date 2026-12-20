@@ -74,6 +74,14 @@ def anchor(message) -> str:
     return f"{message.name}-0x{message.frame_id:03x}".lower()
 
 
+def can_id(message) -> str:
+    """The CAN ID in hex; for an extended (29-bit) ID also the ID as received:
+    the telemetry board sends only the lowest 16 bits (Telemetry/SendMessage.cpp)."""
+    if message.is_extended_frame:
+        return f"0x{message.frame_id:08X}, received as 0x{message.frame_id & 0xFFFF:04X}"
+    return f"0x{message.frame_id:03X}"
+
+
 def number(x) -> str:
     return f"{x:g}"
 
@@ -134,7 +142,7 @@ def render() -> str:
     for f, db in databases:
         out.append(f"* [{f.name}](#{f.stem.lower().replace('_', '')})")
         for m in messages(db):
-            out.append(f"  * [{m.name}](#{anchor(m)}) (0x{m.frame_id:03X}, from {source(m)})")
+            out.append(f"  * [{m.name}](#{anchor(m)}) ({can_id(m)}, from {source(m)})")
     all_todos = [(f, t) for f, db in databases for t in todos(db)]
     out += ["* [Still to be documented](#still-to-be-documented)", ""]
 
@@ -149,14 +157,22 @@ def render() -> str:
             out.append("")
         for m in messages(db):
             out += [f'<a id="{anchor(m)}"></a>', ""]
-            out += [f"### {m.name} (0x{m.frame_id:03X})", ""]
+            out += [f"### {m.name} ({can_id(m)})", ""]
             if m.comment:
                 out += [m.comment, ""]
             out += [
                 "| | |",
                 "|---|---|",
                 f"| From | `{source(m)}` |",
-                f"| CAN ID | 0x{m.frame_id:03X} ({m.frame_id}) |",
+                f"| CAN ID | 0x{m.frame_id:03X} ({m.frame_id})"
+                + (", 29-bit (extended)" if m.is_extended_frame else "") + " |",
+            ]
+            if m.is_extended_frame:
+                out.append(
+                    f"| ID as received (radio, SD card log) | 0x{m.frame_id & 0xFFFF:04X} ({m.frame_id & 0xFFFF}): "
+                    "the telemetry board sends only the lowest 16 bits of the CAN ID |"
+                )
+            out += [
                 f"| Length | {m.length} bytes |",
                 f"| Sent every | {f'{m.cycle_time} ms' if m.cycle_time else 'not known'} |",
                 f"| On the CAN bus | {on_can_bus(m)} |",

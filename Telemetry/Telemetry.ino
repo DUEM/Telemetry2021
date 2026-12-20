@@ -21,6 +21,19 @@ CANHelper::CanMsgHandler CANHandler(MCP_SS);
 // handles on the same chip are safe.
 MCP2515 canController(MCP_SS);
 #define MAX_CAN_FRAMES_PER_LOOP 8 // so GPS, SD and status still run during long bursts
+
+// CAN acceptance filters (setupCAN). Receive buffer 0 takes every standard
+// (11-bit ID) frame. Receive buffer 1 takes only these extended (29-bit ID)
+// frames: the Orion thermistor expansion module's two temperature messages,
+// 0x1838F380 (general broadcast, type 2) and 0x1839F380 (summary to the BMS,
+// type 1), which differ only in ID bit 16, so the mask leaves that bit out.
+// Every other extended frame is dropped by the MCP2515 itself: the module's
+// J1939 address claim, 0x18EEFF80 (0xFF80 as sent), 5 times a second with no
+// measurements in it, and any other device's 29-bit IDs (none on Peri in
+// December 2026: add a filter here for a new one). See
+// dbc/Orion-thermister-expansion.dbc.
+#define THERMISTOR_EXT_ID   0x1838F380UL
+#define THERMISTOR_EXT_MASK 0x1FFEFFFFUL  // all 29 ID bits except bit 16
 // The SD card is written only when no CAN frame has been read for this long.
 // The longest gap inside a WaveSculptor burst is about 8 ms (0x307 to 0x317,
 // 12 Dec 2026), and the bursts are 40 to 200 ms apart (see SD.cpp).
@@ -164,18 +177,39 @@ void loop() {
 
 void setupCAN()
 {
-  /* Reset the MCP2515, then set the bit rate and normal mode again (reset
-   * leaves it in configuration mode). CANHandler's constructor sets the bit
-   * rate and mode but never resets the chip, so until now it ran with its
-   * power-on settings: every frame went to receive buffer 0 and buffer 1 was
-   * never used, so a second frame arriving while the first was being sent
-   * was lost. reset() turns on rollover from buffer 0 to buffer 1 (BUKT) and
-   * clears the acceptance masks and filters, so all frames are received. */
+  /* Reset the MCP2515, then set the bit rate, the acceptance filters and
+   * normal mode again (reset leaves it in configuration mode). CANHandler's
+   * constructor sets the bit rate and mode but never resets the chip, so until
+   * December 2026 it ran with its power-on settings: every frame went to
+   * receive buffer 0 and buffer 1 was never used, so a second frame arriving
+   * while the first was being sent was lost. reset() turns on rollover from
+   * buffer 0 to buffer 1 (BUKT). */
   if (canController.reset() != MCP2515::ERROR_OK) {
     DEBUG_PRINTLN("CAN controller reset failed");
   }
   if (canController.setBitrate(CAN_125KBPS, MCP_8MHZ) != MCP2515::ERROR_OK) {
     DEBUG_PRINTLN("CAN bit rate setting failed");
+  }
+
+  /* Acceptance filters (see THERMISTOR_EXT_ID above). A filter's EXIDE bit
+   * (the `ext` argument) makes it match only standard or only extended
+   * frames. Buffer 0 (mask 0, filters 0 and 1): mask 0 compares no ID bits,
+   * and both filters are standard, so every standard frame is accepted and no
+   * extended frame. Buffer 1 (mask 1, filters 2 to 5): all four filters are
+   * the thermistor ID, extended, so only the two thermistor messages. A
+   * standard frame that arrives while buffer 0 is full still rolls over into
+   * buffer 1 (BUKT), whatever buffer 1's filters. */
+  bool filtersOk =
+      canController.setFilterMask(MCP2515::MASK0, false, 0) == MCP2515::ERROR_OK &&
+      canController.setFilter(MCP2515::RXF0, false, 0) == MCP2515::ERROR_OK &&
+      canController.setFilter(MCP2515::RXF1, false, 0) == MCP2515::ERROR_OK &&
+      canController.setFilterMask(MCP2515::MASK1, true, THERMISTOR_EXT_MASK) == MCP2515::ERROR_OK &&
+      canController.setFilter(MCP2515::RXF2, true, THERMISTOR_EXT_ID) == MCP2515::ERROR_OK &&
+      canController.setFilter(MCP2515::RXF3, true, THERMISTOR_EXT_ID) == MCP2515::ERROR_OK &&
+      canController.setFilter(MCP2515::RXF4, true, THERMISTOR_EXT_ID) == MCP2515::ERROR_OK &&
+      canController.setFilter(MCP2515::RXF5, true, THERMISTOR_EXT_ID) == MCP2515::ERROR_OK;
+  if (!filtersOk) {
+    DEBUG_PRINTLN("CAN acceptance filter setting failed");
   }
   if (canController.setNormalMode() != MCP2515::ERROR_OK) {
     DEBUG_PRINTLN("CAN normal mode setting failed");

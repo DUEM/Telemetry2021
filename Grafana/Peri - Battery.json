@@ -1951,6 +1951,1267 @@
       ],
       "title": "Charge current limit (A) and pack power (kW) \u2013 Orion/BMS",
       "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 46
+      },
+      "id": 34,
+      "panels": [],
+      "title": "Thermistor expansion module (40 thermistors) \u2013 OrionThermistor",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Lowest and highest temperature of all the thermistor module's thermistors (LowestTemperature, HighestTemperature), sent in every general broadcast (0xF380, type 2). Orange from 43.5 \u00b0C, red from 55 \u00b0C, as the pack temperatures above.",
+      "id": 35,
+      "type": "stat",
+      "title": "Module lowest and highest temperature (\u00b0C) \u2013 OrionThermistor/ThermistorGeneral",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 47
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 43.5
+              },
+              {
+                "color": "red",
+                "value": 55
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Lowest",
+          "rawQuery": true,
+          "query": "SELECT last(\"LowestTemperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "alias": "Highest",
+          "rawQuery": true,
+          "query": "SELECT last(\"HighestTemperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Which of the module's thermistors (zero based, as in the bars below) has the highest and the lowest temperature (HighestThermistorId, LowestThermistorId).",
+      "id": 36,
+      "type": "stat",
+      "title": "Hottest and coldest thermistor \u2013 OrionThermistor/ThermistorGeneral",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 47
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Hottest",
+          "rawQuery": true,
+          "query": "SELECT last(\"HighestThermistorId\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "alias": "Coldest",
+          "rawQuery": true,
+          "query": "SELECT last(\"LowestThermistorId\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Faults the module reports in the time range: the number of general broadcasts with a thermistor's fault bit set (ThermistorFault, e.g. a disconnected or shorted thermistor). Red if any. A faulty thermistor's readings are left out of the bars and the graph below.",
+      "id": 38,
+      "type": "stat",
+      "title": "Thermistor faults \u2013 OrionThermistor/ThermistorGeneral",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 47
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Fault reports",
+          "rawQuery": true,
+          "query": "SELECT sum(\"ThermistorFault\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "id": 39,
+      "type": "bargauge",
+      "title": "Each thermistor now (\u00b0C) \u2013 OrionThermistor/ThermistorGeneral",
+      "description": "Latest temperature of each of the module's 40 thermistors, T0 to T39 (ThermistorId, zero based; Temperature). The module sends one thermistor per message, every 100 ms, so each is updated about every 4 s. Readings with the thermistor's fault bit set are left out. Orange from 43.5 \u00b0C, red from 55 \u00b0C. If more thermistors are enabled on the module, add their queries.",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 53
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "min": 0,
+          "max": 60,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 43.5
+              },
+              {
+                "color": "red",
+                "value": 55
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "lcd",
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "top",
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T00",
+          "alias": "T0",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 0 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T01",
+          "alias": "T1",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 1 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T02",
+          "alias": "T2",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 2 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T03",
+          "alias": "T3",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 3 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T04",
+          "alias": "T4",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 4 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T05",
+          "alias": "T5",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 5 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T06",
+          "alias": "T6",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 6 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T07",
+          "alias": "T7",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 7 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T08",
+          "alias": "T8",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 8 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T09",
+          "alias": "T9",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 9 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T10",
+          "alias": "T10",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 10 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T11",
+          "alias": "T11",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 11 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T12",
+          "alias": "T12",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 12 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T13",
+          "alias": "T13",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 13 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T14",
+          "alias": "T14",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 14 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T15",
+          "alias": "T15",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 15 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T16",
+          "alias": "T16",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 16 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T17",
+          "alias": "T17",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 17 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T18",
+          "alias": "T18",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 18 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T19",
+          "alias": "T19",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 19 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T20",
+          "alias": "T20",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 20 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T21",
+          "alias": "T21",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 21 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T22",
+          "alias": "T22",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 22 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T23",
+          "alias": "T23",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 23 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T24",
+          "alias": "T24",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 24 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T25",
+          "alias": "T25",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 25 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T26",
+          "alias": "T26",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 26 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T27",
+          "alias": "T27",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 27 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T28",
+          "alias": "T28",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 28 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T29",
+          "alias": "T29",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 29 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T30",
+          "alias": "T30",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 30 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T31",
+          "alias": "T31",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 31 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T32",
+          "alias": "T32",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 32 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T33",
+          "alias": "T33",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 33 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T34",
+          "alias": "T34",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 34 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T35",
+          "alias": "T35",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 35 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T36",
+          "alias": "T36",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 36 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T37",
+          "alias": "T37",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 37 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T38",
+          "alias": "T38",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 38 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T39",
+          "alias": "T39",
+          "rawQuery": true,
+          "query": "SELECT last(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 39 AND \"ThermistorFault\" = 0",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "id": 40,
+      "type": "timeseries",
+      "title": "Each thermistor (\u00b0C) \u2013 OrionThermistor/ThermistorGeneral",
+      "description": "Temperature of each of the module's 40 thermistors over time, T0 to T39 (ThermistorId, zero based). Each is updated about every 4 s. Readings with the fault bit set are left out. Red line at 43.5 \u00b0C. Click a name in the legend to show only that thermistor.",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 43.5
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T00",
+          "alias": "T0",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 0 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T01",
+          "alias": "T1",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 1 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T02",
+          "alias": "T2",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 2 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T03",
+          "alias": "T3",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 3 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T04",
+          "alias": "T4",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 4 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T05",
+          "alias": "T5",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 5 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T06",
+          "alias": "T6",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 6 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T07",
+          "alias": "T7",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 7 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T08",
+          "alias": "T8",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 8 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T09",
+          "alias": "T9",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 9 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T10",
+          "alias": "T10",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 10 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T11",
+          "alias": "T11",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 11 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T12",
+          "alias": "T12",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 12 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T13",
+          "alias": "T13",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 13 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T14",
+          "alias": "T14",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 14 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T15",
+          "alias": "T15",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 15 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T16",
+          "alias": "T16",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 16 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T17",
+          "alias": "T17",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 17 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T18",
+          "alias": "T18",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 18 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T19",
+          "alias": "T19",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 19 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T20",
+          "alias": "T20",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 20 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T21",
+          "alias": "T21",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 21 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T22",
+          "alias": "T22",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 22 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T23",
+          "alias": "T23",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 23 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T24",
+          "alias": "T24",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 24 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T25",
+          "alias": "T25",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 25 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T26",
+          "alias": "T26",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 26 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T27",
+          "alias": "T27",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 27 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T28",
+          "alias": "T28",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 28 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T29",
+          "alias": "T29",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 29 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T30",
+          "alias": "T30",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 30 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T31",
+          "alias": "T31",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 31 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T32",
+          "alias": "T32",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 32 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T33",
+          "alias": "T33",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 33 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T34",
+          "alias": "T34",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 34 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T35",
+          "alias": "T35",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 35 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T36",
+          "alias": "T36",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 36 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T37",
+          "alias": "T37",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 37 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T38",
+          "alias": "T38",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 38 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "T39",
+          "alias": "T39",
+          "rawQuery": true,
+          "query": "SELECT mean(\"Temperature\") FROM \"OrionThermistor/ThermistorGeneral\" WHERE $timeFilter AND \"ThermistorId\" = 39 AND \"ThermistorFault\" = 0 GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series"
+        }
+      ]
     }
   ],
   "refresh": "1s",

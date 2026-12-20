@@ -86,7 +86,8 @@ In the same measurement, field `CanBusEstimatedKilobitsPerSecond` is the estimat
 * each frame received that was on the CAN bus counts at its exact length on the bus, in bits: start of frame, ID, control bits, data, the CAN CRC, the stuff bits the CAN controller inserts, and the ACK, end of frame and 3-bit gap after it (a standard frame with 8 data bytes is 111 bits before stuffing, up to 135 with it);
 * messages marked `SentOnCanBus` 0 in the DBC files are not counted: the board's own GPS and status messages (in [Telemetry.dbc](../dbc/Telemetry.dbc)), which it sends only to the radio and SD card, not onto the CAN bus. Every other message is counted, including the board's MPPT polls, which do go on the bus. A new message the board only logs needs `SentOnCanBus` 0 too (see [dbc/README.md](../dbc/README.md));
 * each CAN overflow the board reports (the `CanOverflows` signal of its status message, found by that name in the DBC files) is added as one full-length frame (135 bits), because frames lost to an overflow never reach the radio. One overflow can lose more than one frame, so this is still an underestimate when there are overflows;
-* frames lost or damaged on the radio are not counted. Only the lowest 16 bits of each CAN ID are sent, so for an extended (29-bit) ID the stuff bits are worked out from the full ID of the DBC message with the same lowest 16 bits; for an ID above 0x7FF in no DBC file (e.g. the Orion thermistor module, 0xF380 and 0xFF80), the top 13 ID bits are taken as 0, which can change its length by a few bits. No CAN IDs are set in the code.
+* frames lost or damaged on the radio are not counted. Only the lowest 16 bits of each CAN ID are sent, so for an extended (29-bit) ID the stuff bits are worked out from the full ID of the DBC message with the same lowest 16 bits; for the two Orion thermistor messages that share 0xF380, the one the decoder picks by its checksum; for an ID above 0x7FF in no DBC file, the top 13 ID bits are taken as 0, which can change its length by a few bits. No CAN IDs are set in the code;
+* the Orion thermistor module's J1939 address claim (`AddressClaim`, 0x18EEFF80), which is on the bus but which the board's CAN controller filters out (see [Telemetry/README.md](../Telemetry/README.md#can-acceptance-filters)), is added: one frame (8 data bytes, always the same) per its cycle time in the DBC file, 200 ms, of board time while the module's temperature messages (0xF380, either type) are arriving, about 0.7 kbit/s. Gaps of more than 1 s between them add none (the module is off, or the frames were lost on the radio, which are not counted either). A recording made before the filter has the address claims themselves: once one is received, they are counted as they arrive instead of being added.
 
 For example, in Grafana: `SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval)`.
 
@@ -152,7 +153,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | BIN (raw) on / off | `binEnabled` | `true` (on) |
 | BIN folder, inside `sessionLogsFolder` | `binOutputFolder` | `BIN` |
 | Output file name | `sessionLogName` | `telem-received` (files are `telem-received-YEAR-MONTH-DAY-HHMMSS.xlsx` / `.csv` / `.BIN`) |
-| CAN database files | `dbc_files`, in folder `dbc_folder` | the four files in [../dbc/](../dbc/) |
+| CAN database files | `dbc_files`, in folder `dbc_folder` | the five files in [../dbc/](../dbc/) |
 
 The InfluxDB timings and `bandwidthLogInterval` must be more than 0; `influxBatchPoints` is a whole number.
 
@@ -179,8 +180,11 @@ Messages are decoded with [cantools](https://cantools.readthedocs.io/) from the 
 |---|---|---|
 | [wavesculptor_22.dbc](../dbc/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller, driver controls | motor, bus and status messages |
 | [Orion.dbc](../dbc/Orion.dbc) | Orion BMS | `PackParameters` (0x700), `CellTempsDCL` (0x701), `CellVoltages` (0x702) |
+| [Orion-thermister-expansion.dbc](../dbc/Orion-thermister-expansion.dbc) | Orion thermistor expansion module | `ThermistorGeneral` (0x1838F380, received as 0xF380), `ThermistorModuleToBms` (0x1839F380, also received as 0xF380: see below), `AddressClaim` (0x18EEFF80, received as 0xFF80), `LegacyBroadcast` (0x080) |
 | [MPPT.dbc](../dbc/MPPT.dbc) | MPPTs `Javed` and `Woof`, plus the board's MPPT poll requests | `Javed` (0x771), `Woof` (0x772), `MpptPollJaved` (0x711), `MpptPollWoof` (0x712) |
 | [Telemetry.dbc](../dbc/Telemetry.dbc) | The telemetry board itself | GPS `TimeAndFix` (0xF6), `SpeedAndAngle` (0xF7), `AltitudeAndSatellites` (0xFA), `GpsPosition` (0xFB), `SystemStatusMessages` (0x111); `Latitude` (0xF8) and `Longitude` (0xF9) in logs from before December 2026 only |
+
+**29-bit (extended) CAN IDs.** The board sends only the lowest 16 bits of each CAN ID. An ID that is not an 11-bit ID in the DBC files is looked up among the extended messages by those 16 bits. Two of the Orion thermistor module's messages have the same lowest 16 bits (0xF380): a frame is decoded as `ThermistorModuleToBms` (type 1) if its byte 7 is that message's checksum, and as `ThermistorGeneral` (type 2) if not ([can_dbc_decoder.py](can_dbc_decoder.py); see [dbc/README.md](../dbc/README.md#orion-thermistor-expansion-module)).
 
 **What every message and signal means, its unit and scaling, and what to query in Grafana:** see the generated [CAN signal reference (dbc/SIGNALS.md)](../dbc/SIGNALS.md). For an introduction to CAN and DBC files, and how this documentation is maintained, see [dbc/README.md](../dbc/README.md).
 

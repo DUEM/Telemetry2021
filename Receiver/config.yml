@@ -142,3 +142,4 @@ dbc_files:
   - MPPT.dbc
   - Telemetry.dbc
   - Orion.dbc
+  - Orion-thermister-expansion.dbc
