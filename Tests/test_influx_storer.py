@@ -71,7 +71,7 @@ def test_data_written_to_influx(
                 "time": "1970-01-01T03:22:23.552000Z",
                 "fields": {
                     "PackCurrent": 0,
-                    "PackInstVoltage": 1179 * 0.1,  # raw x scale in Orion.dbc
+                    "PackInstVoltage": 1179 * 0.1,  # raw x scale in orion.dbc
                     "PackSoc": 148 * 0.5,
                     "RelayState": 75,
                     "FanSpeed": 54,  # byte 7: the Orion checksum in this iESC 2026 recording

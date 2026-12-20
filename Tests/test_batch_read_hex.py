@@ -58,11 +58,11 @@ def test_main_passes_the_dbc_set_on(monkeypatch, bin_dir):
 
     monkeypatch.setattr(batch_Read_Hex.sp, "run", fake_run)
     argv = ["-d", str(bin_dir), "-p", r"23101900\.BIN",
-            "--dbc-set", "Shrody-WSC-2023"]
+            "--dbc-set", "shrody-WSC-2023"]
 
     assert batch_Read_Hex.main(argv) == 0
     assert calls == [["-i", str(bin_dir / "23101900.BIN"),
-                      "--dbc-set", "Shrody-WSC-2023"]]
+                      "--dbc-set", "shrody-WSC-2023"]]
 
 
 def test_main_dry_run_imports_nothing(monkeypatch, bin_dir, capsys):

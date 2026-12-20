@@ -108,7 +108,7 @@ The [live calculations](Receiver/live_calculations/README.md) have their own req
    ```shell
    ./RunTelem.sh
    ```
-   (Only to replay an older car's recording: `./RunTelem.sh --dbc-set Shrody-WSC-2023` decodes with that car's DBC files. Without the option the default set is used, so leave it out on race day.)
+   (Only to replay an older car's recording: `./RunTelem.sh --dbc-set shrody-WSC-2023` decodes with that car's DBC files. Without the option the default set is used, so leave it out on race day.)
 
    It first asks for the serial port, the session name (used in the output file names), which outputs to turn on (Excel, BIN, CSV, InfluxDB), if InfluxDB is on, its database name, username and password, and whether to set the laptop clock from GPS time (answer `true` at the track, once chrony is set up with `sudo python3 gpstime/setup_chrony.py`, so the dashboards are not behind: see [gpstime/README.md](gpstime/README.md); `false` when replaying an old log). The session name cannot contain spaces. If the InfluxDB database does not exist, it offers to create it or use the default (see [Receiver/README.md](Receiver/README.md#running)). Each question shows its default from [Receiver/config.yml](Receiver/config.yml), e.g. `Serial port [ default: /dev/ttyUSB0 ]:`; press Enter to use it. The answers are saved in `.env` in the directory you started it from (with `./RunTelem.sh`, always the repository root), and from then on each question also shows the last used value, e.g. `[ default: /dev/ttyUSB0, last used: /dev/ttyUSB1 ]`: type `l` to use it, or `d` (or Enter) for the default.
    Every decoded message is then printed to the terminal, with `CRC OK` or `CRC FAIL`.
@@ -187,12 +187,12 @@ Update the code as above (the `git submodule update --init` step is required, be
 ├── dbc/                           (CAN database files used to decode messages, by the receiver and the tests)
 │   ├── README.md                  (CAN and DBC files explained, how to change them)
 │   ├── SIGNALS.md                 (generated reference: every message and signal of the default set; do not edit)
-│   ├── Peri-WSC-2027/             (the default set, for the current car)
+│   ├── peri-WSC-2027/             (the default set, for the current car)
 │   │   ├── wavesculptor_22.dbc    (Tritium motor controller, driver controls)
-│   │   ├── Orion.dbc              (BMS)
+│   │   ├── orion.dbc              (BMS)
 │   │   ├── MPPT.dbc               (MPPTs and the board's MPPT poll requests)
-│   │   └── Telemetry.dbc          (the board's own GPS and status messages)
-│   └── Shrody-WSC-2023/         (the same four files for WSC 2023 recordings: --dbc-set Shrody-WSC-2023)
+│   │   └── telemetry.dbc          (the board's own GPS and status messages)
+│   └── shrody-WSC-2023/         (the same four files for WSC 2023 recordings: --dbc-set shrody-WSC-2023)
 ├── tools                          (standalone scripts: python3 tools/<script>.py, see tools/README.md)
 │   ├── README.md                  (what each tool does; check_xbee_settings.py, compare_bins.py and csv_filter.py in full)
 │   ├── hex2csv.py                 (offline: SD card .BIN → CSV)
@@ -260,7 +260,7 @@ Update the code as above (the `git submodule update --init` step is required, be
   * the MPPTs are powered and running (they may need voltage from the solar array to start).
 
   To test one MPPT on the bench, power it, connect it to the telemetry board and look for 0x771 (or 0x772) in the board's SD card log. The board also ignores whether its polls were actually sent; checking that in the firmware would rule out the board's side completely.
-* [dbc/Peri-WSC-2027/Orion.dbc](dbc/Peri-WSC-2027/Orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), which sends the cell voltages as 2 bytes; the profile before it sent only their low byte (confirmed by the 14 December 2026 car test). Recordings made with earlier profiles decode their 0x701 and 0x702 messages only with Orion.dbc from git history. Orion `PackCurrent` and `PackPower` are **negative when the battery is discharging** (e.g. driving): the dashboards label them "(-ve = discharging/driving)". The MPPT `VoltageOut` and `AmbientTemperature` are still stored as raw values. These and the other gaps are marked `TODO: add ...` in the DBC files and listed at the end of [dbc/SIGNALS.md](dbc/SIGNALS.md#still-to-be-documented).
+* [dbc/peri-WSC-2027/orion.dbc](dbc/peri-WSC-2027/orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), which sends the cell voltages as 2 bytes; the profile before it sent only their low byte (confirmed by the 14 December 2026 car test). Recordings made with earlier profiles decode their 0x701 and 0x702 messages only with orion.dbc from git history. Orion `PackCurrent` and `PackPower` are **negative when the battery is discharging** (e.g. driving): the dashboards label them "(-ve = discharging/driving)". The MPPT `VoltageOut` and `AmbientTemperature` are still stored as raw values. These and the other gaps are marked `TODO: add ...` in the DBC files and listed at the end of [dbc/SIGNALS.md](dbc/SIGNALS.md#still-to-be-documented).
 * Logs from before December 2026 (including all iESC 2026 recordings) have the GPS position as separate Latitude and Longitude messages in NMEA `ddmm.mmmm`, with the sign in a separate N/S, E/W character, which a Grafana map panel cannot use directly. The board now sends one GpsPosition message in signed decimal degrees, which the dashboards use. [road_lookup.py](Receiver/live_calculations/road_lookup.py) reads both.
 * If the serial port is lost (e.g. the XBee's USB is unplugged, or a [software-in-the-loop replay](Receiver/README.md#testing-without-hardware-software-in-the-loop-sil) ends), the receiver logs "Serial port lost" and stops as if Ctrl-C had been pressed, saving and closing its outputs. It does not reconnect: plug the XBee back in and start the receiver again.
 
@@ -285,4 +285,4 @@ Update the code as above (the `git submodule update --init` step is required, be
 * BWSC 2023: on-vehicle firmware and the original spreadsheet-based receiver (see branch `nick-22Library`)
 * ESC 2024: separate, simpler receiver script written by Ethan Glen (EG) (see branch `ESC-CODE`)
 * 2024: receiver rewritten as a Python package with DBC decoding, storage plugins and tests, by Owen Foo (OF)
-* Peri (2026+): updated and tested with Peri (Nov 2026) by Toby B (TPB), Ben G (BG) and Ben J (BJ)
+* Peri (2026+): updated and tested with Peri (Nov 2026) by Toby B (TPB), Ben G (BG), Ben J (BJJ) and Matthew T (MPT)

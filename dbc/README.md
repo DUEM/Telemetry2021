@@ -1,15 +1,15 @@
 # CAN database (DBC) files
 
-The receiver decodes the vehicle's CAN messages using one set of `.dbc` files from this directory: the default set, [Peri-WSC-2027](Peri-WSC-2027/), unless another is asked for (see [DBC sets](#dbc-sets)). The DBC files are the single place where the meaning of every message and signal is written down. Unless it says otherwise, this README describes the default set.
+The receiver decodes the vehicle's CAN messages using one set of `.dbc` files from this directory: the default set, [peri-WSC-2027](peri-WSC-2027/), unless another is asked for (see [DBC sets](#dbc-sets)). The DBC files are the single place where the meaning of every message and signal is written down. Unless it says otherwise, this README describes the default set.
 
 **Looking for what a value means, or what to query in Grafana? See the generated [CAN signal reference (SIGNALS.md)](SIGNALS.md).**
 
 | File | Device(s) |
 |---|---|
-| [Telemetry.dbc](Peri-WSC-2027/Telemetry.dbc) | The DUSC telemetry board itself: GPS and board status |
-| [Orion.dbc](Peri-WSC-2027/Orion.dbc) | Orion BMS (battery management system) |
-| [MPPT.dbc](Peri-WSC-2027/MPPT.dbc) | The two MPPTs (solar charge controllers), and the telemetry board's requests to them |
-| [wavesculptor_22.dbc](Peri-WSC-2027/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller and the driver controls |
+| [telemetry.dbc](peri-WSC-2027/telemetry.dbc) | The DUSC telemetry board itself: GPS and board status |
+| [orion.dbc](peri-WSC-2027/orion.dbc) | Orion BMS (battery management system) |
+| [MPPT.dbc](peri-WSC-2027/MPPT.dbc) | The two MPPTs (solar charge controllers), and the telemetry board's requests to them |
+| [wavesculptor_22.dbc](peri-WSC-2027/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller and the driver controls |
 
 ## DBC sets
 
@@ -17,16 +17,16 @@ The equipment on the car, and so its CAN messages, changes from one event to the
 
 | Set | For |
 |---|---|
-| [Peri-WSC-2027](Peri-WSC-2027/) | **The default.** The current car |
-| [Shrody-WSC-2023](Shrody-WSC-2023/) | World Solar Challenge, October 2023 (see [below](#the-wsc-2023-set-shrody-wsc-2023)) |
+| [peri-WSC-2027](peri-WSC-2027/) | **The default.** The current car |
+| [shrody-WSC-2023](shrody-WSC-2023/) | World Solar Challenge, October 2023 (see [below](#the-wsc-2023-set-shrody-wsc-2023)) |
 
-**Names** are CAR-EVENT-DATE, where CAR is the car's nickname (e.g. Ortus, Shrody, Peri), and the folder has the same name as the set (capitals matter on Linux). The date is the year if one set covers the whole event, or YYYY-MM-DD if the definitions changed on a particular day: the first day the set is right for.
+**Names** are CAR-EVENT-DATE, where CAR is the car's nickname in lower case (e.g. ortus, shrody, peri), and the folder has the same name as the set (capitals matter on Linux). The date is the year if one set covers the whole event, or YYYY-MM-DD if the definitions changed on a particular day: the first day the set is right for.
 
 **Choosing a set.** The sets are listed in `dbc_sets` in [Receiver/config.yml](../Receiver/config.yml), and `dbc_default_set` names the one used when a run does not ask for another. To ask for another, for that run only:
 
 ```shell
-./RunTelem.sh --dbc-set Shrody-WSC-2023
-python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set Shrody-WSC-2023
+./RunTelem.sh --dbc-set shrody-WSC-2023
+python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set shrody-WSC-2023
 ```
 
 `hex2influx.py` and `batch_Read_Hex.py` have the same option. Units and names can differ between sets, so keep each car's data in its own InfluxDB database.
@@ -50,7 +50,7 @@ A **DBC file** is the standard text file that lists, for every message: its CAN 
 
 ## Reading a DBC file
 
-A message and one of its signals look like this (from [MPPT.dbc](Peri-WSC-2027/MPPT.dbc)):
+A message and one of its signals look like this (from [MPPT.dbc](peri-WSC-2027/MPPT.dbc)):
 
 ```
 BO_ 1905 Javed: 7 Mppt
@@ -86,7 +86,7 @@ BA_ "GenMsgCycleTime" BO_ 1905 1000;
 | `CM_ BU_` / `CM_ BO_` / `CM_ SG_` | A comment (description) for a device, a message or a signal |
 | `VAL_` | A value table: what particular values of a signal mean (here 1 means "Yes"). The receiver still stores the number; the table is documentation |
 | `BA_ "GenMsgCycleTime"` | How often the message is sent, in milliseconds |
-| `BA_ "SentOnCanBus"` | `0` for a message that is not on the CAN bus: the telemetry board's own GPS and status messages, which it only logs and sends to the radio (defined in [Telemetry.dbc](Peri-WSC-2027/Telemetry.dbc), default `1`). The receiver leaves these out of its estimate of the CAN bus load ([can_bus_load.py](../Receiver/can_bus_load.py)). Give any new message the board only logs `BA_ "SentOnCanBus" BO_ <id> 0;` |
+| `BA_ "SentOnCanBus"` | `0` for a message that is not on the CAN bus: the telemetry board's own GPS and status messages, which it only logs and sends to the radio (defined in [telemetry.dbc](peri-WSC-2027/telemetry.dbc), default `1`). The receiver leaves these out of its estimate of the CAN bus load ([can_bus_load.py](../Receiver/can_bus_load.py)). Give any new message the board only logs `BA_ "SentOnCanBus" BO_ <id> 0;` |
 | `SIG_VALTYPE_ ... : 1` | The signal is a 32-bit floating point (decimal) number |
 
 ## From the CAN bus to Grafana
@@ -165,11 +165,11 @@ So that you can match older data:
 
 The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, a section of which is [Tests/data/NRT.BIN](../Tests/data/NRT.BIN)). Data recorded from the 2024 car, with its controller at 0x600, no longer decodes with these files: use the DBC files from git history (before these changes) for it.
 
-[Orion.dbc](Peri-WSC-2027/Orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) is decoded as the raw byte, because the offsets would make them read 1720 or more, and in the 14 December 2026 car test those bytes were constant (184 and 0). Before December 2026 they held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: use Orion.dbc from git history for them (before December 2026 for NRT.BIN; the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
+[orion.dbc](peri-WSC-2027/orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) is decoded as the raw byte, because the offsets would make them read 1720 or more, and in the 14 December 2026 car test those bytes were constant (184 and 0). Before December 2026 they held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: use orion.dbc from git history for them (before December 2026 for NRT.BIN; the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
 
-## The WSC 2023 set (Shrody-WSC-2023)
+## The WSC 2023 set (shrody-WSC-2023)
 
-[Shrody-WSC-2023/](Shrody-WSC-2023/) holds the DBC files for the SD card logs of Shrody, the 2023 car, at the World Solar Challenge, October 2023.
+[shrody-WSC-2023/](shrody-WSC-2023/) holds the DBC files for the SD card logs of Shrody, the 2023 car, at the World Solar Challenge, October 2023.
 
 **Source:** the four files as they were in commit `5044ca4` (8 November 2026). No DBC files exist from 2023 itself. **Corrections made to them:**
 
@@ -198,7 +198,7 @@ The multipliers come from the signal map of the WSC 2023 race analysis. They hav
 
 TODO: confirm the maximum motor current setting used at WSC 2023. `DriverSetCurrent` in amps is the fraction × that setting; 50 A is assumed.
 
-Some units differ from the default files (e.g. `GpsSpeed`), so use a separate database if you import with this set: `hex2influx.py -d <database> --dbc-set Shrody-WSC-2023`.
+Some units differ from the default files (e.g. `GpsSpeed`), so use a separate database if you import with this set: `hex2influx.py -d <database> --dbc-set shrody-WSC-2023`.
 
 ## CAN IDs seen but not decoded
 

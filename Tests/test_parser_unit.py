@@ -434,14 +434,14 @@ def test_gps_time_id_and_years_come_from_the_dbc_files(run_in_receiver, patch_re
     parser = TelemetryParser()
     assert (parser.gps_time_id, parser.gps_year_min, parser.gps_year_max) == (0x0F6, 20, 79)
 
-    # a copy of Telemetry.dbc with TimeAndFix moved to 0x0E0 and years 25 to 30
+    # a copy of telemetry.dbc with TimeAndFix moved to 0x0E0 and years 25 to 30
     telemetry_dbc, = (f for f in receiver_config.dbc_files
-                      if f.name == "Telemetry.dbc")
+                      if f.name == "telemetry.dbc")
     dbc = telemetry_dbc.read_text()
     dbc = dbc.replace("BO_ 246 TimeAndFix", "BO_ 224 TimeAndFix").replace(" 246 ", " 224 ")
     dbc = dbc.replace("SG_ GpsYear : 40|8@1+ (1,0) [20|79]", "SG_ GpsYear : 40|8@1+ (1,0) [25|30]")
-    (tmp_path / "Telemetry.dbc").write_text(dbc)
-    monkeypatch.setattr(receiver_config, "dbc_files", [tmp_path / "Telemetry.dbc"])
+    (tmp_path / "telemetry.dbc").write_text(dbc)
+    monkeypatch.setattr(receiver_config, "dbc_files", [tmp_path / "telemetry.dbc"])
 
     parser = TelemetryParser()
     assert (parser.gps_time_id, parser.gps_year_min, parser.gps_year_max) == (0x0E0, 25, 30)

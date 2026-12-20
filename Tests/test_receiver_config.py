@@ -36,12 +36,12 @@ def test_shipped_settings():
     credentials = settings["ifCredentials"]
     assert (credentials.db, credentials.host, credentials.port) == ("DUSCiESC", "localhost", 8086)
     assert type(credentials.enabled) is bool
-    assert settings["dbc_default_set"] == "Peri-WSC-2027"
+    assert settings["dbc_default_set"] == "peri-WSC-2027"
     for name, files in settings["dbc_sets"].items():
         # each set is in the folder of the same name
         folder = REPO_ROOT / "dbc" / name
         assert files == [folder / f for f in (
-            "wavesculptor_22.dbc", "MPPT.dbc", "Telemetry.dbc", "Orion.dbc")]
+            "wavesculptor_22.dbc", "MPPT.dbc", "telemetry.dbc", "orion.dbc")]
         assert all(f.is_file() for f in files)
 
 
@@ -110,7 +110,7 @@ def test_whole_number_is_accepted_as_a_number(write_config):
         ({"influxBatchPoints": 0}, "influxBatchPoints must be more than 0, not 0"),
         ({"influxBatchPoints": 0.5}, "influxBatchPoints must be a whole number, not 0.5"),
         ({"influxTimeout": -1}, "influxTimeout must be more than 0, not -1"),
-        ({"dbc_files": ["Orion.dbc"]}, "dbc_files is no longer a setting"),
+        ({"dbc_files": ["orion.dbc"]}, "dbc_files is no longer a setting"),
         ({"dbc_default_set": "x"}, "no DBC set called 'x': choose from"),
         ({"dbc_default_set": ...}, "missing: dbc_default_set"),
         ({"csvOutputFolder": "/tmp/csv"}, "csvOutputFolder must be a folder name inside sessionLogsFolder (e.g. csv), not '/tmp/csv'"),

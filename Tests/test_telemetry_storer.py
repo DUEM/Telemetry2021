@@ -30,7 +30,7 @@ def test_store_data_nrt(monkeypatch, tmp_path, run_in_receiver, nrt_bytes):
         "Orion",
         {
             "PackCurrent": 0,
-            "PackInstVoltage": 1179 * 0.1,  # raw x scale in Orion.dbc
+            "PackInstVoltage": 1179 * 0.1,  # raw x scale in orion.dbc
             "PackSoc": 148 * 0.5,
             "RelayState": 75,
             "FanSpeed": 54,  # byte 7: the Orion checksum in this iESC 2026 recording

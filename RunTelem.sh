@@ -4,7 +4,7 @@
 # Activates the virtual environment ~/virtualenvs/telemetry (see README.md,
 # "First-time setup") and runs the receiver from the top of the repository,
 # wherever this script is started from. Any arguments are passed on to the
-# receiver, e.g. --dbc-set Shrody-WSC-2023 to decode with an older car's DBC
+# receiver, e.g. --dbc-set shrody-WSC-2023 to decode with an older car's DBC
 # files (-h lists the options). Works with bash, or with sh (dash on Ubuntu): ./RunTelem.sh or sh RunTelem.sh
 
 VENV="$HOME/virtualenvs/telemetry"

@@ -23,7 +23,7 @@ void setMarkerFlagStatus(uint8_t s) {
   sysStatus.data.Flag = s;
 }
 // The CANApi message still calls bytes 5, 6 and 7 Spare1, Spare2 and Spare3; the
-// receiver's Telemetry.dbc names them CanOverflows, MaxLoopTime and RadioDrops.
+// receiver's telemetry.dbc names them CanOverflows, MaxLoopTime and RadioDrops.
 void setCanOverflowsStatus(uint8_t s) {
   sysStatus.data.Spare1 = s;
 }

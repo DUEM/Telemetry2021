@@ -31,7 +31,7 @@ The receiver is a Python package, so run it as a module from the **top** of the 
 python3 -m Receiver.LiveTelemetry
 ```
 
-To decode with an older car's DBC files, e.g. when replaying one of its recordings, name their set: `python3 -m Receiver.LiveTelemetry --dbc-set Shrody-WSC-2023` (or `./RunTelem.sh --dbc-set Shrody-WSC-2023`). Without `--dbc-set` the default set, `dbc_default_set` in [config.yml](config.yml), is used. The choice is for this run only: it is not one of the questions, and is not saved as a last used setting. The set in use is printed at the start. Units and names can differ between sets, so use a separate InfluxDB database for another car's data; the dashboards are for the default set. `-h` lists the sets.
+To decode with an older car's DBC files, e.g. when replaying one of its recordings, name their set: `python3 -m Receiver.LiveTelemetry --dbc-set shrody-WSC-2023` (or `./RunTelem.sh --dbc-set shrody-WSC-2023`). Without `--dbc-set` the default set, `dbc_default_set` in [config.yml](config.yml), is used. The choice is for this run only: it is not one of the questions, and is not saved as a last used setting. The set in use is printed at the start. Units and names can differ between sets, so use a separate InfluxDB database for another car's data; the dashboards are for the default set. `-h` lists the sets.
 
 It first asks for these settings for this session, showing each default from [config.yml](config.yml) in square brackets. Press Enter to use the default, or type a new value; true/false questions also accept yes/no. The answers apply to this run only: `config.yml` is not changed.
 
@@ -86,7 +86,7 @@ While it runs, it records the radio bandwidth in InfluxDB every 5 seconds by def
 
 In the same measurement, field `CanBusEstimatedKilobitsPerSecond` is the estimated load on the car's CAN bus, in kilobits per second (1 kbit = 1024 bits), as a float. The bus runs at 125,000 bit/s (122.07 kbit/s in these units); the bench tests on 12 December 2026 (motor controller and driver controls only) come to about 8.9 kbit/s, 7.3 % of the bus. It is worked out in [can_bus_load.py](can_bus_load.py):
 * each frame received that was on the CAN bus counts at its exact length on the bus, in bits: start of frame, ID, control bits, data, the CAN CRC, the stuff bits the CAN controller inserts, and the ACK, end of frame and 3-bit gap after it (a standard frame with 8 data bytes is 111 bits before stuffing, up to 135 with it);
-* messages marked `SentOnCanBus` 0 in the DBC files are not counted: the board's own GPS and status messages (in [Telemetry.dbc](../dbc/Peri-WSC-2027/Telemetry.dbc)), which it sends only to the radio and SD card, not onto the CAN bus. Every other message is counted, including the board's MPPT polls, which do go on the bus. A new message the board only logs needs `SentOnCanBus` 0 too (see [dbc/README.md](../dbc/README.md));
+* messages marked `SentOnCanBus` 0 in the DBC files are not counted: the board's own GPS and status messages (in [telemetry.dbc](../dbc/peri-WSC-2027/telemetry.dbc)), which it sends only to the radio and SD card, not onto the CAN bus. Every other message is counted, including the board's MPPT polls, which do go on the bus. A new message the board only logs needs `SentOnCanBus` 0 too (see [dbc/README.md](../dbc/README.md));
 * each CAN overflow the board reports (the `CanOverflows` signal of its status message, found by that name in the DBC files) is added as one full-length frame (135 bits), because frames lost to an overflow never reach the radio. One overflow can lose more than one frame, so this is still an underestimate when there are overflows;
 * frames lost or damaged on the radio are not counted. Only the lowest 16 bits of each CAN ID are sent, so for an extended (29-bit) ID the stuff bits are worked out from the full ID of the DBC message with the same lowest 16 bits; for an ID above 0x7FF in no DBC file (e.g. the Orion thermistor module, 0xF380 and 0xFF80), the top 13 ID bits are taken as 0, which can change its length by a few bits. No CAN IDs are set in the code.
 
@@ -154,8 +154,8 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | BIN (raw) on / off | `binEnabled` | `true` (on) |
 | BIN folder, inside `sessionLogsFolder` | `binOutputFolder` | `BIN` |
 | Output file name | `sessionLogName` | `telem-received` (files are `telem-received-YEAR-MONTH-DAY-HHMMSS.xlsx` / `.csv` / `.BIN`) |
-| DBC set used when a run does not ask for one with `--dbc-set` | `dbc_default_set` | `Peri-WSC-2027` |
-| Named sets of CAN database files, called CAR-EVENT-DATE (see [../dbc/README.md](../dbc/README.md#dbc-sets)) | `dbc_sets`, in folder `dbc_folder` | `Peri-WSC-2027`, `Shrody-WSC-2023` |
+| DBC set used when a run does not ask for one with `--dbc-set` | `dbc_default_set` | `peri-WSC-2027` |
+| Named sets of CAN database files, called CAR-EVENT-DATE (see [../dbc/README.md](../dbc/README.md#dbc-sets)) | `dbc_sets`, in folder `dbc_folder` | `peri-WSC-2027`, `shrody-WSC-2023` |
 
 The InfluxDB timings and `bandwidthLogInterval` must be more than 0; `influxBatchPoints` is a whole number.
 
@@ -176,14 +176,14 @@ Each frame from the vehicle is:
 
 ## CAN decoding (DBC files)
 
-Messages are decoded with [cantools](https://cantools.readthedocs.io/) from the standard `.dbc` CAN database files in [../dbc/](../dbc/). The default set, [Peri-WSC-2027](../dbc/Peri-WSC-2027/), has:
+Messages are decoded with [cantools](https://cantools.readthedocs.io/) from the standard `.dbc` CAN database files in [../dbc/](../dbc/). The default set, [peri-WSC-2027](../dbc/peri-WSC-2027/), has:
 
 | File | Device(s) | Messages |
 |---|---|---|
-| [wavesculptor_22.dbc](../dbc/Peri-WSC-2027/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller, driver controls | motor, bus and status messages |
-| [Orion.dbc](../dbc/Peri-WSC-2027/Orion.dbc) | Orion BMS | `PackParameters` (0x700), `CellTempsDCL` (0x701), `CellVoltages` (0x702) |
-| [MPPT.dbc](../dbc/Peri-WSC-2027/MPPT.dbc) | MPPTs `Javed` and `Woof`, plus the board's MPPT poll requests | `Javed` (0x771), `Woof` (0x772), `MpptPollJaved` (0x711), `MpptPollWoof` (0x712) |
-| [Telemetry.dbc](../dbc/Peri-WSC-2027/Telemetry.dbc) | The telemetry board itself | GPS `TimeAndFix` (0xF6), `SpeedAndAngle` (0xF7), `AltitudeAndSatellites` (0xFA), `GpsPosition` (0xFB), `SystemStatusMessages` (0x111); `Latitude` (0xF8) and `Longitude` (0xF9) in logs from before December 2026 only |
+| [wavesculptor_22.dbc](../dbc/peri-WSC-2027/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller, driver controls | motor, bus and status messages |
+| [orion.dbc](../dbc/peri-WSC-2027/orion.dbc) | Orion BMS | `PackParameters` (0x700), `CellTempsDCL` (0x701), `CellVoltages` (0x702) |
+| [MPPT.dbc](../dbc/peri-WSC-2027/MPPT.dbc) | MPPTs `Javed` and `Woof`, plus the board's MPPT poll requests | `Javed` (0x771), `Woof` (0x772), `MpptPollJaved` (0x711), `MpptPollWoof` (0x712) |
+| [telemetry.dbc](../dbc/peri-WSC-2027/telemetry.dbc) | The telemetry board itself | GPS `TimeAndFix` (0xF6), `SpeedAndAngle` (0xF7), `AltitudeAndSatellites` (0xFA), `GpsPosition` (0xFB), `SystemStatusMessages` (0x111); `Latitude` (0xF8) and `Longitude` (0xF9) in logs from before December 2026 only |
 
 **What every message and signal means, its unit and scaling, and what to query in Grafana:** see the generated [CAN signal reference (dbc/SIGNALS.md)](../dbc/SIGNALS.md). For an introduction to CAN and DBC files, and how this documentation is maintained, see [dbc/README.md](../dbc/README.md).
 
@@ -197,7 +197,7 @@ How a DBC entry maps to the output:
 
 The GPS position arrives in `Telemetry/GpsPosition` (0xFB), fields `GpsLatitudeDeg` and `GpsLongitudeDeg`, in signed decimal degrees. Logs from before December 2026 have it instead in `Telemetry/Latitude` and `Telemetry/Longitude`, in NMEA `ddmm.mmmm` format with the sign in the separate hemisphere character; the receiver stores those as sent, and [live_calculations/road_lookup.py](live_calculations/road_lookup.py) converts them.
 
-The tests decode with the `Peri-WSC-2027` files (`TEST_DBC_SET` in [../Tests/conftest.py](../Tests/conftest.py)), so `pytest` catches a DBC change that breaks the expected output.
+The tests decode with the `peri-WSC-2027` files (`TEST_DBC_SET` in [../Tests/conftest.py](../Tests/conftest.py)), so `pytest` catches a DBC change that breaks the expected output.
 
 ### Adding a new CAN message
 
@@ -235,7 +235,7 @@ The [live calculations](live_calculations/README.md) write their results back to
 
 Points are stamped with the **vehicle's GPS time**, not the laptop's receive time:
 
-* Each `TimeAndFix` message (CAN ID 0xF6) with a valid date sets the reference time to the GPS time, along with the board's `millis` value when it was sent. The receiver finds this message by its name, `TimeAndFix`, in the DBC files, so its CAN ID is not set in the code. A valid date has a non-zero day and a year from 2020 to 2079 (`GpsYear` 20 to 79, the signal's range in [Telemetry.dbc](../dbc/Peri-WSC-2027/Telemetry.dbc)): before it has the time, the GPS module reports a default date with year 80 (2080 as the receiver reads it), which is ignored, with one warning. A position fix is not needed.
+* Each `TimeAndFix` message (CAN ID 0xF6) with a valid date sets the reference time to the GPS time, along with the board's `millis` value when it was sent. The receiver finds this message by its name, `TimeAndFix`, in the DBC files, so its CAN ID is not set in the code. A valid date has a non-zero day and a year from 2020 to 2079 (`GpsYear` 20 to 79, the signal's range in [telemetry.dbc](../dbc/peri-WSC-2027/telemetry.dbc)): before it has the time, the GPS module reports a default date with year 80 (2080 as the receiver reads it), which is ignored, with one warning. A position fix is not needed.
 * Every frame is stamped with that GPS time plus the difference between its `millis` and the reference `millis`. The `TimeAndFix` frame itself is stamped with its own GPS time.
 * Until the first valid GPS time arrives, the first frame received sets the reference: the laptop's clock when it arrived, at that frame's `millis`. Timestamps from before the first GPS time are therefore only as accurate as the laptop's clock (plus the radio delay), however long the board has been running. When reading an SD card log or a replay with the offline tools, the laptop's clock is the time of the conversion, so frames before the first GPS time in the file are stamped with that.
 * The laptop's clock does not affect these timestamps once the first GPS time has arrived, but it is Grafana's "now": if it is behind GPS time, the newest data is not shown until it catches up. The receiver can set it from GPS time: see [gpstime/README.md](../gpstime/README.md).
@@ -259,7 +259,7 @@ The board writes every frame to its SD card as `YYMMDDNN.BIN`, in the same frame
 python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a     # -m a = append (default), w = overwrite
 
 # decode a recording of an older car with its DBC set (dbc_sets in config.yml); hex2influx.py and batch_Read_Hex.py have the same option
-python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set Shrody-WSC-2023
+python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set shrody-WSC-2023
 
 # import into InfluxDB, in batches of 5000 points (much faster than the live receiver)
 python3 tools/hex2influx.py -i 23071805.BIN

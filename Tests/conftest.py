@@ -11,7 +11,7 @@ import pytest
 
 from Receiver.frame_reader import read_frames
 
-TEST_DBC_SET = "Peri-WSC-2027"
+TEST_DBC_SET = "peri-WSC-2027"
 
 
 @pytest.fixture(autouse=True)

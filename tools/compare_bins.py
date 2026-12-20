@@ -42,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from Receiver.frame_reader import frame_is_complete, read_frames  # noqa: E402
 
-STATUS_ID = 0x111  # SystemStatusMessages (Telemetry.dbc)
+STATUS_ID = 0x111  # SystemStatusMessages (telemetry.dbc)
 # A restart of the board: millis goes back by more than this (ms). Smaller
 # steps back are frames logged slightly out of order, not a restart.
 RESTART_STEP_MS = 1000

@@ -19,7 +19,7 @@ from Receiver.telemetry_parser import TelemetryParser
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = load_config()
 DEFAULT = CONFIG["dbc_default_set"]
-WSC_2023 = "Shrody-WSC-2023"
+WSC_2023 = "shrody-WSC-2023"
 # 0x602, the 2023 car's bus measurement: 120.5 V, -3.25 A
 BUS_DATA = struct.pack("<ff", 120.5, -3.25)
 BUS_VALUES = {"BusVoltage": 120.5, "BusCurrent": -3.25}
@@ -102,10 +102,10 @@ def test_set_without_config_is_refused():
 
 
 @pytest.mark.parametrize("value, message", [
-    ("Orion.dbc", "dbc_sets must be named lists of files"),
-    ({2023: ["Orion.dbc"]}, "dbc_sets name must be text"),
-    ({"old": "Orion.dbc"}, "dbc_sets.old must be a list of names"),
-    ({"old": ["Orion.dbc"]}, f"no DBC set called '{DEFAULT}'"),
+    ("orion.dbc", "dbc_sets must be named lists of files"),
+    ({2023: ["orion.dbc"]}, "dbc_sets name must be text"),
+    ({"old": "orion.dbc"}, "dbc_sets.old must be a list of names"),
+    ({"old": ["orion.dbc"]}, f"no DBC set called '{DEFAULT}'"),
 ])
 def test_bad_sets_are_reported(tmp_path, value, message):
     settings = yaml.safe_load(CONFIG_FILE.read_text(encoding="utf-8"))
