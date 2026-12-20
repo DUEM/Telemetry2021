@@ -678,7 +678,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Latest DC bus voltage x DC bus current from the motor controller (0x302), as in the graph beside it. Orange from 1500 W, red from the motor's 1800 W maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A.",
+      "description": "Latest DC bus voltage x DC bus current from the motor controller (0x302), as in the graph beside it. Orange from 4000 W, red from 4500 W, below the motor's 5 kW maximum. Peri's motor is a Marand solar car motor rated 5 kW and 80 A.",
       "id": 27,
       "type": "stat",
       "title": "Motor controller power now (W) \u2013 Tritium/MotorController",
@@ -703,11 +703,11 @@
               },
               {
                 "color": "orange",
-                "value": 1500
+                "value": 4000
               },
               {
                 "color": "red",
-                "value": 1800
+                "value": 4500
               }
             ]
           },
@@ -838,11 +838,11 @@
               },
               {
                 "color": "orange",
-                "value": 1500
+                "value": 4000
               },
               {
                 "color": "red",
-                "value": 1800
+                "value": 4500
               }
             ]
           },
@@ -933,7 +933,7 @@
       ],
       "title": "Motor controller power (W) \u2013 Tritium/MotorController",
       "type": "timeseries",
-      "description": "Orange from 1500 W, red from the motor's 1800 W maximum. Peri's motor is a Marand solar car motor rated 1,800 W and 80 A."
+      "description": "Orange from 4000 W, red from 4500 W, below the motor's 5 kW maximum. Peri's motor is a Marand solar car motor rated 5 kW and 80 A."
     },
     {
       "datasource": {
