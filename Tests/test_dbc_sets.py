@@ -285,3 +285,15 @@ def test_esc_2026_decodes_the_orion_diagnostic_frames(esc_2026_parser, can_id, d
     assert {k: result[2][k] for k in expected} == pytest.approx(expected)
     # hex2csv's rows have room for 8 signals
     assert len(result[2]) <= 8
+
+
+@pytest.mark.parametrize("dbc_set", [DEFAULT, ESC_2026])
+def test_no_message_decodes_to_more_than_8_signals(dbc_set):
+    """tools/hex2csv.py pads each row to 8 signals (csv_filter.py needs every
+    row the same width), so a message with more signals makes a wider row.
+    Multiplexed messages decode only some of their signals: see the Orion
+    diagnostic frame tests."""
+    database = TelemetryParser(CONFIG, dbc_set).decoder.database
+    too_many = {m.name: len(m.signals) for m in database.messages
+                if not m.is_multiplexed() and len(m.signals) > 8}
+    assert too_many == {}

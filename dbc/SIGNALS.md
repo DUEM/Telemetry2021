@@ -365,7 +365,7 @@ SELECT "ThermistorId" FROM "OrionThermistor/ThermistorGeneral" WHERE time > now(
 
 ### ThermistorModuleToBms (0x1839F380, received as 0xF380)
 
-Thermistor module to BMS summary (Orion's Thermistor Module -> BMS Broadcast), 29-bit CAN ID 0x1839F380, arrives as 0xF380 (type 1 of 0xF380: byte 7 is its checksum, (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, which the receiver checks to tell it from type 2). Every 100 ms: the module's lowest, highest and average temperature and how many thermistors are enabled. This is the message the Orion BMS itself reads (Orion's NOTE #8). Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN), not on Peri on 16 December 2026.
+Thermistor module to BMS summary (Orion's Thermistor Module -> BMS Broadcast), 29-bit CAN ID 0x1839F380, arrives as 0xF380 (type 1 of 0xF380: byte 7 is its checksum, (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, which the receiver checks to tell it from type 2; it is not decoded as a signal, so that the message has at most 8 signals, the most a tools/hex2csv.py row holds). Every 100 ms: the module's lowest, highest and average temperature and how many thermistors are enabled. This is the message the Orion BMS itself reads (Orion's NOTE #8). Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN), not on Peri on 16 December 2026.
 
 | | |
 |---|---|
@@ -387,7 +387,6 @@ Thermistor module to BMS summary (Orion's Thermistor Module -> BMS Broadcast), 2
 | `ThermistorFault` | 1 if the module reports a fault on any of its thermistors (bit 7 of byte 4, Orion's NOTE #3). |  | none | 0 to 1 | 0 = OK, 1 = Fault |
 | `HighestThermistorId` | Which of the module's thermistors has the highest temperature, zero based. |  | none | 0 to 255 |  |
 | `LowestThermistorId` | Which of the module's thermistors has the lowest temperature, zero based. |  | none | 0 to 255 |  |
-| `Checksum` | Checksum: (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, where 0x39 is from the CAN ID and 8 is the length. The receiver decodes a 0xF380 frame as this message only if this is correct, and as ThermistorGeneral if not. |  | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
@@ -431,9 +430,8 @@ SELECT "ModuleNumber" FROM "OrionThermistor/ThermistorModuleToBms" WHERE time > 
        +---+---+---+---+---+---+---+---+
          +-- LowestThermistorId
        +---+---+---+---+---+---+---+---+
-     7 |<-----------------------------x|
+     7 |   |   |   |   |   |   |   |   |
        +---+---+---+---+---+---+---+---+
-         +-- Checksum
 ```
 
 </details>

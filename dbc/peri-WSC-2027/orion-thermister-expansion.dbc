@@ -58,7 +58,6 @@ BO_ 2553934720 ThermistorModuleToBms: 8 OrionThermistor
  SG_ ThermistorFault : 39|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ HighestThermistorId : 40|8@1+ (1,0) [0|255] "" Vector__XXX
  SG_ LowestThermistorId : 48|8@1+ (1,0) [0|255] "" Vector__XXX
- SG_ Checksum : 56|8@1+ (1,0) [0|255] "" Vector__XXX
 
 BO_ 2565799808 AddressClaim: 8 OrionThermistor
  SG_ J1939Identifier : 7|24@0+ (1,0) [0|16777215] "" Vector__XXX
@@ -79,7 +78,7 @@ CM_ SG_ 2553869184 LowestTemperature "Lowest temperature of all the module's the
 CM_ SG_ 2553869184 HighestTemperature "Highest temperature of all the module's thermistors, 1 degC per bit, signed.";
 CM_ SG_ 2553869184 HighestThermistorId "Which of the module's thermistors has the highest temperature, zero based.";
 CM_ SG_ 2553869184 LowestThermistorId "Which of the module's thermistors has the lowest temperature, zero based.";
-CM_ BO_ 2553934720 "Thermistor module to BMS summary (Orion's Thermistor Module -> BMS Broadcast), 29-bit CAN ID 0x1839F380, arrives as 0xF380 (type 1 of 0xF380: byte 7 is its checksum, (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, which the receiver checks to tell it from type 2). Every 100 ms: the module's lowest, highest and average temperature and how many thermistors are enabled. This is the message the Orion BMS itself reads (Orion's NOTE #8). Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN), not on Peri on 16 December 2026.";
+CM_ BO_ 2553934720 "Thermistor module to BMS summary (Orion's Thermistor Module -> BMS Broadcast), 29-bit CAN ID 0x1839F380, arrives as 0xF380 (type 1 of 0xF380: byte 7 is its checksum, (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, which the receiver checks to tell it from type 2; it is not decoded as a signal, so that the message has at most 8 signals, the most a tools/hex2csv.py row holds). Every 100 ms: the module's lowest, highest and average temperature and how many thermistors are enabled. This is the message the Orion BMS itself reads (Orion's NOTE #8). Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN), not on Peri on 16 December 2026.";
 CM_ SG_ 2553934720 ModuleNumber "The module's number, as set in Orion's thermistor module utility (0 for the first module).";
 CM_ SG_ 2553934720 LowestTemperature "Lowest temperature of the module's thermistors, 1 degC per bit, signed.";
 CM_ SG_ 2553934720 HighestTemperature "Highest temperature of the module's thermistors, 1 degC per bit, signed.";
@@ -88,7 +87,6 @@ CM_ SG_ 2553934720 ThermistorsEnabled "How many thermistors are enabled on the m
 CM_ SG_ 2553934720 ThermistorFault "1 if the module reports a fault on any of its thermistors (bit 7 of byte 4, Orion's NOTE #3).";
 CM_ SG_ 2553934720 HighestThermistorId "Which of the module's thermistors has the highest temperature, zero based.";
 CM_ SG_ 2553934720 LowestThermistorId "Which of the module's thermistors has the lowest temperature, zero based.";
-CM_ SG_ 2553934720 Checksum "Checksum: (sum of bytes 0 to 6 + 0x39 + 8) & 0xFF, where 0x39 is from the CAN ID and 8 is the length. The receiver decodes a 0xF380 frame as this message only if this is correct, and as ThermistorGeneral if not.";
 CM_ BO_ 2565799808 "J1939 address claim (Orion's J1939 Address Claim Broadcast), 29-bit CAN ID 0x18EEFF80, arrives as 0xFF80. Every 200 ms, always the same: f3 00 80 f3 00 40 1e 90 for module 1 (on Ortus-T at iESC 2026 and on Peri on 16 December 2026). It carries no measurements, so the telemetry board's CAN controller no longer accepts it (Telemetry/Telemetry.ino, setupCAN): it is only decoded from recordings made before that.";
 CM_ SG_ 2565799808 J1939Identifier "Unique J1939 identifier for the address claim, bytes 0 to 2: 0xF30080 by default.";
 CM_ SG_ 2565799808 BmsTargetAddress "The BMS's J1939 address the module reports to: 0xF3 by default.";

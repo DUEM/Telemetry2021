@@ -41,8 +41,7 @@ def test_type_1_decodes_as_module_to_bms(decoder):
     assert values == {
         "ModuleNumber": 0, "LowestTemperature": 17, "HighestTemperature": 26, "AverageTemperature": 23,
         "ThermistorsEnabled": 40, "ThermistorFault": 0, "HighestThermistorId": 0, "LowestThermistorId": 7,
-        "Checksum": 0xB2,
-    }
+    }  # byte 7, the checksum, is not a signal: 8 signals at most for tools/hex2csv.py
 
 
 def test_type_2_decodes_as_general_broadcast(decoder):
