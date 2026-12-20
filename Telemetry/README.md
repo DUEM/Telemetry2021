@@ -29,7 +29,7 @@ So every **other extended (29-bit ID) frame is dropped**, in particular the modu
 | Item | Connection |
 |---|---|
 | Board | Arduino **Mega 2560** |
-| CAN controller | MCP2515, SPI chip select pin **10** (CAN bus runs at **125 kbps**) |
+| CAN controller | MCP2515, SPI chip select pin **10** (CAN bus runs at **125 kbit/s**) |
 | SD card | SPI chip select pin **12** |
 | GPS (Adafruit) | `Serial1` |
 | XBee radio | `Serial2` @ **115200** baud |
