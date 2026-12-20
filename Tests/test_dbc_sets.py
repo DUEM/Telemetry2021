@@ -9,14 +9,17 @@ import pytest
 import yaml
 from crccheck.crc import Crc16Modbus
 
+from Receiver import LiveTelemetry, receiver_config
+from Receiver.can_bus_load import CanBusLoad
+from Receiver.gps_clock import GpsClock
 from Receiver.receiver_config import (
     CONFIG_FILE, ConfigError, dbc_set_files, load_config)
 from Receiver.telemetry_parser import TelemetryParser
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = load_config()
-DEFAULT_FILES = ["wavesculptor_22.dbc", "MPPT.dbc", "Telemetry.dbc",
-                 "Orion.dbc"]
+DEFAULT = CONFIG["dbc_default_set"]
+WSC_2023 = "DUSC2023-WSC-2023"
 # 0x602, the 2023 car's bus measurement: 120.5 V, -3.25 A
 BUS_DATA = struct.pack("<ff", 120.5, -3.25)
 BUS_VALUES = {"BusVoltage": 120.5, "BusCurrent": -3.25}
@@ -32,49 +35,77 @@ def make_frame(can_id, data):
 def decode(can_id, layout, *values):
     """Pack `values` and decode them with the WSC 2023 set."""
     frame = make_frame(can_id, struct.pack(layout, *values))
-    return TelemetryParser(CONFIG, "wsc2023").translate_msg(frame)[2]
+    return TelemetryParser(CONFIG, WSC_2023).translate_msg(frame)[2]
 
 
 # ---- choosing a set
 
-def test_default_set_is_dbc_files():
-    expected = [REPO_ROOT / "dbc" / name for name in DEFAULT_FILES]
-    assert dbc_set_files(CONFIG) == expected
-    assert dbc_set_files(CONFIG, "default") == expected
+def test_no_name_gives_the_default_set():
+    assert DEFAULT != WSC_2023
+    assert dbc_set_files(CONFIG) == CONFIG["dbc_sets"][DEFAULT]
+    assert dbc_set_files(CONFIG, DEFAULT) == CONFIG["dbc_sets"][DEFAULT]
 
 
 def test_only_the_parser_that_asks_for_a_set_uses_it():
     frame = make_frame(0x602, BUS_DATA)
 
-    named = TelemetryParser(CONFIG, "wsc2023").translate_msg(frame)
+    named = TelemetryParser(CONFIG, WSC_2023).translate_msg(frame)
     assert named[:3] == ("BusMeasurement", "Tritium", BUS_VALUES)
     # the default files have the motor controller at 0x300, not 0x600
     for default in (TelemetryParser(), TelemetryParser(CONFIG)):
         assert default.translate_msg(frame)[0] == "ID UNRECOGNISED"
 
 
-def test_files_of_every_set_exist():
-    assert CONFIG["dbc_sets"]
-    for files in CONFIG["dbc_sets"].values():
-        assert all(f.is_file() for f in files)
+def test_every_dbc_file_is_in_a_set():
+    listed = {f for files in CONFIG["dbc_sets"].values() for f in files}
+    assert listed == set((REPO_ROOT / "dbc").rglob("*.dbc"))
+
+
+def test_the_whole_receiver_uses_the_chosen_set(caplog):
+    """The parser, GPS clock and CAN bus load each load the DBC files."""
+    frame = make_frame(0x602, BUS_DATA)
+
+    def in_use():
+        return (TelemetryParser().translate_msg(frame)[0],
+                GpsClock(False, "")._year_min, bool(CanBusLoad()._not_on_bus))
+
+    with caplog.at_level("INFO"):
+        LiveTelemetry.choose_dbc_set()
+        assert receiver_config.dbc_set == DEFAULT
+        assert in_use() == ("ID UNRECOGNISED", 20, True)
+        assert "not the default" not in caplog.text
+
+        LiveTelemetry.choose_dbc_set(WSC_2023)
+        assert receiver_config.dbc_set == WSC_2023
+        assert in_use() == ("BusMeasurement", 0, False)
+        assert f"Decoding with DBC set {WSC_2023}" in caplog.text
+        assert "use a separate database" in caplog.text
+
+
+def test_receiver_command_line():
+    assert LiveTelemetry.parse_arguments([]).dbc_set is None
+    options = LiveTelemetry.parse_arguments(["--dbc-set", WSC_2023])
+    assert options.dbc_set == WSC_2023
+    with pytest.raises(SystemExit):
+        LiveTelemetry.parse_arguments(["--dbc-set", "x"])
 
 
 def test_unknown_set_is_reported_with_the_sets_there_are():
-    message = "no DBC set called 'x': choose from default, wsc2023"
+    message = f"no DBC set called 'x': choose from {DEFAULT}, {WSC_2023}"
     with pytest.raises(ConfigError, match=re.escape(message)):
         TelemetryParser(CONFIG, "x")
 
 
 def test_set_without_config_is_refused():
     with pytest.raises(ValueError, match="dbc_set needs the config"):
-        TelemetryParser(dbc_set="wsc2023")
+        TelemetryParser(dbc_set=WSC_2023)
 
 
 @pytest.mark.parametrize("value, message", [
-    ("wsc2023", "dbc_sets must be named lists of files"),
+    ("Orion.dbc", "dbc_sets must be named lists of files"),
     ({2023: ["Orion.dbc"]}, "dbc_sets name must be text"),
     ({"old": "Orion.dbc"}, "dbc_sets.old must be a list of names"),
-    ({"default": ["Orion.dbc"]}, "cannot have a set called 'default'"),
+    ({"old": ["Orion.dbc"]}, f"no DBC set called '{DEFAULT}'"),
 ])
 def test_bad_sets_are_reported(tmp_path, value, message):
     settings = yaml.safe_load(CONFIG_FILE.read_text(encoding="utf-8"))
@@ -97,7 +128,7 @@ def test_hex2csv_option(tmp_path):
         return out.read_text().splitlines()[0].split(",")[1:5]
 
     assert convert() == ["ID UNRECOGNISED", "ERROR", "ID", "1538"]
-    assert convert("--dbc-set", "wsc2023") == [
+    assert convert("--dbc-set", WSC_2023) == [
         "BusMeasurement", "Tritium", "BusVoltage", "120.5"]
 
 
@@ -122,7 +153,7 @@ def test_hex2influx_uses_the_set(tmp_path, monkeypatch):
     capture = tmp_path / "capture.BIN"
     capture.write_bytes(make_frame(0x602, BUS_DATA) + b"\x7e")
 
-    hex2influx.hex2influx(str(capture), config=CONFIG, dbc_set="wsc2023")
+    hex2influx.hex2influx(str(capture), config=CONFIG, dbc_set=WSC_2023)
 
     assert written[0].startswith(
         "Tritium/BusMeasurement BusVoltage=120.5,BusCurrent=-3.25 ")
@@ -167,6 +198,6 @@ def test_multipliers():
 @pytest.mark.parametrize("can_id, name", [
     (0x711, "MpptPollJaved"), (0x712, "MpptPollWoof")])
 def test_mppt_polls_have_no_data(can_id, name):
-    parser = TelemetryParser(CONFIG, "wsc2023")
+    parser = TelemetryParser(CONFIG, WSC_2023)
     result = parser.translate_msg(make_frame(can_id, b""))
     assert result[:3] == (name, "Telemetry", {})

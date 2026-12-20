@@ -135,8 +135,8 @@ if __name__ == "__main__":
         "-s",
         "--dbc-set",
         help="DBC set to decode with, from dbc_sets in Receiver/config.yml "
-             "(default: the files in dbc_files)",
-        choices=[receiver_config.DEFAULT_DBC_SET, *config["dbc_sets"]],
+             f"(default: {config['dbc_default_set']})",
+        choices=list(config["dbc_sets"]),
     )
     args = parser.parse_args()
 

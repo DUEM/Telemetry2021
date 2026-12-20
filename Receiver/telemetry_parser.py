@@ -30,9 +30,9 @@ class TelemetryParser:
 
         Args:
             config: settings from receiver_config.load_config. Without it,
-                the receiver's own dbc_files are used.
-            dbc_set: name of a set in the config's dbc_sets (default:
-                dbc_files). Needs `config`.
+                the set in use for this run (receiver_config.dbc_files).
+            dbc_set: name of a set in the config's dbc_sets (default: its
+                dbc_default_set). Needs `config`.
         """
         if config is None and dbc_set is not None:
             raise ValueError("dbc_set needs the config it is named in")

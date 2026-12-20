@@ -11,6 +11,8 @@ import pytest
 
 from Receiver.frame_reader import read_frames
 
+TEST_DBC_SET = "Peri-WSC-2027"
+
 
 @pytest.fixture(autouse=True)
 def run_in_receiver():
@@ -21,8 +23,13 @@ def run_in_receiver():
 
 @pytest.fixture(autouse=True)
 def patch_receiver_config(request, monkeypatch, tmp_path):
-    # The DBC files are not patched: tests decode with the same files in dbc/
-    # that the receiver uses, so a DBC change is caught by the tests.
+    # Tests decode with the real files in dbc/, so a DBC change is caught by
+    # the tests. The set is named here, not taken from dbc_default_set: the
+    # expected values in Tests/data are for this set, whatever the default is.
+    from Receiver import receiver_config
+    monkeypatch.setattr(receiver_config, "dbc_set", TEST_DBC_SET)
+    monkeypatch.setattr(receiver_config, "dbc_files",
+                        receiver_config.dbc_sets[TEST_DBC_SET])
     # Outputs are off, and a test that turns one on writes to tmp_path, never
     # to the real session-logs/ folder.
     monkeypatch.setattr("Receiver.receiver_config.xlsxEnabled", False)

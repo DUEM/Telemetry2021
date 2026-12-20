@@ -12,7 +12,8 @@ usage:
     [-s DBC_SET]`
 example (from the top of the repository):
     `python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a`
-    `python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set wsc2023`
+    `python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv
+    --dbc-set DUSC2023-WSC-2023`
 """
 import argparse
 from time import time
@@ -38,8 +39,8 @@ def hex2csv(hex_file, output_csv="output.csv", csv_write_mode=mode,
             telemetry_parser=None, config=None, dbc_set=None) -> None:
     """Convert hex file to csv
 
-    Decodes with the dbc files listed in receiver_config, unless a config and
-    the name of one of its dbc_sets are given. Their paths are
+    Decodes with the DBC set in use in receiver_config, unless a config and
+    the name of one of its dbc_sets are given. The file paths are
     resolved relative to the repository, so this can be run from anywhere.
 
     Args:
@@ -111,8 +112,8 @@ if __name__ == '__main__':
         "-s",
         "--dbc-set",
         help="DBC set to decode with, from dbc_sets in Receiver/config.yml "
-             "(default: the files in dbc_files)",
-        choices=[receiver_config.DEFAULT_DBC_SET, *config["dbc_sets"]],
+             f"(default: {config['dbc_default_set']})",
+        choices=list(config["dbc_sets"]),
     )
     args = parser.parse_args()
     # TODO: we can also consider taking a list of bin files?

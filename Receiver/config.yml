@@ -135,22 +135,21 @@ flagTypes:
   - Weather
   - Other
 
-# CAN database files used to decode the messages, in dbc_folder
+# CAN database files used to decode the messages, as named sets: one for each
+# car and event, called CAR-EVENT-DATE (see dbc/README.md). File names are
+# relative to dbc_folder.
 dbc_folder: dbc
-dbc_files:
-  - wavesculptor_22.dbc
-  - MPPT.dbc
-  - Telemetry.dbc
-  - Orion.dbc
-
-# Other named sets of CAN database files, for decoding recordings of an older
-# car. The files above (the set called "default") are always used unless a run
-# asks for another set by name, e.g. tools/hex2csv.py --dbc-set wsc2023. File
-# names are relative to dbc_folder.
+# The set used unless a run asks for another by name, e.g.
+# ./RunTelem.sh --dbc-set DUSC2023-WSC-2023
+dbc_default_set: Peri-WSC-2027
 dbc_sets:
-  # World Solar Challenge, October 2023 (see dbc/README.md)
-  wsc2023:
-    - wsc2023/wavesculptor_22.dbc
-    - wsc2023/MPPT.dbc
-    - wsc2023/Telemetry.dbc
-    - wsc2023/Orion.dbc
+  Peri-WSC-2027:
+    - Peri-WSC-2027/wavesculptor_22.dbc
+    - Peri-WSC-2027/MPPT.dbc
+    - Peri-WSC-2027/Telemetry.dbc
+    - Peri-WSC-2027/Orion.dbc
+  DUSC2023-WSC-2023:
+    - DUSC2023-WSC-2023/wavesculptor_22.dbc
+    - DUSC2023-WSC-2023/MPPT.dbc
+    - DUSC2023-WSC-2023/Telemetry.dbc
+    - DUSC2023-WSC-2023/Orion.dbc
