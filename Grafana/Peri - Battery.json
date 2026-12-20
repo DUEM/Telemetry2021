@@ -1970,7 +1970,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Lowest and highest temperature of all the thermistor module's thermistors (LowestTemperature, HighestTemperature), sent in every general broadcast (0xF380, type 2). Orange from 43.5 \u00b0C, red from 55 \u00b0C, as the pack temperatures above.",
+      "description": "Lowest and highest temperature of all the thermistor module's thermistors (LowestTemperature, HighestTemperature), sent in every general broadcast (0xF380, type 2). Orange from 43 \u00b0C, red from 55 \u00b0C, as the pack temperatures above.",
       "id": 35,
       "type": "stat",
       "title": "Module lowest and highest temperature (\u00b0C) \u2013 OrionThermistor/ThermistorGeneral",
@@ -1996,7 +1996,7 @@
               },
               {
                 "color": "orange",
-                "value": 43.5
+                "value": 43
               },
               {
                 "color": "red",
@@ -2205,7 +2205,7 @@
       "id": 39,
       "type": "bargauge",
       "title": "Each thermistor now (\u00b0C) \u2013 OrionThermistor/ThermistorGeneral",
-      "description": "Latest temperature of each of the module's 40 thermistors, T0 to T39 (ThermistorId, zero based; Temperature). The module sends one thermistor per message, every 100 ms, so each is updated about every 4 s. Readings with the thermistor's fault bit set are left out. Orange from 43.5 \u00b0C, red from 55 \u00b0C. If more thermistors are enabled on the module, add their queries.",
+      "description": "Latest temperature of each of the module's 40 thermistors, T0 to T39 (ThermistorId, zero based; Temperature). The module sends one thermistor per message, every 100 ms, so each is updated about every 4 s. Readings with the thermistor's fault bit set are left out. Orange from 43 \u00b0C, red from 55 \u00b0C. If more thermistors are enabled on the module, add their queries.",
       "gridPos": {
         "h": 10,
         "w": 24,
@@ -2230,7 +2230,7 @@
               },
               {
                 "color": "orange",
-                "value": 43.5
+                "value": 43
               },
               {
                 "color": "red",
@@ -2712,7 +2712,7 @@
       "id": 40,
       "type": "timeseries",
       "title": "Each thermistor (\u00b0C) \u2013 OrionThermistor/ThermistorGeneral",
-      "description": "Temperature of each of the module's 40 thermistors over time, T0 to T39 (ThermistorId, zero based). Each is updated about every 4 s. Readings with the fault bit set are left out. Red line at 43.5 \u00b0C. Click a name in the legend to show only that thermistor.",
+      "description": "Temperature of each of the module's 40 thermistors over time, T0 to T39 (ThermistorId, zero based). Each is updated about every 4 s. Readings with the fault bit set are left out. Red line at 43 \u00b0C. Click a name in the legend to show only that thermistor.",
       "gridPos": {
         "h": 12,
         "w": 24,
@@ -2745,7 +2745,7 @@
               },
               {
                 "color": "red",
-                "value": 43.5
+                "value": 43
               }
             ]
           },
