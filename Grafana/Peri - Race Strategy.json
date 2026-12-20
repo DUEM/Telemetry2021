@@ -215,6 +215,477 @@
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "velocitykmh",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      },
+      "id": 28,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Velocity (Tritium/MotorController)",
+          "rawQuery": true,
+          "query": "SELECT last(\"MotorVelocity\"*3.6*0.558*3.141/60) FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ],
+      "title": "Velocity now (km/h) \u2013 Tritium/MotorController",
+      "type": "gauge",
+      "description": "Vehicle speed from the motor controller's motor speed (MotorVelocity, rpm x 3.6 x 0.558 x 3.141 / 60 for the 0.558 m wheel), as on Electrical and Race Engineer. Scale 0 to 100 km/h, orange from 80 km/h, red from 90 km/h, as the speed graph on Electrical."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "velocitykmh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 4,
+        "y": 0
+      },
+      "id": 29,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "Velocity",
+          "alias": "Velocity (Tritium/MotorController)",
+          "rawQuery": true,
+          "query": "SELECT mean(\"MotorVelocity\")*3.6*0.558*3.141/60 FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "Set Speed",
+          "alias": "Set speed (Driver controls)",
+          "rawQuery": true,
+          "query": "SELECT mean(\"DriverSetSpeed\")*3.6*0.558*3.141/60 FROM /^DriverControls\\/SpeedValCurrVal(22)?$/ WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "GPS",
+          "rawQuery": true,
+          "query": "SELECT mean(\"GpsSpeed\")*1.852 FROM \"Telemetry/SpeedAndAngle\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "resultFormat": "time_series",
+          "alias": "GPS speed (GPS)"
+        }
+      ],
+      "title": "Velocity, GPS speed and set speed (km/h) \u2013 Tritium/MotorController, GPS, Driver controls",
+      "type": "timeseries",
+      "description": "Vehicle speed from the motor controller (MotorVelocity, for the 0.558 m wheel), speed over the ground from the GPS, and the set speed from the driver controls' speed dial (the car runs in cruise mode, so it drives towards the set speed with no more than the set current). Velocity and GPS speed should agree while the wheels are not slipping. Orange line 80 km/h, red line 90 km/h. The same panel as Electrical, Set speed vs velocity vs GPS speed."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Speed over the ground measured by the GPS (knots x 1.852), updated once a second while the GPS has a position fix. It should match Velocity when the wheels are not slipping.",
+      "id": 30,
+      "type": "stat",
+      "title": "GPS speed now (km/h) \u2013 GPS",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "velocitykmh",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "GPS speed (GPS)",
+          "rawQuery": true,
+          "query": "SELECT last(\"GpsSpeed\")*1.852 FROM \"Telemetry/SpeedAndAngle\" WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Highest vehicle speed from the motor controller over the selected time range (time picker, top right).",
+      "id": 31,
+      "type": "stat",
+      "title": "Top speed (km/h) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "velocitykmh",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Top speed (Tritium/MotorController)",
+          "rawQuery": true,
+          "query": "SELECT max(\"MotorVelocity\"*3.6*0.558*3.141/60) FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Average vehicle speed from the motor controller over the selected time range, counting only while the car is moving (above 2 km/h), so stops do not lower it. The motor controller sends its speed at a fixed rate, so this is the average over time.",
+      "id": 32,
+      "type": "stat",
+      "title": "Average speed while moving (km/h) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "velocitykmh",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Average speed while moving (Tritium/MotorController)",
+          "rawQuery": true,
+          "query": "SELECT mean(\"v\") FROM (SELECT \"MotorVelocity\"*3.6*0.558*3.141/60 AS \"v\" FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter) WHERE \"v\" > 2",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Average vehicle speed from the motor controller over the selected time range, including time stopped with the car on (time with the car off, when nothing is received, does not count). Compare with Average speed while moving to see the time lost stopped.",
+      "id": 33,
+      "type": "stat",
+      "title": "Average speed including stops (km/h) \u2013 Tritium/MotorController",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "velocitykmh",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "alias": "Average speed including stops (Tritium/MotorController)",
+          "rawQuery": true,
+          "query": "SELECT mean(\"MotorVelocity\"*3.6*0.558*3.141/60) FROM /^Tritium\\/Velocity(22)?$/ WHERE $timeFilter",
+          "resultFormat": "time_series"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
           "decimals": 2,
           "mappings": [],
           "max": 160,
@@ -248,7 +719,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 0
+        "y": 8
       },
       "id": 9,
       "options": {
@@ -380,7 +851,7 @@
         "h": 8,
         "w": 8,
         "x": 4,
-        "y": 0
+        "y": 8
       },
       "id": 4,
       "options": {
@@ -465,7 +936,7 @@
         "h": 8,
         "w": 4,
         "x": 12,
-        "y": 0
+        "y": 8
       },
       "id": 6,
       "options": {
@@ -576,7 +1047,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 0
+        "y": 8
       },
       "id": 7,
       "options": {
@@ -621,7 +1092,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 4
+        "y": 12
       },
       "fieldConfig": {
         "defaults": {
@@ -686,7 +1157,7 @@
         "h": 8,
         "w": 4,
         "x": 0,
-        "y": 8
+        "y": 16
       },
       "fieldConfig": {
         "defaults": {
@@ -867,7 +1338,7 @@
         "h": 8,
         "w": 8,
         "x": 4,
-        "y": 8
+        "y": 16
       },
       "id": 5,
       "options": {
@@ -969,7 +1440,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 8
+        "y": 16
       },
       "id": 8,
       "options": {
@@ -1018,7 +1489,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 8
+        "y": 16
       },
       "fieldConfig": {
         "defaults": {
@@ -1144,7 +1615,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 12
+        "y": 20
       },
       "fieldConfig": {
         "defaults": {
@@ -1209,7 +1680,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 16
+        "y": 24
       },
       "fieldConfig": {
         "defaults": {
@@ -1274,7 +1745,7 @@
         "h": 8,
         "w": 8,
         "x": 4,
-        "y": 16
+        "y": 24
       },
       "fieldConfig": {
         "defaults": {
@@ -1418,7 +1889,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 16
+        "y": 24
       },
       "id": 2,
       "options": {
@@ -1470,7 +1941,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 16
+        "y": 24
       },
       "fieldConfig": {
         "defaults": {
@@ -1536,7 +2007,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 20
+        "y": 28
       },
       "fieldConfig": {
         "defaults": {
@@ -1632,7 +2103,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 20
+        "y": 28
       },
       "id": 1,
       "options": {
@@ -1681,7 +2152,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 20
+        "y": 28
       },
       "fieldConfig": {
         "defaults": {
