@@ -14,7 +14,7 @@ is added as one full-length frame, OVERFLOW_FRAME_BITS. That is still a
 lower bound: one overflow can lose more than one frame.
 
 No CAN IDs are set here: they all come from the DBC files the receiver
-decodes with (dbc_files in Receiver/config.yml):
+decodes with (the DBC set in use, see dbc_sets in Receiver/config.yml):
 * a message whose SentOnCanBus attribute is 0 is not counted (the
   telemetry board's own GPS and status messages, which it sends only to
   the radio and SD card); messages without it are counted;
@@ -64,7 +64,7 @@ OVERFLOW_FRAME_BITS = 135
 # A gap longer than this between them (module off, or frames lost on the
 # radio, which are not counted either) adds none.
 THERMISTOR_MAX_GAP_MS = 1000
-# Its data, always the same for module 1 (dbc/Orion-thermister-expansion.dbc),
+# Its data, always the same for module 1 (dbc/peri-WSC-2027/orion-thermister-expansion.dbc),
 # for its exact length on the bus with stuff bits
 ADDRESS_CLAIM_DATA = bytes.fromhex("f30080f300401e90")
 
@@ -140,7 +140,7 @@ class CanBusLoad:
     returns the total since it was last called.
 
     `database` is a cantools database; by default the receiver's DBC files
-    (dbc_files in Receiver/config.yml) are loaded."""
+    (the DBC set in use) are loaded."""
 
     def __init__(self, database=None):
         if database is None:

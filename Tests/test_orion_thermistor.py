@@ -1,4 +1,4 @@
-"""The Orion thermistor expansion module (dbc/Orion-thermister-expansion.dbc):
+"""The Orion thermistor expansion module (dbc/peri-WSC-2027/orion-thermister-expansion.dbc):
 its 29-bit IDs arrive as their lowest 16 bits, and the two messages sharing
 0xF380 are told apart by type 1's checksum (Receiver/can_dbc_decoder.py)."""
 

@@ -31,7 +31,7 @@ MCP2515 canController(MCP_SS);
 // J1939 address claim, 0x18EEFF80 (0xFF80 as sent), 5 times a second with no
 // measurements in it, and any other device's 29-bit IDs (none on Peri in
 // December 2026: add a filter here for a new one). See
-// dbc/Orion-thermister-expansion.dbc.
+// dbc/peri-WSC-2027/orion-thermister-expansion.dbc.
 #define THERMISTOR_EXT_ID   0x1838F380UL
 #define THERMISTOR_EXT_MASK 0x1FFEFFFFUL  // all 29 ID bits except bit 16
 // The SD card is written only when no CAN frame has been read for this long.

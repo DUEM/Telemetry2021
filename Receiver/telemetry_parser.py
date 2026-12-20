@@ -7,6 +7,7 @@ from cantools.database import DecodeError
 import numpy as np
 from numpy import uint32
 import logging
+from Receiver import receiver_config
 from Receiver.can_dbc_decoder import DbcDecoder
 
 logger = logging.getLogger(__name__)
@@ -20,8 +21,25 @@ GPS_YEAR_SIGNAL = "GpsYear"
 
 
 class TelemetryParser:
-    def __init__(self):
-        self.decoder = DbcDecoder()
+    """Checks, times and decodes the frames of one session."""
+
+    def __init__(
+        self, config: Optional[dict] = None, dbc_set: Optional[str] = None
+    ):
+        """Decode with one DBC set of `config`.
+
+        Args:
+            config: settings from receiver_config.load_config. Without it,
+                the set in use for this run (receiver_config.dbc_files).
+            dbc_set: name of a set in the config's dbc_sets (default: its
+                dbc_default_set). Needs `config`.
+        """
+        if config is None and dbc_set is not None:
+            raise ValueError("dbc_set needs the config it is named in")
+        files = None
+        if config is not None:
+            files = receiver_config.dbc_set_files(config, dbc_set)
+        self.decoder = DbcDecoder(files)
         # The GPS time message's CAN ID (as sent over the radio: its lowest 16
         # bits) and the years accepted, from the DBC files
         try:

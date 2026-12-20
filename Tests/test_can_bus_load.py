@@ -48,7 +48,7 @@ def test_frame_bits_within_can_limits():
 
 def test_bus_load_counts_bus_frames_and_overflows_only():
     """With the receiver's DBC files: the board's GPS and status messages are
-    marked SentOnCanBus 0 in Telemetry.dbc; the overflow count is the
+    marked SentOnCanBus 0 in telemetry.dbc; the overflow count is the
     CanOverflows signal of the status message."""
     load = CanBusLoad()
     load.add_frame(radio_frame(0x303, bytes(8)))  # motor controller: on the bus

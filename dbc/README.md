@@ -1,16 +1,39 @@
 # CAN database (DBC) files
 
-The receiver decodes the vehicle's CAN messages using the `.dbc` files in this directory (those listed under `dbc_files` in [Receiver/config.yml](../Receiver/config.yml): currently all five). They are the single place where the meaning of every message and signal is written down.
+The receiver decodes the vehicle's CAN messages using one set of `.dbc` files from this directory: the default set, [peri-WSC-2027](peri-WSC-2027/), unless another is asked for (see [DBC sets](#dbc-sets)). The DBC files are the single place where the meaning of every message and signal is written down. Unless it says otherwise, this README describes the default set.
 
 **Looking for what a value means, or what to query in Grafana? See the generated [CAN signal reference (SIGNALS.md)](SIGNALS.md).**
 
 | File | Device(s) |
 |---|---|
-| [Telemetry.dbc](Telemetry.dbc) | The DUSC telemetry board itself: GPS and board status |
-| [Orion.dbc](Orion.dbc) | Orion BMS (battery management system) |
-| [Orion-thermister-expansion.dbc](Orion-thermister-expansion.dbc) | Orion thermistor expansion module: 40 extra battery temperatures (see [below](#orion-thermistor-expansion-module)) |
-| [MPPT.dbc](MPPT.dbc) | The two MPPTs (solar charge controllers), and the telemetry board's requests to them |
-| [wavesculptor_22.dbc](wavesculptor_22.dbc) | Tritium WaveSculptor motor controller and the driver controls |
+| [telemetry.dbc](peri-WSC-2027/telemetry.dbc) | The DUSC telemetry board itself: GPS and board status |
+| [orion.dbc](peri-WSC-2027/orion.dbc) | Orion BMS (battery management system) |
+| [orion-thermister-expansion.dbc](peri-WSC-2027/orion-thermister-expansion.dbc) | Orion thermistor expansion module: 40 extra battery temperatures (see [below](#orion-thermistor-expansion-module)) |
+| [MPPT.dbc](peri-WSC-2027/MPPT.dbc) | The two MPPTs (solar charge controllers), and the telemetry board's requests to them |
+| [wavesculptor_22.dbc](peri-WSC-2027/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller and the driver controls |
+
+## DBC sets
+
+The equipment on the car, and so its CAN messages, changes from one event to the next. Each set holds the files that decode the recordings of one car at one event, so the current code can decode old recordings too.
+
+| Set | For |
+|---|---|
+| [peri-WSC-2027](peri-WSC-2027/) | **The default.** The current car |
+| [ortus-ESC-2026](ortus-ESC-2026/) | Ortus-T at iESC 2026, August and September 2026, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN) (see [below](#the-iesc-2026-set-ortus-esc-2026)) |
+| [shrody-WSC-2023](shrody-WSC-2023/) | World Solar Challenge, October 2023 (see [below](#the-wsc-2023-set-shrody-wsc-2023)) |
+
+**Names** are CAR-EVENT-DATE, where CAR is the car's nickname in lower case (e.g. ortus, shrody, peri), and the folder has the same name as the set (capitals matter on Linux). The date is the year if one set covers the whole event, or YYYY-MM-DD if the definitions changed on a particular day: the first day the set is right for.
+
+**Choosing a set.** The sets are listed in `dbc_sets` in [Receiver/config.yml](../Receiver/config.yml), and `dbc_default_set` names the one used when a run does not ask for another. To ask for another, for that run only:
+
+```shell
+./RunTelem.sh --dbc-set shrody-WSC-2023
+python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set shrody-WSC-2023
+```
+
+`hex2influx.py` and `batch_Read_Hex.py` have the same option. Units and names can differ between sets, so keep each car's data in its own InfluxDB database.
+
+**Adding a set:** make a folder here with its files, and list them in `dbc_sets`. **Changing the default:** set `dbc_default_set`, regenerate SIGNALS.md and update `MAX_TODOS` (see [below](#changing-or-adding-a-message-or-signal)).
 
 ## CAN in a few paragraphs
 
@@ -29,7 +52,7 @@ A **DBC file** is the standard text file that lists, for every message: its CAN 
 
 ## Reading a DBC file
 
-A message and one of its signals look like this (from [MPPT.dbc](MPPT.dbc)):
+A message and one of its signals look like this (from [MPPT.dbc](peri-WSC-2027/MPPT.dbc)):
 
 ```
 BO_ 1905 Javed: 7 Mppt
@@ -65,7 +88,7 @@ BA_ "GenMsgCycleTime" BO_ 1905 1000;
 | `CM_ BU_` / `CM_ BO_` / `CM_ SG_` | A comment (description) for a device, a message or a signal |
 | `VAL_` | A value table: what particular values of a signal mean (here 1 means "Yes"). The receiver still stores the number; the table is documentation |
 | `BA_ "GenMsgCycleTime"` | How often the message is sent, in milliseconds |
-| `BA_ "SentOnCanBus"` | `0` for a message that is not on the CAN bus: the telemetry board's own GPS and status messages, which it only logs and sends to the radio (defined in [Telemetry.dbc](Telemetry.dbc), default `1`). The receiver leaves these out of its estimate of the CAN bus load ([can_bus_load.py](../Receiver/can_bus_load.py)). Give any new message the board only logs `BA_ "SentOnCanBus" BO_ <id> 0;` |
+| `BA_ "SentOnCanBus"` | `0` for a message that is not on the CAN bus: the telemetry board's own GPS and status messages, which it only logs and sends to the radio (defined in [telemetry.dbc](peri-WSC-2027/telemetry.dbc), default `1`). The receiver leaves these out of its estimate of the CAN bus load ([can_bus_load.py](../Receiver/can_bus_load.py)). Give any new message the board only logs `BA_ "SentOnCanBus" BO_ <id> 0;` |
 | `SIG_VALTYPE_ ... : 1` | The signal is a 32-bit floating point (decimal) number |
 
 ## From the CAN bus to Grafana
@@ -87,8 +110,8 @@ Following one value all the way through:
 ## How the documentation is kept up to date
 
 * The **DBC files** hold all the facts: names, positions, scaling, units, ranges, value tables, how often each message is sent, and a plain-English comment for every device, message and signal.
-* **[SIGNALS.md](SIGNALS.md)** is generated from them by [tools/dbc_to_markdown.py](../tools/dbc_to_markdown.py). Never edit it by hand.
-* **[Tests/test_dbc_docs.py](../Tests/test_dbc_docs.py)**, run by `pytest` and in GitHub Actions, checks that:
+* **[SIGNALS.md](SIGNALS.md)** is generated from the files of the default set by [tools/dbc_to_markdown.py](../tools/dbc_to_markdown.py). Never edit it by hand.
+* **[Tests/test_dbc_docs.py](../Tests/test_dbc_docs.py)**, run by `pytest` and in GitHub Actions, checks that, for the default set:
   * SIGNALS.md matches the DBC files
   * every device, message and signal has a comment
   * the number of `TODO` comments only ever goes down (`MAX_TODOS`)
@@ -100,9 +123,9 @@ Where something is not known yet, the comment says so with **`TODO: add ...`**, 
 ## Changing or adding a message or signal
 
 1. Edit the `.dbc` file, either in a text editor or a DBC editor (e.g. Vector CANdb++, Kvaser Database Editor, or [cantools](https://cantools.readthedocs.io/) from Python). A new message or signal needs a `CM_` comment: describe what it means in plain English, and give the unit, scaling and range.
-2. If you added a new `.dbc` file, add it to `dbc_files` in [Receiver/config.yml](../Receiver/config.yml): the receiver only decodes the files listed there (SIGNALS.md documents every `.dbc` file in this directory).
-3. Check the file loads: `python3 -c "import cantools; cantools.database.load_file('dbc/<file>.dbc', strict=True)"`.
-4. Regenerate the reference from the top of the repository: `python3 tools/dbc_to_markdown.py`.
+2. If you added a new `.dbc` file, put it in its set's folder and list it in that set in `dbc_sets` in [Receiver/config.yml](../Receiver/config.yml): only the files listed there are decoded.
+3. Check the file loads: `python3 -c "import cantools; cantools.database.load_file('dbc/<set>/<file>.dbc', strict=True)"`.
+4. If you changed the default set, regenerate the reference from the top of the repository: `python3 tools/dbc_to_markdown.py`.
 5. If you filled in a TODO, lower `MAX_TODOS` in [Tests/test_dbc_docs.py](../Tests/test_dbc_docs.py).
 6. Run `pytest`. If you changed scaling or a name that appears in a test capture, update the expected output in `Tests/data/*.csv` (calculate the new expected values from the old ones by hand rather than copying the new output).
 7. If the board should forward a new message, check [../Telemetry/UseMsgList.hpp](../Telemetry/UseMsgList.hpp). By default it forwards every message.
@@ -142,15 +165,61 @@ So that you can match older data:
 | Orion BMS profile of 15 December 2026: `CellVoltages` (0x702) | cell voltages 1 byte each; `PackPower` byte 4; `Blank1` to `Blank3` | `HighCellVoltage`, `LowCellVoltage` (**2 bytes each**, bytes 0 to 3), `HighCellId`, `LowCellId` (bytes 4 and 5), `PackPower` (byte 6), `TotalPackCapacity` (Ah, byte 7) |
 | Orion BMS profile of 15 December 2026: message periods | 0x700 200 ms | all three 504 ms |
 | Orion `FanSpeed` and `PackHealth` decoded with offsets (after the 16 December 2026 track test) | raw byte (e.g. 184, 29) | byte - 184 (fan speed, e.g. 0), byte + 71 (health in %, e.g. 100) |
-| Orion thermistor expansion module decoded (new [Orion-thermister-expansion.dbc](Orion-thermister-expansion.dbc), December 2026) | 0x080, 0xF380 and 0xFF80 stored as `ERROR/ID UNRECOGNISED` | `OrionThermistor/LegacyBroadcast`, `OrionThermistor/ThermistorModuleToBms` (0xF380 type 1), `OrionThermistor/ThermistorGeneral` (0xF380 type 2), `OrionThermistor/AddressClaim` |
+| Orion thermistor expansion module decoded (new [orion-thermister-expansion.dbc](peri-WSC-2027/orion-thermister-expansion.dbc), December 2026) | 0x080, 0xF380 and 0xFF80 stored as `ERROR/ID UNRECOGNISED` | `OrionThermistor/LegacyBroadcast`, `OrionThermistor/ThermistorModuleToBms` (0xF380 type 1), `OrionThermistor/ThermistorGeneral` (0xF380 type 2), `OrionThermistor/AddressClaim` |
 
 The CAN IDs now match Ortus-T as recorded at iESC 2026 (the qualifying capture, a section of which is [Tests/data/NRT.BIN](../Tests/data/NRT.BIN)). Data recorded from the 2024 car, with its controller at 0x600, no longer decodes with these files: use the DBC files from git history (before these changes) for it.
 
-[Orion.dbc](Orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) holds the value plus the offset, keeping only the low byte (the 16 December 2026 track test: 184 = fan speed 0 + 1720, 29 = health 100 % + 1721), which a DBC file cannot undo, so they are decoded with offsets of -184 and +71, correct for fan speeds 0 to 71 and a health of 71 to 100 %; setting the offsets to 0 in the profile would avoid this. Before December 2026 these bytes held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah; Peri's pack reads 22.0 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: use Orion.dbc from git history for them (before December 2026 for NRT.BIN; the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
+[orion.dbc](peri-WSC-2027/orion.dbc) follows the Orion BMS profile of 15 December 2026 (`Orion_CANBUS_20261215_2.dbc`), keeping the existing message and signal names so the InfluxDB measurements and dashboards carry on. Where it differs from the profile export, the DBC comments say why: pack current, pack power and the temperatures are decoded as signed, as the Orion BMS sends them; byte 7 of 0x700 and 0x701 (`Fan_Speed` and `Pack_Health`, with export offsets of 1720 and 1721) holds the value plus the offset, keeping only the low byte (the 16 December 2026 track test: 184 = fan speed 0 + 1720, 29 = health 100 % + 1721), which a DBC file cannot undo, so they are decoded with offsets of -184 and +71, correct for fan speeds 0 to 71 and a health of 71 to 100 %; setting the offsets to 0 in the profile would avoid this. Before December 2026 these bytes held the Orion checksum (1720 & 0xFF = 184 and 1721 & 0xFF = 185 are the checksum seeds). `TotalPackCapacity` is 1 byte at 0.1 Ah, so at most 25.5 Ah; Peri's pack reads 22.0 Ah. Recordings made with earlier profiles, including [Tests/data/NRT.BIN](../Tests/data/NRT.BIN), decode their 0x701 and 0x702 messages wrongly: decode them with the [ortus-ESC-2026](#the-iesc-2026-set-ortus-esc-2026) set (recordings before December 2026, including NRT.BIN), or with orion.dbc from git history (the 20261312 profile for 1 to 14 December 2026). The MPPT `VoltageOut` and `AmbientTemperature` are **still raw values** (see the TODOs).
+
+## The iESC 2026 set (ortus-ESC-2026)
+
+[ortus-ESC-2026/](ortus-ESC-2026/) decodes the SD card logs of Ortus-T at iESC 2026 (the T-1 day and the race, August and September 2026), and [Tests/data/NRT.BIN](../Tests/data/NRT.BIN). Since then the Orion BMS profile changed (December 2026) and the board's firmware changed what it sends, so the default set decodes some of their messages wrongly. Each file is the best version in git history for these recordings, checked by decoding all 44 of them (12.3 million frames):
+
+| File | From | Why |
+|---|---|---|
+| `orion.dbc` | `Orion.dbc` at commit `960cdb6` (12 November 2026), the last before the December 2026 profiles | Written from these recordings. The December profiles moved the signals in 0x701 and 0x702 and byte 7 of 0x700: with the default set, the low cell voltage reads higher than the high cell and the temperatures read 120. With this one: cells 3.3 to 4.46 V, temperatures 9 to 43 C, discharge current limit 120 A. Byte 7 of 0x700 to 0x702 is the Orion checksum. |
+| `telemetry.dbc` | the default set's, with 0x111 and the GPS messages as the iESC 2026 firmware sent them | Keeps what the current receiver needs (GpsYear 20 to 79, so year 0 before the GPS has the date is not used as the time, and the `SentOnCanBus` attributes). `GpsPosition` (0x0FB, sent from November 2026) is left out: these logs have the GPS position in Latitude and Longitude (0x0F8, 0x0F9). Bytes 5 to 7 of 0x111 are `Spare1` to `Spare3` (always 0), not the CAN overflow, loop time and radio drop counts of later firmware. GPS messages every 2000 ms. |
+| `wavesculptor_22.dbc` | the default set's | The message layouts have not changed since iESC 2026; later changes are comments and one signal's range. |
+| `MPPT.dbc` | the default set's | Unchanged since 14 November 2026. |
+
+About 39 % of the frames in these logs (4.8 million) are not decoded by this set: mostly the Orion thermistor expansion module (0x080, 0xF380, 0xFF80), which the default set decodes (see [Orion thermistor expansion module](#orion-thermistor-expansion-module)) but this set does not yet, and 0x7E3 and 0x7EB, which no DBC file here defines. Use a separate InfluxDB database for these logs: `hex2influx.py -d <database> --dbc-set ortus-ESC-2026`.
+
+## The WSC 2023 set (shrody-WSC-2023)
+
+[shrody-WSC-2023/](shrody-WSC-2023/) holds the DBC files for the SD card logs of Shrody, the 2023 car, at the World Solar Challenge, October 2023.
+
+**Source:** the four files as they were in commit `5044ca4` (8 November 2026). No DBC files exist from 2023 itself. **Corrections made to them:**
+
+| Message | Signal | `5044ca4` | Here |
+|---|---|---|---|
+| `PackParameters` (0x700) | (length) | 7 bytes | 8 bytes |
+| | `PackCurrent` | unsigned, raw | signed, × 0.1, A (positive = discharging) |
+| | `PackInstVoltage` | raw | × 0.1, V |
+| | `PackSoc` | raw | × 0.5, % |
+| | `Checksum` | not defined | byte 7 |
+| `CellTempsDCL` (0x701) | (length) | 7 bytes | 8 bytes |
+| | `HighTemperatureSensor`, `LowTemperatureSensors` | no unit | C (values unchanged) |
+| | `Checksum` | not defined | byte 7. It tells apart two kinds of frame, only one of which holds these signals: see its comment |
+| `CellVoltages` (0x702) | (length) | 7 bytes | 8 bytes |
+| | `Checksum` | not defined | byte 7 |
+| `StatusInformation` (0x601) | `LimitFlags`, `ErrorFlags`, `ActiveMotor` | 8 bits | 16 bits |
+| | `TransmitErrorCount`, `ReceiveErrorCount` | 4 bits | 8 bits |
+| `SpeedValCurrVal` (0x501) | `DriverSetSpeed` | raw (rpm), labelled m/s | × 0.03031637, m/s |
+| | `DriverSetCurrent` | labelled % | fraction, 0 to 1, no unit (values unchanged), as in the default files |
+| `Maxbuscurrent` (0x502) | `MaxBusCurrent` | fraction, labelled % | × 50, A |
+| `SpeedAndAngle` (0x0F7) | `GpsSpeed` | knots | × 0.51444444444, m/s |
+| `MpptPollJaved`, `MpptPollWoof` (0x711, 0x712) | (length) | 1 byte | 0 bytes |
+| | `Blank` | 1 byte | removed |
+
+The multipliers come from the signal map of the WSC 2023 race analysis. They have not been checked against the WaveSculptor22 manual or the Orion BMS 2 documents.
+
+TODO: confirm the maximum motor current setting used at WSC 2023. `DriverSetCurrent` in amps is the fraction × that setting; 50 A is assumed.
+
+Some units differ from the default files (e.g. `GpsSpeed`), so use a separate database if you import with this set: `hex2influx.py -d <database> --dbc-set shrody-WSC-2023`.
 
 ## Orion thermistor expansion module
 
-[Orion-thermister-expansion.dbc](Orion-thermister-expansion.dbc) decodes the messages of the **Orion thermistor expansion module**, which measures extra battery temperatures (40 thermistors on Peri, IDs 0 to 39) and reports them to the Orion BMS. They follow Orion's [Thermistor Expansion CANBUS Protocol](https://www.orionbms.com/downloads/misc/thermistor_module_canbus.pdf). Until December 2026 they were in no DBC file, so the receiver stored them as `ERROR/ID UNRECOGNISED`: they were about 13% of the frames on Peri on 16 December 2026, and about a third on Ortus-T at iESC 2026 (32% of the frames in the race SD card logs, 41% the day before).
+[orion-thermister-expansion.dbc](peri-WSC-2027/orion-thermister-expansion.dbc) decodes the messages of the **Orion thermistor expansion module**, which measures extra battery temperatures (40 thermistors on Peri, IDs 0 to 39) and reports them to the Orion BMS. They follow Orion's [Thermistor Expansion CANBUS Protocol](https://www.orionbms.com/downloads/misc/thermistor_module_canbus.pdf). Until December 2026 they were in no DBC file, so the receiver stored them as `ERROR/ID UNRECOGNISED`: they were about 13% of the frames on Peri on 16 December 2026, and about a third on Ortus-T at iESC 2026 (32% of the frames in the race SD card logs, 41% the day before).
 
 Three of its four messages have 29-bit (extended) CAN IDs. The telemetry board sends only the lowest 16 bits of a CAN ID over the radio and to its SD card (`SendMessage.cpp`), so they arrive with a 16-bit ID, the **ID as received**. The DBC file has each message under its full 29-bit ID, the one on the CAN bus; the ID as received is in each message's comment and in [SIGNALS.md](SIGNALS.md#orion-thermister-expansion). The receiver finds an extended message by its lowest 16 bits ([can_dbc_decoder.py](../Receiver/can_dbc_decoder.py)).
 

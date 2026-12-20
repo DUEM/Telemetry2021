@@ -86,7 +86,7 @@ def test_dbc_comments_about_the_nrt_capture_are_true():
     assert int.from_bytes(ident[7:11], "little") == 0x4003
     assert int.from_bytes(ident[11:15], "little") == 3315
     # Orion checksum in byte 7 at iESC 2026: (sum of bytes 0 to 6 + offset) & 0xFF, offsets as in the
-    # FanSpeed and PackHealth comments in dbc/Orion.dbc (later profiles use byte 7 for other values)
+    # FanSpeed and PackHealth comments in orion.dbc (later profiles use byte 7 for other values)
     for can_id, offset in ((0x700, 184), (0x701, 185), (0x702, 0)):
         orion = [f for f in frames if (f[4] << 8 | f[5]) == can_id]
         assert orion

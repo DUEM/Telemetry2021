@@ -13,7 +13,7 @@ logger.addHandler(logging.NullHandler())
 RADIO_ID_MASK = 0xFFFF
 
 # The Orion thermistor expansion module's two temperature messages share radio
-# ID 0xF380 (dbc/Orion-thermister-expansion.dbc): type 1, ThermistorModuleToBms
+# ID 0xF380 (dbc/peri-WSC-2027/orion-thermister-expansion.dbc): type 1, ThermistorModuleToBms
 # (0x1839F380), whose byte 7 is a checksum, and type 2, ThermistorGeneral
 # (0x1838F380), which has none. A frame is type 1 if its checksum is correct.
 THERMISTOR_TYPE_1 = "ThermistorModuleToBms"
