@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Telemetry architecture, shown in README.md as telemetry-architecture.png. Plain SVG: edit it in a text editor or any vector editor (e.g. Inkscape, draw.io), then remake the PNG from it, e.g. rsvg-convert -o telemetry-architecture.png telemetry-architecture.svg (librsvg) or inkscape telemetry-architecture.svg -o telemetry-architecture.png -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1960" height="880" viewBox="0 0 1960 880">
+<title>Telemetry architecture</title>
+<defs>
+<marker id="a333333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+<marker id="s333333" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#333333"/></marker>
+<marker id="a666666" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+<marker id="s666666" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#666666"/></marker>
+<marker id="a6c8ebf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6c8ebf"/></marker>
+<marker id="s6c8ebf" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#6c8ebf"/></marker>
+<marker id="a82b366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#82b366"/></marker>
+<marker id="s82b366" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#82b366"/></marker>
+<marker id="a9673a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9673a6"/></marker>
+<marker id="s9673a6" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#9673a6"/></marker>
+<marker id="ab85450" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b85450"/></marker>
+<marker id="sb85450" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#b85450"/></marker>
+<marker id="ad79b00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d79b00"/></marker>
+<marker id="sd79b00" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#d79b00"/></marker>
+</defs>
+<rect width="1960" height="880" fill="#ffffff"/>
+<rect x="20" y="20" width="460" height="640" rx="12" fill="#fdf0ee" stroke="#b85450" stroke-width="2"/>
+<text x="34" y="49.6" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="34" dy="0" font-weight="bold">ON-BOARD SOLAR CAR (SEND)</tspan></text>
+<rect x="30" y="100" width="405" height="410" rx="12" fill="#ffffff" stroke="#555555" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="421" y="129.6" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="end" fill="#000000" xml:space="preserve"><tspan x="421" dy="0" font-weight="bold">Telemetry Board</tspan></text>
+<rect x="20" y="670" width="460" height="200" rx="12" fill="#ffff88" stroke="#36393d" stroke-width="2"/>
+<text x="34" y="699.6" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="34" dy="0" font-weight="bold">OFF-BOARD (post-run)</tspan></text>
+<rect x="980" y="20" width="730" height="850" rx="12" fill="#eef6ea" stroke="#82b366" stroke-width="2"/>
+<text x="994" y="49.6" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="994" dy="0" font-weight="bold">TELEMETRY RECEIVER (RECEIVE)</tspan></text>
+<rect x="1000" y="196" width="690" height="524" rx="12" fill="#ffffff" stroke="#555555" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="1676" y="225.6" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="end" fill="#000000" xml:space="preserve"><tspan x="1676" dy="0" font-weight="bold">Telemetry Laptop (Linux)</tspan></text>
+<rect x="50" y="70" width="180" height="60" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
+<text x="140.0" y="95.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="140.0" dy="0" font-weight="bold">CAN bus</tspan><tspan x="140.0" dy="18">vehicle nodes (125 kbit/s)</tspan></text>
+<rect x="190" y="260" width="220" height="80" rx="8" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="300.0" y="295.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="300.0" dy="0" font-weight="bold">Telemetry board</tspan><tspan x="300.0" dy="18">Arduino running C/C++ code</tspan></text>
+<rect x="340" y="155" width="130" height="50" rx="8" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="405.0" y="175.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="405.0" dy="0" font-weight="bold">XBee TX</tspan><tspan x="405.0" dy="18">868 MHz</tspan></text>
+<rect x="50" y="400" width="140" height="60" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="120.0" y="425.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="120.0" dy="0" font-weight="bold">GPS module</tspan><tspan x="120.0" dy="18">1 Hz / 10 Hz</tspan></text>
+<rect x="260" y="440" width="170" height="60" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
+<text x="345.0" y="456.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="345.0" dy="0" font-weight="bold">SD card</tspan><tspan x="345.0" dy="18">CAN bus log (.BIN)</tspan><tspan x="345.0" dy="18">GPS NMEA log (.GPS)</tspan></text>
+<rect x="50" y="520" width="170" height="130" rx="8" fill="#ffffff" stroke="#b85450" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="60" y="544.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="60" dy="0" font-weight="bold">GPS data - NMEA</tspan><tspan x="60" dy="18">• Latitude (HH.MM)</tspan><tspan x="60" dy="18">• Longitude (HHH.MM)</tspan><tspan x="60" dy="18">• Altitude (m)</tspan><tspan x="60" dy="18">• Speed (knots)</tspan><tspan x="60" dy="18">• Time - UTC</tspan></text>
+<rect x="240" y="680" width="210" height="70" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="345.0" y="710.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="345.0" dy="0" font-weight="bold">hex/BIN CAN Bus to CSV</tspan><tspan x="345.0" dy="18">offline conversion</tspan></text>
+<rect x="40" y="730" width="180" height="70" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="130.0" y="760.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="130.0" dy="0" font-weight="bold">NMEA to session video</tspan><tspan x="130.0" dy="18">tools/track_video.py</tspan></text>
+<rect x="240" y="800" width="210" height="60" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="345.0" y="834.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="345.0" dy="0" font-weight="bold">Race Strategy Tooling</tspan></text>
+<polyline points="140,130 140,300 190,300" fill="none" stroke="#b85450" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#ab85450)"/>
+<rect x="111.5" y="211.0" width="57.0" height="18" fill="#ffffff"/>
+<text x="140" y="224.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="140" dy="0">CAN bus</tspan></text>
+<polyline points="190,430 234,430 234,340" fill="none" stroke="#6c8ebf" stroke-width="2" marker-end="url(#a6c8ebf)"/>
+<rect x="216.4" y="381.0" width="35.1" height="18" fill="#ffffff"/>
+<text x="234" y="394.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="234" dy="0">NMEA</tspan></text>
+<polyline points="120,460 120,490 135,490 135,520" fill="none" stroke="#b85450" stroke-width="2" stroke-dasharray="6,4"/>
+<polyline points="370,260 370,232 405,232 405,205" fill="none" stroke="#b85450" stroke-width="2" marker-end="url(#ab85450)"/>
+<polyline points="299,340 299,440" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="259.6" y="371.0" width="78.8" height="34" fill="#ffffff"/>
+<text x="299" y="384.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="299" dy="0">write .BIN</tspan><tspan x="299" dy="16">and .GPS</tspan></text>
+<polyline points="379,440 379,340" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="336.0" y="355.0" width="86.1" height="34" fill="#ffffff"/>
+<text x="379" y="368.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="379" dy="0">read config</tspan><tspan x="379" dy="16">(JSON)</tspan></text>
+<polyline points="345,500 345,680" fill="none" stroke="#6c8ebf" stroke-width="2" marker-end="url(#a6c8ebf)"/>
+<rect x="327.4" y="591.0" width="35.1" height="18" fill="#ffffff"/>
+<text x="345" y="604.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="345" dy="0">.BIN</tspan></text>
+<polyline points="260,482 232,482 232,712 130,712 130,730" fill="none" stroke="#6c8ebf" stroke-width="2" marker-end="url(#a6c8ebf)"/>
+<rect x="138.0" y="703.5" width="79.9" height="17" fill="#ffffff"/>
+<text x="178" y="716.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="178" dy="0">NMEA (.GPS)</tspan></text>
+<polyline points="345,750 345,800" fill="none" stroke="#6c8ebf" stroke-width="2" marker-end="url(#a6c8ebf)"/>
+<polyline points="470,180 1230,180" fill="none" stroke="#d79b00" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#ad79b00)"/>
+<rect x="528.6" y="152.0" width="400.8" height="40" fill="#ffffff"/>
+<text x="729" y="167.8" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="729" dy="0" font-weight="bold">868 MHz wireless link</tspan><tspan x="729" dy="19">(</tspan><tspan font-weight="bold">XBee, DigiMesh: </tspan><tspan>80 kbit/s RF, ~16 kbit/s used)</tspan></text>
+<path d="M492,250 L492,240 Q492,236 496,236 L723,236 Q727,236 729,228 Q731,236 735,236 L962,236 Q966,236 966,240 L966,250" fill="none" stroke="#000000" stroke-width="1"/>
+<rect x="492" y="290" width="474" height="112" rx="8" fill="#fffdf0" stroke="#d6b656" stroke-width="2"/>
+<text x="504" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="504" dy="0" font-weight="bold">Frame on the radio link and SD card (10 to 18 bytes)</tspan></text>
+<rect x="500" y="328" width="70" height="62" rx="6" fill="#ffffff" stroke="#333333" stroke-width="1.5"/>
+<text x="535.0" y="348.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="535.0" dy="0" font-weight="bold">timestamp</tspan><tspan x="535.0" dy="15">4 bytes</tspan><tspan x="535.0" dy="15">millis, LE</tspan></text>
+<rect x="576" y="328" width="62" height="62" rx="6" fill="#ffffff" stroke="#333333" stroke-width="1.5"/>
+<text x="607.0" y="348.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="607.0" dy="0" font-weight="bold">CAN ID</tspan><tspan x="607.0" dy="15">2 bytes</tspan><tspan x="607.0" dy="15">BE</tspan></text>
+<rect x="644" y="328" width="46" height="62" rx="6" fill="#ffffff" stroke="#333333" stroke-width="1.5"/>
+<text x="667.0" y="348.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="667.0" dy="0" font-weight="bold">DLC</tspan><tspan x="667.0" dy="15">1 byte</tspan><tspan x="667.0" dy="15">(0 to 8)</tspan></text>
+<rect x="696" y="328" width="104" height="62" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="748.0" y="348.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="748.0" dy="0" font-weight="bold">data</tspan><tspan x="748.0" dy="15">DLC bytes</tspan><tspan x="748.0" dy="15">(byte 0 … 7)</tspan></text>
+<rect x="806" y="328" width="86" height="62" rx="6" fill="#ffffff" stroke="#333333" stroke-width="1.5"/>
+<text x="849.0" y="348.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="849.0" dy="0" font-weight="bold">CRC16</tspan><tspan x="849.0" dy="15">2 bytes</tspan><tspan x="849.0" dy="15">Modbus, BE</tspan></text>
+<rect x="898" y="328" width="60" height="62" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.5"/>
+<text x="928.0" y="348.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="928.0" dy="0" font-weight="bold">0x7E</tspan><tspan x="928.0" dy="15">1 byte</tspan><tspan x="928.0" dy="15">end</tspan></text>
+<rect x="1230" y="155" width="180" height="50" rx="8" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="1320.0" y="175.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320.0" dy="0" font-weight="bold">XBee RX</tspan><tspan x="1320.0" dy="18">868 MHz</tspan></text>
+<rect x="1230" y="260" width="180" height="60" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
+<text x="1320.0" y="285.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320.0" dy="0" font-weight="bold">/dev/ttyUSB0</tspan><tspan x="1320.0" dy="18">serial port</tspan></text>
+<rect x="1230" y="370" width="180" height="70" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="1320.0" y="400.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320.0" dy="0" font-weight="bold">Python launch</tspan><tspan x="1320.0" dy="18" font-weight="bold">script (module)</tspan></text>
+<rect x="1230" y="500" width="180" height="60" rx="8" fill="#ffe6cc" stroke="#d79b00" stroke-width="2"/>
+<text x="1320.0" y="525.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320.0" dy="0" font-weight="bold">InfluxDB</tspan><tspan x="1320.0" dy="18">time-series database</tspan></text>
+<rect x="1230" y="620" width="180" height="60" rx="8" fill="#ffe6cc" stroke="#d79b00" stroke-width="2"/>
+<text x="1320.0" y="645.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320.0" dy="0" font-weight="bold">Grafana</tspan><tspan x="1320.0" dy="18">dashboards (incl. Weather)</tspan></text>
+<rect x="1230" y="765" width="180" height="60" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
+<text x="1320.0" y="790.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320.0" dy="0" font-weight="bold">Web browser</tspan><tspan x="1320.0" dy="18">dashboard UI</tspan></text>
+<rect x="1020" y="495" width="170" height="70" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="1105.0" y="516.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1105.0" dy="0" font-weight="bold">chrony</tspan><tspan x="1105.0" dy="18">laptop clock from GPS</tspan><tspan x="1105.0" dy="18">NTP server (Ethernet)</tspan></text>
+<rect x="1500" y="250" width="170" height="60" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="1585.0" y="275.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1585.0" dy="0" font-weight="bold">RunTelem.sh</tspan><tspan x="1585.0" dy="18">shell launcher</tspan></text>
+<rect x="1500" y="370" width="170" height="60" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
+<text x="1585.0" y="404.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1585.0" dy="0" font-weight="bold">.CSV/BIN CAN decoder</tspan></text>
+<rect x="1500" y="490" width="170" height="80" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="1585.0" y="516.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1585.0" dy="0" font-weight="bold">Weather forecast</tspan><tspan x="1585.0" dy="18">weather_forecast.py</tspan><tspan x="1585.0" dy="18">every minute</tspan></text>
+<rect x="1500" y="735" width="170" height="100" rx="8" fill="#ffffff" stroke="#d79b00" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="1512" y="764.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="1512" dy="0" font-weight="bold">75 kph</tspan></text>
+<text x="1512" y="799.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="1512" dy="0">Track / gauges</tspan></text>
+<circle cx="1640" cy="792" r="22" fill="none" stroke="#333333" stroke-width="2"/>
+<circle cx="1627" cy="781" r="5" fill="#b85450" stroke="#b85450"/>
+<text x="1500" y="854.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#d79b00" xml:space="preserve" font-style="italic"><tspan x="1500" dy="0">Dashboard Visualisation mockup</tspan></text>
+<rect x="1735" y="455" width="215" height="395" rx="12" fill="#f0f6ff" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="1749" y="484.6" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="1749" dy="0" font-weight="bold">INTERNET</tspan></text>
+<rect x="1752" y="495" width="180" height="70" rx="8" fill="#ffffff" stroke="#6c8ebf" stroke-width="2"/>
+<text x="1842.0" y="525.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1842.0" dy="0" font-weight="bold">Open-Meteo</tspan><tspan x="1842.0" dy="18">weather forecast API</tspan></text>
+<rect x="1752" y="750" width="180" height="70" rx="8" fill="#ffffff" stroke="#6c8ebf" stroke-width="2"/>
+<text x="1842.0" y="771.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1842.0" dy="0" font-weight="bold">OpenStreetMap</tspan><tspan x="1842.0" dy="18">map tiles</tspan><tspan x="1842.0" dy="18">(Grafana maps)</tspan></text>
+<polyline points="1752,530 1670,530" fill="none" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#a6c8ebf)"/>
+<text x="1711" y="521.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1711" dy="0">HTTPS</tspan></text>
+<polyline points="1752,785 1670,785" fill="none" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#a6c8ebf)"/>
+<text x="1711" y="776.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1711" dy="0">HTTPS</tspan></text>
+<polyline points="1320,205 1320,260" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="1306.1" y="223.0" width="27.8" height="18" fill="#ffffff"/>
+<text x="1320" y="236.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320" dy="0">USB</tspan></text>
+<polyline points="1320,320 1320,370" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="1269.7" y="336.0" width="100.6" height="18" fill="#ffffff"/>
+<text x="1320" y="349.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320" dy="0">serial stream</tspan></text>
+<polyline points="1585,310 1585,340 1390,340 1390,370" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#a666666)"/>
+<rect x="1450.6" y="331.0" width="78.8" height="18" fill="#ffffff"/>
+<text x="1490" y="344.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1490" dy="0">starts .py</tspan></text>
+<polyline points="1500,400 1455,400 1455,422 1410,422" fill="none" stroke="#9673a6" stroke-width="2" marker-end="url(#a9673a6)" marker-start="url(#s9673a6)"/>
+<polyline points="1320,440 1320,500" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="1273.3" y="461.0" width="93.4" height="18" fill="#ffffff"/>
+<text x="1320" y="474.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320" dy="0">write (JSON)</tspan></text>
+<polyline points="1250,440 1250,465 1105,465 1105,495" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="1110.1" y="456.0" width="129.8" height="18" fill="#ffffff"/>
+<text x="1175" y="469.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1175" dy="0">GPS time (socket)</tspan></text>
+<polyline points="1395,440 1395,465 1585,465 1585,490" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="1432.4" y="456.0" width="115.2" height="18" fill="#ffffff"/>
+<text x="1490" y="469.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1490" dy="0">starts (thread)</tspan></text>
+<polyline points="1500,513 1410,513" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<text x="1455" y="506.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1455" dy="0">forecast</tspan></text>
+<polyline points="1410,547 1500,547" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<text x="1455" y="565.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1455" dy="0">GPS position</tspan></text>
+<polyline points="1275,560 1275,620" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="1221.0" y="581.0" width="107.9" height="18" fill="#ffffff"/>
+<text x="1275" y="594.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1275" dy="0">response (SQL)</tspan></text>
+<polyline points="1365,620 1365,560" fill="none" stroke="#b85450" stroke-width="2" marker-end="url(#ab85450)"/>
+<rect x="1322.0" y="581.0" width="86.1" height="18" fill="#ffffff"/>
+<text x="1365" y="594.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1365" dy="0">query (SQL)</tspan></text>
+<polyline points="1105,565 1105,650 1230,650" fill="none" stroke="#82b366" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#a82b366)"/>
+<rect x="1120.3" y="641.0" width="93.4" height="18" fill="#ffffff"/>
+<text x="1167" y="654.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1167" dy="0">laptop clock</tspan></text>
+<polyline points="1320,765 1320,680" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
+<rect x="1302.4" y="713.0" width="35.1" height="18" fill="#ffffff"/>
+<text x="1320" y="726.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320" dy="0">http</tspan></text>
+<polyline points="1410,795 1455,795 1455,785 1500,785" fill="none" stroke="#d79b00" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#ad79b00)"/>
+</svg>
