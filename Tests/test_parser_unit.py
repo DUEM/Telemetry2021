@@ -155,8 +155,10 @@ class TestTelemetryParserGPS:
         parser.update_last_gps_time(gps_message, np.uint32(5000))
 
         # Assert
+        # the GPS time plus its average age (see GPS_TIME_AGE)
         expected_time = datetime(
-            year=2024, month=1, day=15, hour=14, minute=30, second=45, tzinfo=timezone.utc
+            year=2024, month=1, day=15, hour=14, minute=30, second=45, microsecond=500000,
+            tzinfo=timezone.utc,
         )
         assert parser.last_gps_time == expected_time
         assert parser.time_fetched == np.uint32(5000)
@@ -359,7 +361,7 @@ class TestTelemetryParserGpsDate:
         parser = TelemetryParser()
         parser.translate_msg(self.frame(self.NO_FIX_2026))
 
-        assert parser.last_gps_time == datetime(2026, 9, 12, 15, 12, 18, tzinfo=timezone.utc)
+        assert parser.last_gps_time == datetime(2026, 9, 12, 15, 12, 18, 500000, tzinfo=timezone.utc)
 
     def test_default_date_after_a_valid_one_keeps_the_valid_clock(self, run_in_receiver, patch_receiver_config):
         from Receiver.telemetry_parser import TelemetryParser
@@ -370,12 +372,12 @@ class TestTelemetryParserGpsDate:
         # earlier, which would now count as a board restart)
         parser.translate_msg(make_frame(0x0F6, bytes.fromhex("0f0b060c01500000"), millis=0x04B740 + 500))
 
-        assert parser.last_gps_time == datetime(2026, 9, 12, 15, 15, 0, tzinfo=timezone.utc)
+        assert parser.last_gps_time == datetime(2026, 9, 12, 15, 15, 0, 500000, tzinfo=timezone.utc)
         # a later message (board status, 1 s after the valid date) is timestamped from it, not from 2080
         _, _, _, msg_time, _ = parser.translate_msg(
             make_frame(0x111, [1, 255, 255, 103, 0, 0, 0, 0], millis=0x04B740 + 1000)
         )
-        assert msg_time == datetime(2026, 9, 12, 15, 15, 1, tzinfo=timezone.utc)
+        assert msg_time == datetime(2026, 9, 12, 15, 15, 1, 500000, tzinfo=timezone.utc)
 
     def test_rejected_dates_are_logged_once_per_run(self, run_in_receiver, patch_receiver_config, caplog):
         from Receiver.telemetry_parser import TelemetryParser
@@ -413,7 +415,7 @@ class TestTimeBeforeGps:
         assert before <= first <= datetime.now(timezone.utc)
         assert second - first == timedelta(milliseconds=1000)
 
-    def test_gps_frame_is_timed_with_its_own_gps_time(self, patch_receiver_config):
+    def test_gps_frame_is_timed_from_its_own_gps_time(self, patch_receiver_config):
         from Receiver.telemetry_parser import TelemetryParser
 
         parser = TelemetryParser()
@@ -424,7 +426,8 @@ class TestTimeBeforeGps:
         )
 
         assert name == "TimeAndFix"
-        assert msg_time == datetime(2026, 9, 12, 15, 15, 0, tzinfo=timezone.utc)
+        # its GPS time plus the average age (GPS_TIME_AGE), not the laptop's clock
+        assert msg_time == datetime(2026, 9, 12, 15, 15, 0, 500000, tzinfo=timezone.utc)
 
 
 class TestBoardRestart:
@@ -449,7 +452,7 @@ class TestBoardRestart:
 
         parser = TelemetryParser()
         *_, gps_time, _ = parser.translate_msg(self.frame(*self.GPS_BEFORE))
-        assert gps_time == datetime(2026, 12, 16, 15, 12, 21, tzinfo=timezone.utc)
+        assert gps_time == datetime(2026, 12, 16, 15, 12, 21, 500000, tzinfo=timezone.utc)
 
         before = datetime.now(timezone.utc)
         *_, restart_time, crc_ok = parser.translate_msg(self.frame(*self.AFTER_RESTART))
@@ -463,7 +466,7 @@ class TestBoardRestart:
         # the next TimeAndFix sets the clock to GPS time again
         name, _, _, next_gps_time, _ = parser.translate_msg(self.frame(*self.GPS_AFTER))
         assert name == "TimeAndFix"
-        assert next_gps_time == datetime(2026, 12, 16, 15, 12, 30, tzinfo=timezone.utc)
+        assert next_gps_time == datetime(2026, 12, 16, 15, 12, 30, 500000, tzinfo=timezone.utc)
         assert parser.time_fetched == 1001
 
     def test_frames_after_a_restart_keep_their_spacing(self, run_in_receiver, patch_receiver_config):
@@ -500,7 +503,7 @@ class TestBoardRestart:
             make_frame(0x111, [1, 255, 255, 107, 1, 0, 0, 0], millis=57233 + 3_600_000)
         )
 
-        assert msg_time == datetime(2026, 12, 16, 16, 12, 21, tzinfo=timezone.utc)
+        assert msg_time == datetime(2026, 12, 16, 16, 12, 21, 500000, tzinfo=timezone.utc)
 
 
 def test_gps_time_id_and_years_come_from_the_dbc_files(run_in_receiver, patch_receiver_config, monkeypatch, tmp_path):
@@ -530,7 +533,81 @@ def test_gps_time_id_and_years_come_from_the_dbc_files(run_in_receiver, patch_re
     from crccheck.crc import Crc16Modbus
     fix_2026[-2:] = Crc16Modbus.calc(fix_2026[:-2]).to_bytes(2, "big")
     _, _, _, msg_time, _ = parser.translate_msg(fix_2026)
-    assert msg_time == datetime(2026, 9, 12, 15, 15, 0, tzinfo=timezone.utc)
+    assert msg_time == datetime(2026, 9, 12, 15, 15, 0, 500000, tzinfo=timezone.utc)
     assert parser.update_last_gps_time(
         {"GpsHour": 1, "GpsMinute": 0, "GpsSeconds": 0, "GpsDay": 1, "GpsMonth": 1, "GpsYear": 24}, 0
     ) is None and parser.last_gps_time.year == 2026
+
+
+class TestGpsClockSmoothing:
+    """The GPS time in TimeAndFix is in whole seconds and is sent on the board's
+    own timer (every 1001 ms), so against millis it wanders by up to a second
+    and, where the timer crosses the GPS second, flickers by a whole second.
+    The receiver's clock must follow it smoothly, never going back."""
+
+    START = datetime(2026, 12, 16, 15, 0, 0, tzinfo=timezone.utc)
+
+    @classmethod
+    def time_and_fix(cls, millis, true_ms, flicker=False):
+        # the GPS second that began at least 0.3 s (the GPS module's output
+        # delay) before the board sends it; one second earlier on a flicker
+        shown = cls.START + timedelta(seconds=(true_ms - 300) // 1000 - (1 if flicker else 0))
+        data = [shown.hour, shown.minute, shown.second, shown.day, shown.month, shown.year - 2000, 1, 1]
+        return make_frame(0x0F6, data, millis=millis)
+
+    def run(self, parser, n, offset_ms=0, flicker_every=0):
+        """n TimeAndFix messages every 1001 ms of millis, each followed by a
+        status message 500 ms later. Returns (timestamp, true time) of each frame."""
+        out = []
+        for k in range(n):
+            millis = 10_000 + 1001 * k
+            for frame, m in (
+                (self.time_and_fix(millis, millis + offset_ms, flicker_every and k % flicker_every == 7), millis),
+                (make_frame(0x111, [1, 255, 255, 103, 1, 0, 2, 0], millis=millis + 500), millis + 500),
+            ):
+                *_, stamp, ok = parser.translate_msg(frame)
+                assert ok
+                out.append((stamp, self.START + timedelta(milliseconds=m + offset_ms)))
+        return out
+
+    def test_timestamps_never_go_back_and_stay_close_to_gps_time(self, patch_receiver_config):
+        from Receiver.telemetry_parser import TelemetryParser
+
+        parser = TelemetryParser()
+        # 1200 messages: the board's timer drifts through more than a whole GPS second
+        frames = self.run(parser, 1200, flicker_every=40)
+        stamps = [s for s, _ in frames]
+        assert all(b >= a for a, b in zip(stamps, stamps[1:]))
+        # after it has settled, within the band the messages themselves give:
+        # here the GPS time is 0.3 to 1.3 s old, so with the half second added
+        # each one is 0.8 s early to 0.2 s late. Smoothing removes the
+        # flickers, not the slow drift of the board's timer through the second.
+        errors = [(s - t).total_seconds() for s, t in frames[100:]]
+        assert -0.85 < min(errors) and max(errors) < 0.25
+
+    def test_a_flicker_of_a_whole_second_moves_the_clock_only_a_little(self, patch_receiver_config):
+        from Receiver.telemetry_parser import TelemetryParser
+
+        parser = TelemetryParser()
+        frames = self.run(parser, 60)
+        before = frames[-1][0]
+        # a TimeAndFix showing the previous second, then a status 500 ms later
+        millis = 10_000 + 1001 * 60
+        *_, flicker_time, _ = parser.translate_msg(self.time_and_fix(millis, millis, flicker=True))
+        *_, after, _ = parser.translate_msg(make_frame(0x111, [1, 255, 255, 103, 1, 0, 2, 0], millis=millis + 500))
+        assert flicker_time >= before
+        # 1001 ms of millis after the previous status: the GPS time 1 s early
+        # moves the clock back by only about 1/30 of a second
+        assert abs((after - before) - timedelta(milliseconds=1001)) < timedelta(milliseconds=60)
+
+    def test_a_jump_of_more_than_3_s_sets_the_clock_at_once(self, patch_receiver_config, caplog):
+        from Receiver.telemetry_parser import TelemetryParser
+
+        parser = TelemetryParser()
+        self.run(parser, 10)
+        millis = 10_000 + 1001 * 10
+        # the GPS time is suddenly an hour later
+        *_, stamp, _ = parser.translate_msg(self.time_and_fix(millis, millis + 3_600_000))
+        expected = self.START + timedelta(seconds=(millis + 3_600_000 - 300) // 1000, milliseconds=500)
+        assert stamp == expected
+        assert "from the receiver's clock: setting the clock to it" in caplog.text
