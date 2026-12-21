@@ -1428,14 +1428,14 @@ SELECT "BusVoltage" FROM "Tritium/BusMeasurement" WHERE time > now() - 1h
 
 ### Velocity (0x303)
 
-Motor speed and vehicle speed.
+Motor speed and vehicle speed. Sent every 40 ms (25 a second), more often than the controller's other messages: on Peri on 16 December 2026, and in the iESC 2026 and WSC 2023 logs.
 
 | | |
 |---|---|
 | From | `Tritium` |
 | CAN ID | 0x303 (771) |
 | Length | 8 bytes |
-| Sent every | 200 ms |
+| Sent every | 40 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Velocity"` |
 
@@ -1932,14 +1932,14 @@ SELECT "MotorTemp" FROM "Tritium/SinkMotorTemperature" WHERE time > now() - 1h
 
 ### DspBoardTemperature (0x30C)
 
-Temperature of the controller's processor board.
+Temperature of the controller's processor board. Sent once a second on Peri on 16 December 2026.
 
 | | |
 |---|---|
 | From | `Tritium` |
 | CAN ID | 0x30C (780) |
 | Length | 8 bytes |
-| Sent every | 5000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/DspBoardTemperature"` |
 
@@ -1995,7 +1995,7 @@ Reserved message (base address + 0x0D). The WaveSculptor22 user's manual (TRI88.
 | From | `Tritium` |
 | CAN ID | 0x30D (781) |
 | Length | 8 bytes |
-| Sent every | 5000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Reserved"` |
 

@@ -67,7 +67,7 @@ on the module, or the product family XCTU shows), check them against that model'
 | Maximum throughput at `BR` 1 | about 38.4 kbit/s (after packet overhead) |
 | Serial link (`BD` 7) | 115200 baud, about 92 kbit/s of data |
 | Transmit power (`PL` 4) | 32 mW EIRP, the most allowed with several channels |
-| **Data the car sends** | **about 10 kbit/s without the BMS, about 16 kbit/s with it** (65–110 frames/s of ~18 bytes) |
+| **Data the car sends** | **about 10 kbit/s without the BMS, about 16 kbit/s with it** (65–115 frames/s of ~18 bytes; 115/s and 2.05 kB/s on the 16 December 2026 track test) |
 
 So with the BMS connected there is about 2.4× headroom. That is enough, but resent packets use the same
 capacity. `BR` must stay at 1: at 10 kbit/s the radio would be slower than the data.
@@ -83,7 +83,7 @@ about 280 packets/s (10 per channel). When a limit is reached, the XBee holds pa
 ### Why
 
 The car's SD card log is complete, but the laptop was receiving only about 20% of frames.
-The car sends 65–110 CAN frames a second (about 1.2–2 kB/s). With the original settings:
+The car sends 65–115 CAN frames a second (about 1.2–2.1 kB/s). With the original settings:
 
 * `RO=3` ends a radio packet after only ~0.26 ms of silence on the serial line. The board pauses
   briefly after each ~18-byte frame, so **each frame went out as its own radio packet** (~110 packets/s).
@@ -138,7 +138,7 @@ First test on 2026-11-29, car on (BMS not connected), receiver on a laptop, usin
 | CRC fails | — | 1 in the whole run |
 
 At ~58 frames/s the laptop is now getting about what the car sends without the BMS (65–76/s),
-and Velocity (~21–23/s) and 0x111 (~2/s) come through at about their full rate.
+and Velocity (~21–23/s of the 25/s the motor controller sends) and 0x111 (~2/s) come through at close to their full rate.
 
 **Caveat:** the "after" test was with the car stationary and the laptop close by; the "before" data was on track.
 **Track test, 16 December 2026** (Nissan test track, BMS connected, same settings): comparing the

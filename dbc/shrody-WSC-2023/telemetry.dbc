@@ -111,7 +111,7 @@ BA_ "GenMsgCycleTime" BO_ 247 2000;
 BA_ "GenMsgCycleTime" BO_ 248 2000;
 BA_ "GenMsgCycleTime" BO_ 249 2000;
 BA_ "GenMsgCycleTime" BO_ 250 2000;
-BA_ "GenMsgCycleTime" BO_ 273 1000;
+BA_ "GenMsgCycleTime" BO_ 273 500;
 VAL_ 246 GpsFix 0 "No fix" 1 "Fix" ;
 VAL_ 246 GpsFixquality 0 "Invalid" 1 "GPS" 2 "Differential GPS" ;
 VAL_ 273 Power 255 "Starting up" 1 "Car on" 0 "Car off" ;
