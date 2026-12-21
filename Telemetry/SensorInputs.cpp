@@ -130,10 +130,27 @@ void updateGPSTimeStatus() {
   setGPSObtainedStatus(gpsHasTime() ? STAT_GOOD : STAT_BAD);
 }
 
-void readGPS() {
+uint8_t gpsUpdateSeconds() {
+  /* The GPS module sends its sentences once a second (PMTK_SET_NMEA_UPDATE_1HZ
+   * in setupSensorInputs), so the GPS messages are sent every gps_update ms
+   * (config.txt) rounded to whole GPS seconds: 1000 every second, 2000 every
+   * other second, and so on. Anything under 1500, including 0 (a config.txt
+   * without the key), is every second, the most the GPS module gives. */
+  uint16_t seconds = (config.gps_update + 500UL) / 1000;
+  if (seconds < 1) return 1;
+  if (seconds > 255) return 255;
+  return seconds;
+}
+
+bool readGPS() {
+  // Returns true if a new RMC sentence (time, date, fix, speed) was parsed.
+  // Each GPS second the module sends GGA (altitude, satellites) then RMC, so
+  // this is when the GPS time has just changed and all the GPS values are
+  // from the same second.
   // Drain everything the GPS has sent since the last loop. The old version read
   // one char per loop(), so whenever loop() stalled (SD writes, CAN) the 64-byte
   // Serial1 buffer overflowed and sentences were lost or corrupted.
+  bool newSecond = false;
   while (GPSSerial.available()) {
     char c = GPS.read();
     if (c) {
@@ -147,6 +164,7 @@ void readGPS() {
       if (GPS.parse(GPS.lastNMEA())) {
         DEBUG_PRINTLN("New NMEA parsed");
         updateGPSTimeStatus();
+        if (strcmp(GPS.lastSentence, "RMC") == 0) newSecond = true;
       } else {
         DEBUG_PRINTLN("Could not parse new NMEA");
       }
@@ -155,6 +173,7 @@ void readGPS() {
       DEBUG_PRINTLN(GPS.lastNMEA());
     }
   }
+  return newSecond;
 }
 
 void updateGPS() { //https://learn.adafruit.com/adafruit-ultimate-gps?view=all //FIX LED flashes every second until it gets a fix

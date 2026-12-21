@@ -450,7 +450,7 @@ SELECT "HighCellVoltage" FROM "Orion/CellVoltages" WHERE time > now() - 1h
 
 ### TimeAndFix (0x0F6)
 
-GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_update ms (Telemetry/config.txt) once the GPS has the date and time, with or without a position fix (GpsFix says which; firmware before December 2026 sent it only with a fix), and once at start-up. The receiver uses it to set the clock for every other message.
+GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_update ms (Telemetry/config.txt) once the GPS has the date and time, rounded to whole GPS seconds, as soon as the GPS second's RMC sentence has arrived (firmware before 21 December 2026 sent it on a timer of its own, so the time in it was 0 to 1 s old), with or without a position fix (GpsFix says which; firmware before December 2026 sent it only with a fix), and once at start-up. The receiver uses it to set the clock for every other message.
 
 | | |
 |---|---|

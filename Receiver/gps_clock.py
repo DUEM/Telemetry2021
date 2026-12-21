@@ -12,9 +12,11 @@ frame arrives and:
   laptop clock from it. gpstime/setup_chrony.py sets chrony up for this: see
   gpstime/README.md.
 
-Accuracy: the board copies the latest GPS time into TimeAndFix every
-gps_update ms, on a timer not lined up with the GPS second, so the time in a
-message is the start of a second that began 0.1 to 1.5 s earlier. GPS_TIME_AGE
+Accuracy: firmware before 21 December 2026 copies the latest GPS time into
+TimeAndFix every gps_update ms, on a timer not lined up with the GPS second, so
+the time in a message is the start of a second that began 0.1 to 1.5 s
+earlier. (Newer firmware sends it as soon as the GPS second arrives, so it is
+always about the same age: see Telemetry/README.md.) GPS_TIME_AGE
 adds the average of the part of that delay that comes from the timer (half a
 second), so samples are within about +-0.5 s of GPS time; chrony's median
 filter evens them out. The rest (the GPS module's output delay and the radio,

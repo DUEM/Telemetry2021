@@ -172,7 +172,7 @@ void set_defaults() {
         b)  can't find file or deserialize it.
         c)  At the moment if a field doesn't exist, it's incorrectly read as zero.
      */
-    config.gps_update = 2000; // 2000ms update on position and time
+    config.gps_update = 2000; // GPS messages every other GPS second (see gpsUpdateSeconds)
     config.sd_update = 2000;
     config.status_update = 500;
     config.mppt_update = 1000;

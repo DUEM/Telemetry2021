@@ -19,11 +19,14 @@ logger.addHandler(logging.NullHandler())
 GPS_TIME_MESSAGE = "TimeAndFix"
 GPS_YEAR_SIGNAL = "GpsYear"
 
-# Seconds added to the GPS time in a TimeAndFix message. The board copies the
-# latest GPS time, in whole seconds, into TimeAndFix on its own gps_update
-# timer, which is not lined up with the GPS second, so the time it sends is the
-# start of a second that began 0 to 1 s earlier (plus the GPS module's output
-# delay): half a second on average. Also used by gps_clock.py.
+# Seconds added to the GPS time in a TimeAndFix message. Firmware before 21
+# December 2026 copies the latest GPS time, in whole seconds, into TimeAndFix
+# on its own gps_update timer, which is not lined up with the GPS second, so
+# the time it sends is the start of a second that began 0 to 1 s earlier (plus
+# the GPS module's output delay): half a second on average. Newer firmware
+# sends it as soon as the GPS second arrives, always about the same age
+# (probably 0.2 to 0.3 s, not yet measured), so its timestamps are a little
+# late but steady. Also used by gps_clock.py.
 GPS_TIME_AGE = 0.5
 
 # How the receiver's clock follows the TimeAndFix messages. Because of that

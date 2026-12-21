@@ -86,7 +86,7 @@ void setup() { //dont forget to change bitrate to 50KBPS
 
 uint32_t sd_timer = millis();
 uint32_t status_timer = millis();
-uint32_t gps_timer = millis();
+uint8_t gpsSecondsSinceUpdate = 0; // GPS seconds (RMC sentences) since the GPS messages were last sent
 uint32_t mppt_timer = millis();
 void loop() {
   //Serial.println("LOOP START");
@@ -107,10 +107,15 @@ void loop() {
     DEBUG_PRINTLN("SD Flush");
   }
 
-  /* Update GPS */
-  readGPS();
-  if((millis() - gps_timer) > config.gps_update) {
-    gps_timer = millis();
+  /* Update GPS: read the GPS module's sentences, and send the GPS messages
+   * as soon as a new GPS second's RMC sentence (time, date, fix) has arrived,
+   * every gps_update ms rounded to whole GPS seconds (see gpsUpdateSeconds).
+   * Sending them when the second arrives, not on a timer of their own, means
+   * the time in TimeAndFix is always about the same age when sent, so the
+   * receiver's clock follows it closely. On a timer it was 0 to 1 s old, and
+   * flickered by a whole second where the timer crossed the GPS second. */
+  if (readGPS() && ++gpsSecondsSinceUpdate >= gpsUpdateSeconds()) {
+    gpsSecondsSinceUpdate = 0;
     updateGPS();
   }
 

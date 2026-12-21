@@ -4,7 +4,7 @@ This Arduino firmware runs on the vehicle telemetry board. It started from the f
 
 It relays every CAN message it receives (`PROCESS_ALL_MSG` in [UseMsgList.hpp](UseMsgList.hpp)) over the XBee radio and logs it to the SD card. It also:
 
-* adds GPS messages: time and fix (sent every `gps_update` ms once the GPS has the time, with or without a position fix; its `GpsFix` field says which), and speed and angle, position (latitude and longitude in one message, GpsPosition 0x0FB, signed degrees × 10^7), altitude and satellites (sent only with a fix)
+* adds GPS messages: time and fix (sent once the GPS has the time, with or without a position fix, as soon as the GPS second's RMC sentence arrives, every `gps_update` ms rounded to whole seconds: see [GPS time](#gps-time); its `GpsFix` field says which), and speed and angle, position (latitude and longitude in one message, GpsPosition 0x0FB, signed degrees × 10^7), altitude and satellites (sent only with a fix)
 * adds a periodic system status message
 * sends the MPPT poll requests (0x711, 0x712) onto the CAN bus every `mppt_update` ms, and also logs them and sends them over the radio
 
@@ -99,7 +99,7 @@ Copy [config.txt](config.txt) to the **root** of the SD card. It is JSON, and al
 
 | Key | Meaning | In the supplied `config.txt` | Default if the file can't be read |
 |---|---|---|---|
-| `gps_update` | Interval between GPS CAN messages | 1000 | 2000 |
+| `gps_update` | Interval between GPS CAN messages, rounded to whole GPS seconds (anything under 1500, including 0, is every second, the most the GPS module gives) | 1000 | 2000 |
 | `sd_update` | Interval between SD card flushes | 10000 | 2000 |
 | `status_update` | Interval between system status messages | 500 | 500 |
 | `mppt_update` | Interval between MPPT polls | 1000 | 1000 |
@@ -129,6 +129,14 @@ One block is written per pass of `loop()`. The flush every `sd_update` ms, which
 Whole blocks also keep the two files out of each other's way. The SD library has a single 512-byte block cache shared by all open files, and a write of less than a whole block goes through it: switching the cache between the two files costs a block write and a block read on the card, a few ms each. A whole, block-aligned 512-byte write bypasses the cache, and the files' lengths are always a multiple of 512.
 
 As a result, the data still in RAM is lost when the power goes: up to about 1 s of CAN frames (the radio still has them) and up to about 7 s of NMEA, and each file's size on the card lags by up to that much. Set `gps_nmea_log` to `0` if you do not need the NMEA log (e.g. on race days) and want the SD card to do as little as possible.
+
+## GPS time
+
+Once a second the GPS module sends a GGA sentence (altitude, satellites) then an RMC sentence (time, date, fix, speed), at 9600 baud. The board sends the GPS messages (TimeAndFix, and the position messages with a fix) as soon as an RMC sentence has been parsed, every `gps_update` ms rounded to whole GPS seconds (`gpsUpdateSeconds()` in [SensorInputs.cpp](SensorInputs.cpp)): with 1000 every GPS second, with 2000 every other one, and so on. The time in TimeAndFix is in whole seconds, so it is then always about the same age when sent: the GPS module's output delay, about 150 ms to receive the two sentences at 9600 baud, and up to one pass of `loop()` (usually under 20 ms). This relies on the module's fix times being on whole seconds, which they are once it has settled: in the 16 December 2026 NMEA logs, within 13 s of power-up (before that they have a fraction of a second, e.g. `115538.565`, which TimeAndFix does not carry).
+
+Firmware before 21 December 2026 sent the GPS messages on a timer of their own, every `gps_update` ms (strictly, every `gps_update` + 1 ms, as the timer tests `>`), not lined up with the GPS second. The time it sent was then 0 to 1 s old, drifting slowly as the timer slid through the GPS second, and where the timer crossed the start of a second it flickered by a whole second from one message to the next (290 times in the 8 SD card logs of the Nissan track test, 16 December 2026). The receiver smooths this out (see [Receiver/README.md](../Receiver/README.md#timestamps)), but can then be no closer than about ±0.5 s.
+
+**The GPS module stays at 9600 baud.** A faster rate (the module can do up to 115200 with `PMTK251`) would not make the time more accurate: the only gain is that the RMC sentence arrives sooner after the GPS second, but by the same amount every second, which is a fixed offset, not an error that varies. It would also make lost NMEA more likely. The board reads `Serial1`, whose receive buffer holds 64 bytes, once per pass of `loop()`, so a pass longer than the time the buffer takes to fill loses characters if the GPS is sending then. At 9600 baud the buffer fills in about 67 ms, and in the 16 December 2026 logs only 3 of 35,204 NMEA sentences failed their checksum. At 115200 it fills in about 6 ms, and passes of `loop()` longer than that (CAN bursts, SD card writes) happened in 9% of the status intervals, against 0.03% for 67 ms. A faster rate would also need code to find the module's current rate at start-up, as it keeps the setting on its backup battery. It would only be worth it for more frequent position updates (5 or 10 a second, which need more than 9600 baud), with a larger `Serial1` buffer.
 
 ## Radio frame format
 
