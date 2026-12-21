@@ -37,20 +37,24 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
 | Branch | Contents |
 |---|---|
 | `PERI-PRODUCTION` | **This branch.** The code used with Peri (2026+): BWSC 2023 firmware plus the DBC-based Python receiver, with tests. |
-| [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE) | The cut-down code used at ESC 2024 and ESC 2026. Older firmware with the same radio frame format, simpler receiver (see [below](#how-this-differs-from-the-esc-code-branch)). |
-| [`nick-22Library`](https://github.com/DUEM/Telemetry2021/tree/nick-22Library) | Former default branch. The full BWSC 2023-era code base, including newer firmware (CANApi v1.0-beta.4) not yet merged here. |
+| [`LEGACY-ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE) | The cut-down code used at ESC 2024 and ESC 2026 (formerly `ESC-CODE`; tags `Spec-ESC-2024`, and `Spec-ESC-2026` at its last commit). Older firmware with the same radio frame format, simpler receiver (see [below](#how-this-differs-from-the-legacy-esc-code-branch)). |
+| [`PERI-DEVELOPMENT-OF-2026-the-big-refactor`](https://github.com/DUEM/Telemetry2021/tree/PERI-DEVELOPMENT-OF-2026-the-big-refactor) | The full BWSC 2023-era code base, including newer firmware (CANApi v1.0-beta.4) and architecture notes, not yet merged here (formerly `the-big-refactor`). |
+| [`LEGACY-BWSC2023`](https://github.com/DUEM/Telemetry2021/tree/LEGACY-BWSC2023) | The code at BWSC 2023 (formerly `BWSC2023`; tag `BWSC2023-final`; tag `Spec-BWSC2023` is a later, March 2024 version). |
+| [`LEGACY-2021`](https://github.com/DUEM/Telemetry2021/tree/LEGACY-2021) | The 2021 code (formerly `2021`; tag `Spec-2021`). All of it is also in this branch's history. |
 
-## How this differs from the ESC-CODE branch
+Branches named `PERI-DEVELOPMENT-<initials>-<MMYY>[-topic]` are work in progress, merged into `PERI-PRODUCTION` by pull request.
+
+## How this differs from the LEGACY-ESC-CODE branch
 
 Both branches' firmware uses the same CANApi submodule commit and the same radio frame format, so either receiver can read either board's radio frames and SD card logs. This branch's firmware is newer (radio send queue, CAN reception fixes, NMEA log, board health status bytes, GPS time at start-up: see [Telemetry/README.md](Telemetry/README.md)). The receivers are different, and **they write different InfluxDB schemas, so Grafana dashboards are not interchangeable between them.**
 
-| | This branch | [`ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE) |
+| | This branch | [`LEGACY-ESC-CODE`](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE) |
 |---|---|---|
-| Receiver | Python package, run as `python3 -m Receiver.LiveTelemetry` (or `./RunTelem.sh`) | Single script, [`Live-Telem-05-09-2024-WIP.py`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/Live-Telem-05-09-2024-WIP.py), started by `RunTelemetry.sh` |
-| CAN definitions | Standard `.dbc` files in [dbc/](dbc/), decoded with cantools | [`CAN-decode-sheet.csv`](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/CAN-decode-sheet.csv) |
+| Receiver | Python package, run as `python3 -m Receiver.LiveTelemetry` (or `./RunTelem.sh`) | Single script, [`Live-Telem-05-09-2024-WIP.py`](https://github.com/DUEM/Telemetry2021/blob/LEGACY-ESC-CODE/Receiver/Live-Telem-05-09-2024-WIP.py), started by `RunTelemetry.sh` |
+| CAN definitions | Standard `.dbc` files in [dbc/](dbc/), decoded with cantools | [`CAN-decode-sheet.csv`](https://github.com/DUEM/Telemetry2021/blob/LEGACY-ESC-CODE/Receiver/CAN-decode-sheet.csv) |
 | CRC check | **Yes**: corrupted frames are not written to InfluxDB | No |
 | Timestamps | Vehicle GPS time plus the board's `millis()` | Laptop receive time |
-| InfluxDB measurements | One per CAN message, `<Source>/<Item>` (e.g. `Orion/PackParameters`), one field per signal ([schema](Receiver/README.md#influxdb-schema)) | One per signal (e.g. `Pack SOC`), field `Float_value` ([schema](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/Receiver/README.md#influxdb-schema)) |
+| InfluxDB measurements | One per CAN message, `<Source>/<Item>` (e.g. `Orion/PackParameters`), one field per signal ([schema](Receiver/README.md#influxdb-schema)) | One per signal (e.g. `Pack SOC`), field `Float_value` ([schema](https://github.com/DUEM/Telemetry2021/blob/LEGACY-ESC-CODE/Receiver/README.md#influxdb-schema)) |
 | GPS position | One `Telemetry/GpsPosition` message from the board, latitude and longitude together in signed decimal degrees (older logs: separate NMEA `ddmm.mmmm` Latitude and Longitude messages) | Separate NMEA Latitude and Longitude messages, converted to decimal degrees in a `location` measurement |
 | Unknown CAN IDs | Stored as `ERROR/ID UNRECOGNISED` | Flagged with sentinel row `99` |
 | Settings | Defaults in [Receiver/config.yml](Receiver/config.yml); the serial port, session name, outputs and InfluxDB database and credentials are asked for at start-up, and the last used answers remembered in `.env` | Prompted for port and file names on each run; InfluxDB settings hardwired in the script |
@@ -59,7 +63,7 @@ Both branches' firmware uses the same CANApi submodule commit and the same radio
 | Extra calculations | [live_calculations](Receiver/live_calculations/README.md) | None |
 | Tests | pytest suite in [Tests/](Tests/), run by GitHub Actions | None |
 
-For the ESC-CODE version of the race-day steps and limitations, see its [README](https://github.com/DUEM/Telemetry2021/blob/ESC-CODE/README.md).
+For the LEGACY-ESC-CODE version of the race-day steps and limitations, see its [README](https://github.com/DUEM/Telemetry2021/blob/LEGACY-ESC-CODE/README.md).
 
 ## First-time setup (telemetry laptop)
 
@@ -279,11 +283,12 @@ Update the code as above (the `git submodule update --init` step is required, be
 
 **Firmware**
 * **A few CAN frames are still lost on the car before they are logged or sent: about 0.04 to 0.1% on the bench** (13 December 2026, car parked; about 1 CAN overflow per minute), down from about 3% with the firmware before December 2026 (4 to 21% of the WaveSculptor messages 0x304 to 0x30E). The MCP2515 CAN controller holds only two frames and its interrupt pin is not wired, so the board must read it about every 2 ms during a burst of CAN frames. The board now keeps its SD card log in RAM and writes it to the card between bursts, without waiting for the card (see [Telemetry/README.md](Telemetry/README.md#when-the-sd-card-is-written)); the frames still lost are probably when the SD card flush (every `sd_update` ms, 10 s in the supplied `config.txt`; each takes about 10 to 17 ms) coincides with a burst. The status message's CAN Overflows byte counts them. Not yet measured while driving.
-* The firmware has not been updated to the newer CANApi v1.0-beta.4 firmware on the `nick-22Library` branch.
+* The firmware has not been updated to the newer CANApi v1.0-beta.4 firmware on the `PERI-DEVELOPMENT-OF-2026-the-big-refactor` branch.
 
 ## History
 
-* BWSC 2023: on-vehicle firmware and the original spreadsheet-based receiver (see branch `nick-22Library`)
-* ESC 2024: separate, simpler receiver script written by Ethan Glen (EG) (see branch `ESC-CODE`)
+* 2021: first version of the telemetry code (see branch `LEGACY-2021`, tag `Spec-2021`)
+* BWSC 2023: on-vehicle firmware and the original spreadsheet-based receiver (see branch `LEGACY-BWSC2023`, tags `BWSC2023-final` and `Spec-BWSC2023`)
+* ESC 2024: separate, simpler receiver script written by Ethan Glen (EG) (see branch `LEGACY-ESC-CODE`, tags `Spec-ESC-2024` and `Spec-ESC-2026`)
 * 2024: receiver rewritten as a Python package with DBC decoding, storage plugins and tests, by Owen Foo (OF)
 * Peri (2026+): updated and tested with Peri (Nov 2026) by Toby B (TPB), Ben G (BG), Ben J (BJJ) and Matthew T (MPT)
