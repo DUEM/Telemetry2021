@@ -155,7 +155,7 @@ All the receiver's settings are in [config.yml](config.yml), in this folder; [re
 | BIN folder, inside `sessionLogsFolder` | `binOutputFolder` | `BIN` |
 | Output file name | `sessionLogName` | `telem-received` (files are `telem-received-YEAR-MONTH-DAY-HHMMSS.xlsx` / `.csv` / `.BIN`) |
 | DBC set used when a run does not ask for one with `--dbc-set` | `dbc_default_set` | `peri-WSC-2027` |
-| Named sets of CAN database files, called CAR-EVENT-DATE (see [../dbc/README.md](../dbc/README.md#dbc-sets)) | `dbc_sets`, in folder `dbc_folder` | `peri-WSC-2027`, `shrody-WSC-2023` |
+| Named sets of CAN database files, called CAR-EVENT-DATE (see [../dbc/README.md](../dbc/README.md#dbc-sets)) | `dbc_sets`, in folder `dbc_folder` | `peri-WSC-2027`, `ortus-ESC-2026`, `shrody-WSC-2023` |
 
 The InfluxDB timings and `bandwidthLogInterval` must be more than 0; `influxBatchPoints` is a whole number.
 

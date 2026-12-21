@@ -1158,14 +1158,14 @@ SELECT "BusVoltage" FROM "Tritium/BusMeasurement" WHERE time > now() - 1h
 
 ### Velocity (0x303)
 
-Motor speed and vehicle speed.
+Motor speed and vehicle speed. Sent every 40 ms (25 a second), more often than the controller's other messages: on Peri on 16 December 2026, and in the iESC 2026 and WSC 2023 logs.
 
 | | |
 |---|---|
 | From | `Tritium` |
 | CAN ID | 0x303 (771) |
 | Length | 8 bytes |
-| Sent every | 200 ms |
+| Sent every | 40 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Velocity"` |
 
@@ -1662,14 +1662,14 @@ SELECT "MotorTemp" FROM "Tritium/SinkMotorTemperature" WHERE time > now() - 1h
 
 ### DspBoardTemperature (0x30C)
 
-Temperature of the controller's processor board.
+Temperature of the controller's processor board. Sent once a second on Peri on 16 December 2026.
 
 | | |
 |---|---|
 | From | `Tritium` |
 | CAN ID | 0x30C (780) |
 | Length | 8 bytes |
-| Sent every | 5000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/DspBoardTemperature"` |
 
@@ -1718,14 +1718,14 @@ SELECT "DspBoardTemp" FROM "Tritium/DspBoardTemperature" WHERE time > now() - 1h
 
 ### Reserved (0x30D)
 
-Reserved message: marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), but it does appear in Tests/data/NRT.BIN. TODO: add what Peri's motor controller sends in this message (base address + 0x0D), from the WaveSculptor22 user manual.
+Reserved message: marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), but it does appear in Tests/data/NRT.BIN. TODO: add what Peri's motor controller sends in this message (base address + 0x0D), from the WaveSculptor22 user manual. Sent once a second on Peri on 16 December 2026.
 
 | | |
 |---|---|
 | From | `Tritium` |
 | CAN ID | 0x30D (781) |
 | Length | 8 bytes |
-| Sent every | 5000 ms |
+| Sent every | 1000 ms |
 | On the CAN bus | yes |
 | InfluxDB measurement | `"Tritium/Reserved"` |
 
@@ -1962,5 +1962,5 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 | telemetry.dbc | signal SystemStatusMessages.Flag | State of the marker flag input (pin 22), 0 or 1, wired to the telemetry flag switch on the driver's dashboard, for marking a moment in the data. The input has a pull-up, and the logs read 1 whenever the switch is not used. TODO: add which state means marked (probably 0, switch on), by checking on the car. |
 | wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. TODO: add the controller firmware version. |
 | wavesculptor_22.dbc | message Reserved1 | Cooling fan drive and speed (WaveSculptor20 layout). Marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), and not seen in Tests/data/NRT.BIN. TODO: add whether Peri's motor controller sends this message; if not, remove it. |
-| wavesculptor_22.dbc | message Reserved | Reserved message: marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), but it does appear in Tests/data/NRT.BIN. TODO: add what Peri's motor controller sends in this message (base address + 0x0D), from the WaveSculptor22 user manual. |
+| wavesculptor_22.dbc | message Reserved | Reserved message: marked reserved and not active in the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e), but it does appear in Tests/data/NRT.BIN. TODO: add what Peri's motor controller sends in this message (base address + 0x0D), from the WaveSculptor22 user manual. Sent once a second on Peri on 16 December 2026. |
 | wavesculptor_22.dbc | signal Reserved.Reserved | Reserved, second half of the message (bits 32 to 63). TODO: add its meaning, see the message comment. |

@@ -60,7 +60,7 @@ BO_ 1794 CellVoltages: 8 Orion
 
 
 CM_ BU_ Orion "Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility, so the scaling of every signal depends on the profile loaded on Peri's BMS.";
-CM_ BO_ 1792 "Battery pack summary: current, voltage, state of charge and relay states.";
+CM_ BO_ 1792 "Battery pack summary: current, voltage, state of charge and relay states. Sent every 504 ms in the WSC 2023 logs, as are 0x701 and 0x702.";
 CM_ SG_ 1792 PackCurrent "Battery pack current in A, signed, 0.1 A per bit, positive = discharging (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
 CM_ SG_ 1792 PackInstVoltage "Total battery pack voltage in V, measured right now (instantaneous), 0.1 V per bit (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
 CM_ SG_ 1792 PackSoc "Battery state of charge in %, 0.5 % per bit (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
@@ -81,6 +81,6 @@ CM_ SG_ 1794 Blank "Not used.";
 CM_ SG_ 1794 Checksum "Last byte of the frame, the BMS checksum.";
 BA_DEF_ BO_  "GenMsgCycleTime" INT 0 65535;
 BA_DEF_DEF_  "GenMsgCycleTime" 0;
-BA_ "GenMsgCycleTime" BO_ 1792 104;
-BA_ "GenMsgCycleTime" BO_ 1793 104;
-BA_ "GenMsgCycleTime" BO_ 1794 104;
+BA_ "GenMsgCycleTime" BO_ 1792 504;
+BA_ "GenMsgCycleTime" BO_ 1793 504;
+BA_ "GenMsgCycleTime" BO_ 1794 504;
