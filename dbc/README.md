@@ -31,7 +31,7 @@ The equipment on the car, and so its CAN messages, changes from one event to the
 python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set shrody-WSC-2023
 ```
 
-`hex2influx.py` and `batch_Read_Hex.py` have the same option. Units and names can differ between sets, so keep each car's data in its own InfluxDB database.
+`hex2influx.py` has the same option, for files or whole directories. Units and names can differ between sets, so keep each car's data in its own InfluxDB database.
 
 **Adding a set:** make a folder here with its files, and list them in `dbc_sets`. **Changing the default:** set `dbc_default_set`, regenerate SIGNALS.md and update `MAX_TODOS` (see [below](#changing-or-adding-a-message-or-signal)).
 

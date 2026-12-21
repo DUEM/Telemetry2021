@@ -5,8 +5,7 @@ Standalone Python scripts for working with the telemetry system outside the live
 | Script | What it does | Documented in |
 |---|---|---|
 | [hex2csv.py](hex2csv.py) | Decodes an SD card log (`.BIN`) to a CSV file | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
-| [hex2influx.py](hex2influx.py) | Decodes an SD card log into InfluxDB | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
-| [batch_Read_Hex.py](batch_Read_Hex.py) | Runs `hex2influx.py` on every SD card log in a directory | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
+| [hex2influx.py](hex2influx.py) | Decodes SD card logs into InfluxDB: files, or every log in a directory | [Receiver/README.md](../Receiver/README.md#offline-tools-sd-card-logs) |
 | [dbc_to_markdown.py](dbc_to_markdown.py) | Regenerates [dbc/SIGNALS.md](../dbc/SIGNALS.md) from the default DBC set | [dbc/README.md](../dbc/README.md#how-the-documentation-is-kept-up-to-date) |
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 | [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
@@ -17,7 +16,7 @@ The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry X
 
 ## Requirements
 
-* `hex2csv.py`, `hex2influx.py`, `batch_Read_Hex.py`, `dbc_to_markdown.py` and `compare_bins.py` use the receiver's packages: `pip install -r Receiver/requirements.txt` (see [Receiver/README.md](../Receiver/README.md)).
+* `hex2csv.py`, `hex2influx.py`, `dbc_to_markdown.py` and `compare_bins.py` use the receiver's packages: `pip install -r Receiver/requirements.txt` (see [Receiver/README.md](../Receiver/README.md)).
 * `check_xbee_settings.py` only needs pyserial, which is in the receiver's requirements too. To use it on its own: `pip install -r tools/requirements.txt`.
 * `csv_filter.py` needs polars and matplotlib, which are not receiver packages: `pip install -r tools/requirements.txt` (or `pip install polars matplotlib`).
 * `track_video.py` needs Pillow and matplotlib (`pip install -r tools/requirements.txt`, or `pip install pillow matplotlib`), and ffmpeg (`sudo apt install ffmpeg`).
