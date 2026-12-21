@@ -8,7 +8,8 @@ Run it as a script, from any directory. Use -n first to check which files
 would be imported.
 
 usage:
-    `python3 tools/batch_Read_Hex.py [-h] -d DIRECTORY [-p PATTERN] [-n]`
+    `python3 tools/batch_Read_Hex.py [-h] -d DIRECTORY [-p PATTERN] [-n]
+    [-s DBC_SET]`
 examples (from the top of the repository):
     `python3 tools/batch_Read_Hex.py -d /media/sdcard -n`
     `python3 tools/batch_Read_Hex.py -d /media/sdcard -p "231018[0-9]{2}\\.BIN"`
@@ -35,13 +36,18 @@ def find_bin_files(directory, pattern=DEFAULT_PATTERN) -> list:
     )
 
 
-def batch_import(bin_files) -> list:
-    """Run hex2influx.py on each file. Returns the files that failed."""
+def batch_import(bin_files, dbc_set=None) -> list:
+    """Run hex2influx.py on each file. Returns the files that failed.
+
+    dbc_set: named DBC set for hex2influx.py to decode with, which checks it
+    (default: dbc_default_set in Receiver/config.yml)."""
+    options = [] if dbc_set is None else ["--dbc-set", dbc_set]
     failed = []
     for bin_file in bin_files:
         print(f"Importing {bin_file}")
         # run with the same Python (and so the same virtual environment) as this script
-        result = sp.run([sys.executable, str(HEX2INFLUX), "-i", str(bin_file)])
+        result = sp.run(
+            [sys.executable, str(HEX2INFLUX), "-i", str(bin_file), *options])
         if result.returncode != 0:
             failed.append(bin_file)
     return failed
@@ -76,6 +82,12 @@ def main(argv=None) -> int:
         action="store_true",
         help="Only list the files that would be imported",
     )
+    parser.add_argument(
+        "-s",
+        "--dbc-set",
+        help="DBC set to decode with, from dbc_sets in Receiver/config.yml "
+             "(default: dbc_default_set)",
+    )
     args = parser.parse_args(argv)
 
     if not Path(args.directory).is_dir():
@@ -91,7 +103,7 @@ def main(argv=None) -> int:
         return 0
 
     time_start = time()
-    failed = batch_import(bin_files)
+    failed = batch_import(bin_files, args.dbc_set)
     print(
         f"\n{len(bin_files) - len(failed)} of {len(bin_files)} files imported "
         f"in {time() - time_start:.1f} seconds."

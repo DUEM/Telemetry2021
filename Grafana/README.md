@@ -1,6 +1,6 @@
 # Peri Grafana dashboards
 
-_The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race Engineer), converted to read the InfluxDB data written by the receiver on the `PERI-PRODUCTION` branch instead of the `ESC-CODE` branch, and corrected for Peri's CAN data as recorded at iESC 2026; plus a Telemetry Board dashboard (December 2026) for the telemetry board's own status and GPS messages._
+_The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race Engineer), converted to read the InfluxDB data written by the receiver on the `PERI-PRODUCTION` branch instead of the `LEGACY-ESC-CODE` branch, and corrected for Peri's CAN data as recorded at iESC 2026; plus a Telemetry Board dashboard (December 2026) for the telemetry board's own status and GPS messages._
 
 | File | What it is |
 |---|---|
@@ -10,7 +10,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 | `build_weather_dashboard.py` | Generates `Peri - Weather.json`: edit it, not the JSON, then run `python3 build_weather_dashboard.py .` |
 | `update_dashboards.py` | Imports (or updates) all the `Peri - *.json` dashboards into Grafana in one go: see [Updating all the dashboards at once](#updating-all-the-dashboards-at-once) |
 | `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json`, the "Telemetry board" row of Race Engineer, and the [flag lines](#flags): edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` It makes every panel of both, including the GpsPosition latitude and longitude and the Bandwidth row. |
-| (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
+| (on the `LEGACY-ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on LEGACY-ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
 
 **Panel names** give the unit and where the data comes from, as `Name (unit) – Source`. The sources are **GPS**, **Orion/BMS**, **Tritium/MotorController** and **MPPT** (the car's devices), **Driver controls**, **Telemetry board** (its own status messages) and **Receiver** (the receiver's radio and CAN bus load measurements). Legend entries carry the source in brackets, e.g. `Pack voltage (Orion/BMS)`. Counts, flags and states have no unit.
@@ -19,7 +19,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 
 The two branches write the same vehicle data to InfluxDB in different shapes:
 
-| | ESC-CODE | This branch |
+| | LEGACY-ESC-CODE | This branch |
 |---|---|---|
 | Measurement | one per signal, e.g. `Bus Voltage 22`, `Pack SOC` | one per CAN message, `<Source>/<Item>`, e.g. `Orion/PackParameters` |
 | Field | always `Float_value` | the signal name, e.g. `PackSoc` |
@@ -28,7 +28,7 @@ The two branches write the same vehicle data to InfluxDB in different shapes:
 
 So every query was rewritten. The mapping used:
 
-| ESC-CODE measurement | This branch: measurement | field |
+| LEGACY-ESC-CODE measurement | This branch: measurement | field |
 |---|---|---|
 | `Bus Voltage 22`, `Bus Current 22` | `Tritium/BusMeasurement` | `BusVoltage`, `BusCurrent` |
 | `Motor Velocity 22` | `Tritium/Velocity` | `MotorVelocity` |
@@ -48,7 +48,7 @@ The motor controller queries are written as patterns such as `FROM /^Tritium\/Bu
 
 ### One motor controller
 
-The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one: there is no second controller in any of the 16 recordings in `DUSC/data/received/BIN` (August to November 2026), nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in [`Grafana/` on the ESC-CODE branch](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana) as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
+The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one: there is no second controller in any of the 16 recordings in `DUSC/data/received/BIN` (August to November 2026), nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in [`Grafana/` on the LEGACY-ESC-CODE branch](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE/Grafana) as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
 
 ### Battery power and solar power: signs
 
@@ -62,7 +62,7 @@ The ESC dashboards had `Orion power - controller power`, which has the opposite 
 
 ## Telemetry Board dashboard
 
-Shows the telemetry board itself, from its own messages in `dbc/Telemetry.dbc` (CAN IDs 0xF6, 0xF7, 0xFA, 0xFB and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 5 minutes.
+Shows the telemetry board itself, from its own messages in `dbc/peri-WSC-2027/telemetry.dbc` (CAN IDs 0xF6, 0xF7, 0xFA, 0xFB and 0x111) and the receiver's `ERROR/...` measurements. It refreshes every second and shows the last 5 minutes.
 
 | Row | Panels | What to look for |
 |---|---|---|
@@ -135,7 +135,7 @@ The dashboards no longer contain the ESC Grafana's data source ID (which would n
 * **Speeds** are calculated from motor rpm as `rpm x 3.6 x 0.558 x 3.141 / 60` (km/h, for a 0.558 m wheel). The recordings confirm that the motor controller is set up with the same wheel size, so `Tritium/Velocity` field `VehicleVelocity` (m/s) could be used directly instead.
 * **Pack voltage scales** are for Peri's pack as of December 2026: **35 cells in series, 2.45 to 4.45 V per cell**, so 85.75 to 155.75 V (gauges 80 to 160 V). Warning colours: red below 85.75 V (2.45 V per cell) or above 154 V (4.4 V per cell), orange below 98 V (2.8 V per cell); the cell voltage panels use the same levels per cell. The iESC 2026 recordings had 30 cells (about 126 V full); the 14 December 2026 car test read 148 to 150 V at 95 % charge (4.28 V per cell). If the pack changes, change these and **Battery, Minimum pack voltage, 35 × lowest cell** (lowest cell voltage x 35).
 * **Battery, Temperatures (°C)** mixes the motor controller heatsink temperature with battery temperatures, on a 0 to 80 °C scale with their own limits (battery 43.5 / 55 °C, heatsink 70 / 85 °C). Check these limits against the cells' and the WaveSculptor's ratings.
-* **Orion BMS profile of 15 December 2026** (`dbc/Orion.dbc`, from `Orion_CANBUS_20261215_2.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are now sent as **2 bytes**, so the cell voltage panels show real values. The profile before it sent them as 1 byte (at most 0.0255 V); the panels (Battery; Lowest cell voltage on Electrical) leave out readings below 1 V, so for recordings made with it they show "No valid data". Check on the car: the temperatures (now 2 bytes, decoded as signed), pack current (signed), pack power, and the new `FanSpeed`, `PackHealth` and `TotalPackCapacity` (Orion.dbc says why each needs checking). All three Orion messages now come every 504 ms (pack summary 200 ms before).
+* **Orion BMS profile of 15 December 2026** (`dbc/peri-WSC-2027/orion.dbc`, from `Orion_CANBUS_20261215_2.dbc`): the cell voltages (`HighCellVoltage`, `LowCellVoltage`) are now sent as **2 bytes**, so the cell voltage panels show real values. The profile before it sent them as 1 byte (at most 0.0255 V); the panels (Battery; Lowest cell voltage on Electrical) leave out readings below 1 V, so for recordings made with it they show "No valid data". Check on the car: the temperatures (now 2 bytes, decoded as signed), pack current (signed), pack power, and the new `FanSpeed`, `PackHealth` and `TotalPackCapacity` (orion.dbc says why each needs checking). All three Orion messages now come every 504 ms (pack summary 200 ms before).
 * The BMS internal temperature (`InternalTemperature`) and the discharge current limit (`PackDcl`) are no longer sent, so the Battery temperature panels no longer show the BMS internal temperature.
 
 ## Checks
@@ -226,16 +226,16 @@ _The November 2026 entries were first generated from `.changes.json` by the conv
 * Checked against the driver controls code (DriverControlsCode, `BWSC2027` branch, December 2026). Battery warning levels: cell voltages orange below 2.8 V and red above 4.4 V per cell (were 3.0 V and 4.45 V), pack voltages orange below 98 V and red above 154 V (were 105 V and 155.75 V); battery temperature 43.5 °C (Temperatures bar gauge orange, Cell temperatures graph red; was 45 °C). The driver controls' own battery warning is still below 2.75 V or above 4.45 V per cell, or above 45 °C. Electrical Set dial current gauges 0 to 130 % (the dial reaches 100 % at an analogue reading of 800 of 1023, so it can read up to 128 %; the motor current sent is capped at 100 %). Race Strategy Set speed gauge 0 to 140 km/h (the speed dial can set up to about 138 km/h). In the DBC: dial current range to 1.28, power command (0x102) sent every 100 ms and the dial message (0x500) every 1 s
 * Limits set from normal running in the 14 December 2026 car test and Peri's motor (a Marand solar car motor, 1,800 W and 80 A maximum). Telemetry Board and Race Engineer: CAN overflows stat is now per minute over the time range (orange from 4, red from 10; it was a total, red from 1, so it was always red); Longest loop stat and graph orange from 30 ms and red from 50 ms (were 10 / 20 ms, which normal SD card writes of up to 20 ms always reached); Radio bandwidth and CAN bus load graphs use the same limits as their stats (70 / 90 % of 11.25 kB/s, 50 / 70 % of 122 kbit/s) instead of 10 / 20. Electrical: Set dial current gauges 0 to 125 %, yellow from 90 % (was from 64 %, below the normal 66 % median); Phase B current gauge 0 to 100 A, yellow from 60 A, red from 80 A (was yellow from 30 A, which normal driving reached), and the phase B axis on the set dial current graph to 100 A (was 62.5 A); Motor controller power gauge −1000 to 2000 W, blue below 0, orange from 1500 W, red from 1800 W, and its graph −1000 to 2000 W (both were ±5000 W); Battery power gauge −2000 to 2000 W; speed graph thresholds in order (orange 80, red 90 km/h). Race Strategy: Motor controller power stat and graph orange from 1500 W, red from 1800 W (were red from 8000 W); Set speed gauge 0 to 100 km/h (red from 80); Session Distance (today) no longer turns red at 80 km
 * Battery, for the December 2026 Orion BMS profile: Temperatures and Cell temperatures no longer show the BMS internal temperature (no longer sent); new Charge current limit and Pack power stats beside the state of charge graph; new "Which sensors and cells" row with the hottest and coldest temperature sensor, the highest and lowest cell, and the charge current limit and pack power over time. The cell voltage panels (Battery, Electrical) say in their descriptions that the profile sends cell voltages as 1 byte
-* Orion pack current and pack power labelled **(-ve = discharging/driving)**: Electrical's Battery power gauge (title and value), the battery power line of "Solar and battery power", and the pack current queries behind them; Battery's Pack power stat and the pack power line of "Charge current limit and pack power", whose right axis can now go below 0. New **Pack current (A) (-ve = discharging/driving)** stat and graph on Battery, above the "Relays and energy" row (orange while discharging, green while charging). Pack power is now decoded signed (dbc/Orion.dbc), so a discharge shows as negative instead of about 25 kW
+* Orion pack current and pack power labelled **(-ve = discharging/driving)**: Electrical's Battery power gauge (title and value), the battery power line of "Solar and battery power", and the pack current queries behind them; Battery's Pack power stat and the pack power line of "Charge current limit and pack power", whose right axis can now go below 0. New **Pack current (A) (-ve = discharging/driving)** stat and graph on Battery, above the "Relays and energy" row (orange while discharging, green while charging). Pack power is now decoded signed (dbc/orion.dbc), so a discharge shows as negative instead of about 25 kW
 * Race Strategy and Race Engineer: flags added on the laptop drawn as lines on the graphs (see [Flags](#flags))
 
 **All dashboards**
 
-* HighCellVoltage: removed the dashboards' own scaling (/10000): the receiver now stores HighCellVoltage already scaled (dbc/Orion.dbc)
-* LowCellVoltage: removed the dashboards' own scaling (/10000): the receiver now stores LowCellVoltage already scaled (dbc/Orion.dbc)
-* PackCurrent: removed the dashboards' own scaling (/10): the receiver now stores PackCurrent already scaled (dbc/Orion.dbc)
-* PackInstVoltage: removed the dashboards' own scaling (/10): the receiver now stores PackInstVoltage already scaled (dbc/Orion.dbc)
-* PackSoc: removed the dashboards' own scaling (*0.5): the receiver now stores PackSoc already scaled (dbc/Orion.dbc)
+* HighCellVoltage: removed the dashboards' own scaling (/10000): the receiver now stores HighCellVoltage already scaled (dbc/orion.dbc)
+* LowCellVoltage: removed the dashboards' own scaling (/10000): the receiver now stores LowCellVoltage already scaled (dbc/orion.dbc)
+* PackCurrent: removed the dashboards' own scaling (/10): the receiver now stores PackCurrent already scaled (dbc/orion.dbc)
+* PackInstVoltage: removed the dashboards' own scaling (/10): the receiver now stores PackInstVoltage already scaled (dbc/orion.dbc)
+* PackSoc: removed the dashboards' own scaling (*0.5): the receiver now stores PackSoc already scaled (dbc/orion.dbc)
 
 * Queries rewritten for this branch's measurements and fields (see the mapping table), as raw InfluxQL.
 * Data source set to an import-time choice (`${DS_INFLUXDB}`) instead of the ESC Grafana's data source ID `fdx3aaap0s5q8c`.

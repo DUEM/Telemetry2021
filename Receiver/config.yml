@@ -142,10 +142,26 @@ flagTypes:
   - Weather
   - Other
 
-# CAN database files used to decode the messages, in dbc_folder
+# CAN database files used to decode the messages, as named sets: one for each
+# car and event, called CAR-EVENT-DATE (see dbc/README.md). File names are
+# relative to dbc_folder.
 dbc_folder: dbc
-dbc_files:
-  - wavesculptor_22.dbc
-  - MPPT.dbc
-  - Telemetry.dbc
-  - Orion.dbc
+# The set used unless a run asks for another by name, e.g.
+# ./RunTelem.sh --dbc-set shrody-WSC-2023
+dbc_default_set: peri-WSC-2027
+dbc_sets:
+  peri-WSC-2027:
+    - peri-WSC-2027/wavesculptor_22.dbc
+    - peri-WSC-2027/MPPT.dbc
+    - peri-WSC-2027/telemetry.dbc
+    - peri-WSC-2027/orion.dbc
+  ortus-ESC-2026:
+    - ortus-ESC-2026/wavesculptor_22.dbc
+    - ortus-ESC-2026/MPPT.dbc
+    - ortus-ESC-2026/telemetry.dbc
+    - ortus-ESC-2026/orion.dbc
+  shrody-WSC-2023:
+    - shrody-WSC-2023/wavesculptor_22.dbc
+    - shrody-WSC-2023/MPPT.dbc
+    - shrody-WSC-2023/telemetry.dbc
+    - shrody-WSC-2023/orion.dbc

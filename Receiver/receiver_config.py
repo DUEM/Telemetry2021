@@ -9,7 +9,7 @@ so that tests can monkeypatch them (see Tests/test_config_binding.py).
 """
 
 from pathlib import Path
-from typing import List, NamedTuple
+from typing import Dict, List, NamedTuple, Optional
 
 import yaml
 
@@ -70,7 +70,8 @@ _SETTINGS = {
     "weatherRainMapSpacing": float,
     "flagTypes": List[str],
     "dbc_folder": "path",
-    "dbc_files": List[str],
+    "dbc_default_set": str,
+    "dbc_sets": Dict[str, List[str]],
 }
 
 _TYPE_NAMES = {str: "text", int: "a whole number", float: "a number", bool: "true or false"}
@@ -101,6 +102,14 @@ def _check(value, expected, where):
         if not isinstance(value, list) or not value:
             raise ConfigError(f"{where} must be a list of names, one per line starting with '- '")
         return [_check(item, str, f"{where} item {i + 1}") for i, item in enumerate(value)]
+    if expected == Dict[str, List[str]]:
+        if not isinstance(value, dict):
+            raise ConfigError(f"{where} must be named lists of files")
+        return {
+            _check(name, str, f"{where} name"):
+                _check(files, List[str], f"{where}.{name}")
+            for name, files in value.items()
+        }
     # bool is a kind of int in Python, so check it separately
     ok = (
         isinstance(value, bool)
@@ -140,6 +149,11 @@ def load_config(path=CONFIG_FILE) -> dict:
     try:
         if not isinstance(raw, dict):
             raise ConfigError("expected one 'name: value' setting per line")
+        if "dbc_files" in raw:  # a config.yml from before dbc_default_set
+            raise ConfigError(
+                "dbc_files is no longer a setting: list its files as a named "
+                "set in dbc_sets, and give that name in dbc_default_set"
+            )
         _check_names(raw, _SETTINGS)
         settings = {name: _check(raw[name], kind, name) for name, kind in _SETTINGS.items()}
         for name in ("influxBatchSeconds", "influxBatchPoints", "influxTimeout",
@@ -156,14 +170,32 @@ def load_config(path=CONFIG_FILE) -> dict:
             raise ConfigError(f"weatherRainMapSpacing must be 1 to 50 km, not {raw['weatherRainMapSpacing']!r}")
         if settings["weatherRainMapInterval"] < 300:
             raise ConfigError(f"weatherRainMapInterval must be at least 300 s, not {raw['weatherRainMapInterval']!r}")
+        dbc_set_files(settings)  # the default set must be in dbc_sets
     except ConfigError as e:
         raise ConfigError(f"{path}: {e}") from None
     # the output folders are always inside sessionLogsFolder
     for name, kind in _SETTINGS.items():
         if kind == "subfolder":
             settings[name] = settings["sessionLogsFolder"] / settings[name]
-    settings["dbc_files"] = [settings["dbc_folder"] / name for name in settings["dbc_files"]]
+    settings["dbc_sets"] = {
+        name: [settings["dbc_folder"] / file for file in files]
+        for name, files in settings["dbc_sets"].items()
+    }
     return settings
+
+
+def dbc_set_files(config: dict, name: Optional[str] = None) -> List[Path]:
+    """The files of one named DBC set in `config` (from load_config).
+
+    No name gives the default set, dbc_default_set. Raises ConfigError, listing
+    the sets there are, if there is no set with that name.
+    """
+    if name is None:
+        name = config["dbc_default_set"]
+    if name not in config["dbc_sets"]:
+        known = ", ".join(config["dbc_sets"])
+        raise ConfigError(f"no DBC set called {name!r}: choose from {known}")
+    return config["dbc_sets"][name]
 
 
 _settings = load_config()
@@ -217,6 +249,22 @@ weatherRainMapSpacing: float = _settings["weatherRainMapSpacing"]
 # Types of flag that can be added on the laptop (see Receiver/flag_screen.py)
 flagTypes: List[str] = _settings["flagTypes"]
 
-# CAN database files (full paths)
+# CAN database files: the named sets, and the name and files (full paths) of
+# the set in use for this run
 dbc_folder: Path = _settings["dbc_folder"]
-dbc_files: List[Path] = _settings["dbc_files"]
+dbc_default_set: str = _settings["dbc_default_set"]
+dbc_sets: Dict[str, List[Path]] = _settings["dbc_sets"]
+dbc_set: str = dbc_default_set
+dbc_files: List[Path] = dbc_set_files(_settings)
+
+
+def use_dbc_set(name: Optional[str] = None) -> None:
+    """Decode with one named DBC set for the rest of this run (default:
+    dbc_default_set).
+
+    Call it before anything that decodes is created: the parser, the GPS clock
+    and the CAN bus load each read dbc_files when they start.
+    """
+    global dbc_set, dbc_files
+    dbc_files = dbc_set_files(_settings, name)
+    dbc_set = dbc_default_set if name is None else name

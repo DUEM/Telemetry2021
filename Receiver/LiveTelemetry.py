@@ -10,6 +10,7 @@ from Receiver.serial_port import DEFAULT_BAUD, describe_port, list_serial_ports,
 from Receiver.telemetry_storer import car_time, store_data, store_flag, store_receiver_stats, end_session
 from Receiver.weather_forecast import start_in_background as start_weather_forecast
 from Receiver.xbee_at import XBeeError, describe_link_counters, read_link_counters, reset_link_counters
+import argparse
 import atexit
 import errno
 import logging
@@ -567,7 +568,42 @@ def print_xbee_counters(connection, reset, seconds):
     print(describe_link_counters(counters, since_reset=bool(reset), seconds=seconds))
 
 
+def parse_arguments(argv=None):
+    """The receiver's command line options (RunTelem.sh passes them on)."""
+    parser = argparse.ArgumentParser(
+        prog="Receiver.LiveTelemetry",
+        description="Receive, decode and store live telemetry. The settings "
+                    "are in Receiver/config.yml.",
+    )
+    parser.add_argument(
+        "-s",
+        "--dbc-set",
+        help="DBC set to decode with, from dbc_sets in Receiver/config.yml "
+             f"(default: {receiver_config.dbc_default_set})",
+        choices=list(receiver_config.dbc_sets),
+    )
+    return parser.parse_args(argv)
+
+
+def choose_dbc_set(name=None):
+    """Use one DBC set for the whole run, and say which.
+
+    Before the questions, so that the warning is seen before the InfluxDB
+    database is chosen. Not asked for or saved as a last used setting, so an
+    old car's set is never used by accident."""
+    receiver_config.use_dbc_set(name)
+    logger = logging.getLogger(__name__)
+    logger.info("Decoding with DBC set %s", receiver_config.dbc_set)
+    if receiver_config.dbc_set != receiver_config.dbc_default_set:
+        logger.warning(
+            "This is not the default set (%s). Its units and names can "
+            "differ: if InfluxDB is on, use a separate database.",
+            receiver_config.dbc_default_set,
+        )
+
+
 if __name__ == "__main__":
+    choose_dbc_set(parse_arguments().dbc_set)
     # before the Ctrl-C handler is installed, so Ctrl-C at a question still quits
     try:
         serialConnection = open_serial_port(prompt_settings())

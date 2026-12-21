@@ -1,6 +1,6 @@
 """Build 'Peri - Telemetry Board.json' and add a board-health row to Race Engineer.
 
-Reads only the telemetry board's own messages (dbc/Telemetry.dbc) and the
+Reads only the telemetry board's own messages (telemetry.dbc) and the
 receiver's ERROR measurements, as written by the PERI-PRODUCTION receiver.
 
     python3 build_telemetry_dashboard.py .

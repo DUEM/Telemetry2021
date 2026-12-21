@@ -30,7 +30,7 @@ def test_store_data_nrt(monkeypatch, tmp_path, run_in_receiver, nrt_bytes):
         "Orion",
         {
             "PackCurrent": 0,
-            "PackInstVoltage": 1179 * 0.1,  # raw x scale in dbc/Orion.dbc
+            "PackInstVoltage": 1179 * 0.1,  # raw x scale in orion.dbc
             "PackSoc": 148 * 0.5,
             "RelayState": 75,
             "FanSpeed": 54,  # byte 7: the Orion checksum in this iESC 2026 recording
@@ -114,7 +114,7 @@ def test_store_data_mppt(monkeypatch, tmp_path, run_in_receiver, mppt_bytes):
         "Javed",
         "Mppt",
         {
-            "VoltageIn": 508 * 0.15049,  # raw * scale in dbc/MPPT.dbc
+            "VoltageIn": 508 * 0.15049,  # raw * scale in MPPT.dbc
             "CurrentIn": 121 * 0.00872,
             "VoltageOut": 612,
             "AmbientTemperature": 20,
@@ -132,7 +132,7 @@ def test_store_data_mppt(monkeypatch, tmp_path, run_in_receiver, mppt_bytes):
         "Woof",
         "Mppt",
         {
-            "VoltageIn": 450 * 0.15049,  # raw * scale in dbc/MPPT.dbc
+            "VoltageIn": 450 * 0.15049,  # raw * scale in MPPT.dbc
             "CurrentIn": 121 * 0.00872,
             "VoltageOut": 614,
             "AmbientTemperature": 20,
