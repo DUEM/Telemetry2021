@@ -1,6 +1,6 @@
 # Peri Grafana dashboards
 
-_The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race Engineer), converted to read the InfluxDB data written by the receiver on the `PERI-PRODUCTION` branch instead of the `ESC-CODE` branch, and corrected for Peri's CAN data as recorded at iESC 2026; plus a Telemetry Board dashboard (December 2026) for the telemetry board's own status and GPS messages._
+_The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race Engineer), converted to read the InfluxDB data written by the receiver on the `PERI-PRODUCTION` branch instead of the `LEGACY-ESC-CODE` branch, and corrected for Peri's CAN data as recorded at iESC 2026; plus a Telemetry Board dashboard (December 2026) for the telemetry board's own status and GPS messages._
 
 | File | What it is |
 |---|---|
@@ -10,7 +10,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 | `build_weather_dashboard.py` | Generates `Peri - Weather.json`: edit it, not the JSON, then run `python3 build_weather_dashboard.py .` |
 | `update_dashboards.py` | Imports (or updates) all the `Peri - *.json` dashboards into Grafana in one go: see [Updating all the dashboards at once](#updating-all-the-dashboards-at-once) |
 | `build_telemetry_dashboard.py` | Generates `Peri - Telemetry Board.json`, the "Telemetry board" row of Race Engineer, and the [flag lines](#flags): edit it, not those panels' JSON, then run `python3 build_telemetry_dashboard.py .` It makes every panel of both, including the GpsPosition latitude and longitude and the Bandwidth row. |
-| (on the `ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana), for comparison |
+| (on the `LEGACY-ESC-CODE` branch) | The ESC 2026 exports they were made from, unchanged, are in [`Grafana/` on LEGACY-ESC-CODE](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE/Grafana), for comparison |
 | `.changes.json` | Machine-readable log of the changes made by the original conversion script (November 2026). It does not include the later changes (one motor controller, solar power sign, map default, scaling, December additions), which are listed under [Changes made](#changes-made) by hand |
 
 **Panel names** give the unit and where the data comes from, as `Name (unit) – Source`. The sources are **GPS**, **Orion/BMS**, **Tritium/MotorController** and **MPPT** (the car's devices), **Driver controls**, **Telemetry board** (its own status messages) and **Receiver** (the receiver's radio and CAN bus load measurements). Legend entries carry the source in brackets, e.g. `Pack voltage (Orion/BMS)`. Counts, flags and states have no unit.
@@ -19,7 +19,7 @@ _The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race 
 
 The two branches write the same vehicle data to InfluxDB in different shapes:
 
-| | ESC-CODE | This branch |
+| | LEGACY-ESC-CODE | This branch |
 |---|---|---|
 | Measurement | one per signal, e.g. `Bus Voltage 22`, `Pack SOC` | one per CAN message, `<Source>/<Item>`, e.g. `Orion/PackParameters` |
 | Field | always `Float_value` | the signal name, e.g. `PackSoc` |
@@ -28,7 +28,7 @@ The two branches write the same vehicle data to InfluxDB in different shapes:
 
 So every query was rewritten. The mapping used:
 
-| ESC-CODE measurement | This branch: measurement | field |
+| LEGACY-ESC-CODE measurement | This branch: measurement | field |
 |---|---|---|
 | `Bus Voltage 22`, `Bus Current 22` | `Tritium/BusMeasurement` | `BusVoltage`, `BusCurrent` |
 | `Motor Velocity 22` | `Tritium/Velocity` | `MotorVelocity` |
@@ -48,7 +48,7 @@ The motor controller queries are written as patterns such as `FROM /^Tritium\/Bu
 
 ### One motor controller
 
-The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one: there is no second controller in any of the 16 recordings in `DUSC/data/received/BIN` (August to November 2026), nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in [`Grafana/` on the ESC-CODE branch](https://github.com/DUEM/Telemetry2021/tree/ESC-CODE/Grafana) as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
+The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one: there is no second controller in any of the 16 recordings in `DUSC/data/received/BIN` (August to November 2026), nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in [`Grafana/` on the LEGACY-ESC-CODE branch](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE/Grafana) as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
 
 ### Battery power and solar power: signs
 

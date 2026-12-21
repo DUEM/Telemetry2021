@@ -5,10 +5,9 @@ name: Pytest
 
 on:
   # Only run when Python code, test data or dependencies change (not for
-  # firmware or docs), on the former default branch nick-22Library and on PERI-PRODUCTION.
+  # firmware or docs), on PERI-PRODUCTION.
   push:
     branches:
-      - nick-22Library
       - PERI-PRODUCTION
     paths:
       - "Receiver/**"
