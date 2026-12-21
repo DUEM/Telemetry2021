@@ -1886,7 +1886,7 @@ SELECT "Reserved" FROM "Tritium/SlipSpeedMeasurement" WHERE time > now() - 1h
 
 ### DialCurrent (0x500)
 
-Current dial setting from the driver controls (DriverSetCurrent in the ESC-CODE decode sheet). Seen in Tests/data/NRT.BIN.
+Current dial setting from the driver controls (DriverSetCurrent in the LEGACY-ESC-CODE decode sheet). Seen in Tests/data/NRT.BIN.
 
 | | |
 |---|---|

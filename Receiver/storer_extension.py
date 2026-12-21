@@ -476,7 +476,7 @@ class BinStorer(StorerExtension):
 
     Writes every frame exactly as it arrived from the radio, each followed by
     the end of frame marker 0x7E, so the file has the same format as the SD
-    card log on the vehicle (and the ESC-CODE receiver's BIN files). Frames
+    card log on the vehicle (and the LEGACY-ESC-CODE receiver's BIN files). Frames
     that fail their CRC or have an unknown CAN ID are kept too. The file can
     be decoded later with tools/hex2csv.py or tools/hex2influx.py, or replayed
     through a virtual serial port (see the receiver README).
