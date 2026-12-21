@@ -22,7 +22,8 @@ File nmeaFile; // raw GPS NMEA stream, same YYMMDDNN name as dataFile with .gps 
 // 2 ms or so while a burst of CAN frames is arriving (at 125 kbit/s a frame
 // takes about 1 ms). A write to the SD card can take several ms, so writing
 // each frame to the card as it arrived lost about 3% of frames on the car
-// (WaveSculptor bursts: 4 to 16% of some messages, 12 Dec 2026).
+// (WaveSculptor bursts: 4 to 16% of some messages, 12 Dec 2026; the older
+// firmware in the iESC 2026 and WSC 2023 logs lost about 30% of them).
 //
 // So both log files are collected in RAM and written to the card in whole
 // 512-byte blocks by serviceSDLogs(), called from loop(), and only:
@@ -49,7 +50,7 @@ File nmeaFile; // raw GPS NMEA stream, same YYMMDDNN name as dataFile with .gps 
 // counted in sdForcedWrites. Cost: the frames still in RAM (up to about 1 s
 // of CAN frames, and up to about 7 s of NMEA) are lost if the power goes.
 #define SD_BLOCK_SIZE 512
-#define CAN_LOG_BLOCKS 3    // 1.5 kB: about 1 s of CAN frames at 1.4 kB/s
+#define CAN_LOG_BLOCKS 3    // 1.5 kB: about 0.7 s of CAN frames at 2.1 kB/s (16 Dec 2026, BMS on)
 #define NMEA_LOG_BLOCKS 2   // 1 kB: about 7 s of NMEA at 140 B/s
 #define SD_FLUSH_MAX_WAIT_MS 2000  // flush anyway if no quiet moment comes for this long
 

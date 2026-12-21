@@ -36,11 +36,12 @@ extern CANHelper::CanMsgHandler CANHandler;
 // of some motor controller messages were lost on the car. Now sendMessage()
 // only copies the frame into this queue, and serviceXBee() moves as much as
 // the serial send buffer has room for, without waiting. 512 bytes holds about
-// 28 frames, plenty for a burst; the average rate (about 60 frames/s, 1.1 kB/s)
-// is about a tenth of what the link can send, so the queue empties between
-// bursts. If it is ever full, the whole new frame is left out of the radio
-// stream (never part of one) and counted in xbeeDrops; it is still written
-// to the SD card.
+// 28 frames, plenty for a burst; the average rate (about 115 frames/s,
+// 2.1 kB/s, with the BMS on, 16 Dec 2026) is about a fifth of what the
+// 115200 baud serial line can send, so the queue empties between bursts.
+// If it is ever full, the whole new frame is left out of the radio stream
+// (never part of one) and counted in xbeeDrops; it is still written to the
+// SD card.
 #define XBEE_QUEUE_BYTES 512
 static uint8_t xbeeQueue[XBEE_QUEUE_BYTES];
 static uint16_t xbeeHead = 0;   // next byte to send
