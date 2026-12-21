@@ -35,14 +35,14 @@ from cantools.database import DecodeError
 from crccheck.crc import Crc16Modbus
 
 from Receiver.can_dbc_decoder import DbcDecoder
-from Receiver.telemetry_parser import GPS_TIME_MESSAGE, GPS_YEAR_SIGNAL
+from Receiver.telemetry_parser import GPS_TIME_AGE, GPS_TIME_MESSAGE, GPS_YEAR_SIGNAL
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
 
-# Seconds added to the GPS time in a TimeAndFix message: the average time
-# since the GPS second it shows began, from the board's timer alone (see above)
-GPS_TIME_AGE = 0.5
+# GPS_TIME_AGE (from telemetry_parser.py), in seconds, is added to the GPS time
+# in a TimeAndFix message: the average time since the GPS second it shows
+# began, from the board's timer alone (see above)
 
 # chrony's SOCK refclock sample (refclock_sock.c), in the machine's own layout:
 # struct timeval tv (long, long); double offset; int pulse; int leap; int _pad;

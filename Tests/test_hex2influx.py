@@ -37,7 +37,8 @@ def test_hex2influx_writes_decoded_points(monkeypatch, run_in_receiver):
     assert javed, "no Mppt/Javed points were decoded"
     # raw 586 * 0.15049 V per bit (MPPT.dbc)
     assert f"VoltageIn={586 * 0.15049}" in javed[0]
-    assert javed[0].endswith("1689689137000"), "timestamp is not epoch ms"
+    # 14:05:37 GPS time plus its average age of half a second (GPS_TIME_AGE)
+    assert javed[0].endswith("1689689137500"), "timestamp is not epoch ms"
 
     # the whole point of this tool is writing in batches rather than per line
     assert write_points.call_args[1]["protocol"] == "line"
