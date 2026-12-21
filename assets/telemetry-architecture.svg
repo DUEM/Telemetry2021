@@ -99,7 +99,7 @@
 <rect x="1230" y="765" width="180" height="60" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
 <text x="1320.0" y="790.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320.0" dy="0" font-weight="bold">Web browser</tspan><tspan x="1320.0" dy="18">dashboard UI</tspan></text>
 <rect x="1020" y="495" width="170" height="70" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="1105.0" y="516.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1105.0" dy="0" font-weight="bold">chrony</tspan><tspan x="1105.0" dy="18">laptop clock from GPS</tspan><tspan x="1105.0" dy="18">NTP server (Ethernet)</tspan></text>
+<text x="1105.0" y="516.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1105.0" dy="0" font-weight="bold">chrony</tspan><tspan x="1105.0" dy="18">time from GPS</tspan><tspan x="1105.0" dy="18">via NTP service</tspan></text>
 <rect x="1500" y="250" width="170" height="60" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="2" stroke-dasharray="6,4"/>
 <text x="1585.0" y="275.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1585.0" dy="0" font-weight="bold">RunTelem.sh</tspan><tspan x="1585.0" dy="18">shell launcher</tspan></text>
 <rect x="1500" y="370" width="170" height="60" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
@@ -155,7 +155,7 @@
 <rect x="1120.3" y="641.0" width="93.4" height="18" fill="#ffffff"/>
 <text x="1167" y="654.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1167" dy="0">laptop clock</tspan></text>
 <polyline points="1320,765 1320,680" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#a333333)"/>
-<rect x="1302.4" y="713.0" width="35.1" height="18" fill="#ffffff"/>
-<text x="1320" y="726.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320" dy="0">http</tspan></text>
+<rect x="1299.0" y="713.0" width="42.0" height="18" fill="#ffffff"/>
+<text x="1320" y="726.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="1320" dy="0">HTTP</tspan></text>
 <polyline points="1410,795 1455,795 1455,785 1500,785" fill="none" stroke="#d79b00" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#ad79b00)"/>
 </svg>
