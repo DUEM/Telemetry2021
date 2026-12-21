@@ -187,11 +187,11 @@ TITLES = {
     "GPS speed vs motor controller speed": "GPS speed vs motor controller speed (km/h) – GPS, Tritium/MotorController",
     "Satellites and fix": "Satellites and fix – GPS",
     "Board status over time": "Board status over time – Telemetry board",
-    "Radio bandwidth": "Radio bandwidth (kB/s) – Receiver",
+    "Radio bandwidth": "Radio bandwidth (kbit/s) – Receiver",
     "Radio link used": "Radio link used (%) – Receiver",
     "CAN bus load": "CAN bus load, estimated (kbit/s) – Receiver",
     "CAN bus used": "CAN bus used, estimated (%) – Receiver",
-    "Peak radio bandwidth": "Peak radio bandwidth (kB/s) – Receiver",
+    "Peak radio bandwidth": "Peak radio bandwidth (kbit/s) – Receiver",
     "Peak CAN bus load": "Peak CAN bus load, estimated (kbit/s) – Receiver",
     "Laptop clock vs GPS time": "Laptop clock − GPS time (s) – Receiver",
     "Laptop clock vs GPS time over time": "Laptop clock − GPS time over time (s) – Receiver",
@@ -419,8 +419,24 @@ def telemetry_dashboard():
 
 
 RADIO = '"Receiver/RadioLink"'
-RADIO_LIMIT = 11.25        # kB/s: what the 115200 baud serial line can carry
-CAN_LIMIT = 122.0703125    # kbit/s (1 kbit = 1024 bits): the 125,000 bit/s CAN bus
+# Every bandwidth is shown in kbit/s (1 kbit = 1000 bits), the unit used for the CAN bus and radio rates in the
+# docs. The receiver stores kilobytes (KilobytesPerSecond) and kilobits (CanBusEstimatedKilobitsPerSecond) of
+# 1024 bytes and 1024 bits, so the queries convert them.
+# (InfluxQL allows no arithmetic inside last(), mean() or max(), so it goes after them.)
+
+
+def radio_kbit(fn):
+    """fn ('last', 'max' or 'mean') of the radio bandwidth, kB/s (1024 bytes) converted to kbit/s."""
+    return f'{fn}("KilobytesPerSecond") * 8.192'
+
+
+def can_kbit(fn):
+    """fn of the estimated CAN bus load, kbit/s of 1024 bits converted to kbit/s."""
+    return f'{fn}("CanBusEstimatedKilobitsPerSecond") * 1.024'
+
+
+RADIO_LIMIT = 92.16    # kbit/s: the 115200 baud serial line, 10 bits per byte (11,520 bytes/s)
+CAN_LIMIT = 125        # kbit/s: the CAN bus
 RECORDED = (" Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the "
             "laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older "
             "receivers do not record it.")
@@ -432,43 +448,43 @@ def bandwidth_panels(y):
     can_th = (("orange", 0.5 * CAN_LIMIT), ("red", 0.7 * CAN_LIMIT))
     p = [row("Bandwidth: radio link and CAN bus", y)]
     y += 1
-    p.append(stat("Radio bandwidth", [(f'SELECT last("KilobytesPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
-                  0, y, unit="suffix: kB/s", decimals=2, th=thresholds(("red", None), ("green", 0.01), *radio_th),
-                  description="Kilobytes per second received from the XBee (1 kB = 1024 bytes). The 115200 baud "
-                              "serial line carries at most 11.25 kB/s. 0 means nothing is arriving." + RECORDED))
+    p.append(stat("Radio bandwidth", [(f'SELECT {radio_kbit("last")} FROM {RADIO} WHERE $timeFilter', None)],
+                  0, y, unit="suffix: kbit/s", decimals=1, th=thresholds(("red", None), ("green", 0.05), *radio_th),
+                  description="Kilobits per second received from the XBee (1 kbit = 1000 bits; every byte counted, "
+                              "whether or not its frame then passes the CRC check). The 115200 baud serial line "
+                              "carries at most 92.16 kbit/s of data. 0 means nothing is arriving." + RECORDED))
     p.append(stat("Radio link used",
-                  [(f'SELECT last("KilobytesPerSecond") / {RADIO_LIMIT} * 100 FROM {RADIO} WHERE $timeFilter', None)],
+                  [(f'SELECT {radio_kbit("last")} / {RADIO_LIMIT} * 100 FROM {RADIO} WHERE $timeFilter', None)],
                   4, y, unit="percent", decimals=1, th=thresholds(("green", None), ("orange", 70), ("red", 90)),
-                  description="Radio bandwidth as a percentage of the 11.25 kB/s the 115200 baud serial line can "
+                  description="Radio bandwidth as a percentage of the 92.16 kbit/s the 115200 baud serial line can "
                               "carry." + RECORDED))
-    p.append(stat("CAN bus load", [(f'SELECT last("CanBusEstimatedKilobitsPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
+    p.append(stat("CAN bus load", [(f'SELECT {can_kbit("last")} FROM {RADIO} WHERE $timeFilter', None)],
                   8, y, unit="suffix: kbit/s", decimals=2, th=thresholds(("green", None), *can_th),
-                  description="Estimated load on the car's CAN bus, kilobits per second (1 kbit = 1024 bits): the "
+                  description="Estimated load on the car's CAN bus, kilobits per second (1 kbit = 1000 bits): the "
                               "exact bus length of each frame received plus one full-length frame per CAN overflow "
                               "the board reports." + RECORDED))
     p.append(stat("CAN bus used",
-                  [(f'SELECT last("CanBusEstimatedKilobitsPerSecond") / {CAN_LIMIT} * 100 FROM {RADIO} WHERE $timeFilter', None)],
+                  [(f'SELECT {can_kbit("last")} / {CAN_LIMIT} * 100 FROM {RADIO} WHERE $timeFilter', None)],
                   12, y, unit="percent", decimals=1, th=thresholds(("green", None), ("orange", 50), ("red", 70)),
-                  description="Estimated CAN bus load as a percentage of the 125,000 bit/s bus (122.07 kbit/s in "
-                              "these units)." + RECORDED))
-    p.append(stat("Peak radio bandwidth", [(f'SELECT max("KilobytesPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
-                  16, y, unit="suffix: kB/s", decimals=2, th=thresholds(("green", None), *radio_th),
+                  description="Estimated CAN bus load as a percentage of the 125 kbit/s bus." + RECORDED))
+    p.append(stat("Peak radio bandwidth", [(f'SELECT {radio_kbit("max")} FROM {RADIO} WHERE $timeFilter', None)],
+                  16, y, unit="suffix: kbit/s", decimals=1, th=thresholds(("green", None), *radio_th),
                   description="Highest radio bandwidth over the selected time range." + RECORDED))
-    p.append(stat("Peak CAN bus load", [(f'SELECT max("CanBusEstimatedKilobitsPerSecond") FROM {RADIO} WHERE $timeFilter', None)],
+    p.append(stat("Peak CAN bus load", [(f'SELECT {can_kbit("max")} FROM {RADIO} WHERE $timeFilter', None)],
                   20, y, unit="suffix: kbit/s", decimals=2, th=thresholds(("green", None), *can_th),
                   description="Highest estimated CAN bus load over the selected time range." + RECORDED))
     y += 4
     p.append(timeseries("Radio bandwidth",
-                        [(f'SELECT mean("KilobytesPerSecond") FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
-                          "Radio (kB/s)")],
-                        0, y, 12, unit="suffix: kB/s", min_=0, th=thresholds(("green", None), *radio_th),
-                        description="Kilobytes per second received from the XBee. The serial line's limit (11.25 kB/s) "
+                        [(f'SELECT {radio_kbit("mean")} FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
+                          "Radio (kbit/s)")],
+                        0, y, 12, unit="suffix: kbit/s", min_=0, th=thresholds(("green", None), *radio_th),
+                        description="Kilobits per second received from the XBee. The serial line's limit (92.16 kbit/s) "
                                     "is far above what the car sends; dips to 0 are radio dropouts." + RECORDED))
     p.append(timeseries("CAN bus load",
-                        [(f'SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
+                        [(f'SELECT {can_kbit("mean")} FROM {RADIO} WHERE $timeFilter GROUP BY time($__interval) fill(none)',
                           "CAN bus (kbit/s)")],
                         12, y, 12, unit="suffix: kbit/s", min_=0, th=thresholds(("green", None), *can_th),
-                        description="Estimated CAN bus load. The bus runs at 122.07 kbit/s (125,000 bit/s)." + RECORDED))
+                        description="Estimated CAN bus load (1 kbit = 1000 bits). The bus runs at 125 kbit/s." + RECORDED))
     return p
 
 

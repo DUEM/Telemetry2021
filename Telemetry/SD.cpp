@@ -50,8 +50,8 @@ File nmeaFile; // raw GPS NMEA stream, same YYMMDDNN name as dataFile with .gps 
 // counted in sdForcedWrites. Cost: the frames still in RAM (up to about 1 s
 // of CAN frames, and up to about 7 s of NMEA) are lost if the power goes.
 #define SD_BLOCK_SIZE 512
-#define CAN_LOG_BLOCKS 3    // 1.5 kB: about 0.7 s of CAN frames at 2.1 kB/s (16 Dec 2026, BMS on)
-#define NMEA_LOG_BLOCKS 2   // 1 kB: about 7 s of NMEA at 140 B/s
+#define CAN_LOG_BLOCKS 3    // 1.5 kB: about 0.7 s of CAN frames at 16.4 kbit/s (16 Dec 2026, BMS on)
+#define NMEA_LOG_BLOCKS 2   // 1 kB: about 7 s of NMEA at 1.1 kbit/s
 #define SD_FLUSH_MAX_WAIT_MS 2000  // flush anyway if no quiet moment comes for this long
 
 struct BlockLog {
