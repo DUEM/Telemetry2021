@@ -43,6 +43,8 @@ def test_shipped_settings():
         extra = ("orion-thermister-expansion.dbc",) if name in ("peri-WSC-2027", "ortus-ESC-2026") else ()
         if name in ("ortus-ESC-2026", "shrody-WSC-2023"):
             extra += ("orion-diagnostics-tool.dbc",)
+        if name == "shrody-WSC-2023":
+            extra += ("wavesculptor-config-tool.dbc",)
         assert files == [folder / f for f in (
             "wavesculptor_22.dbc", "MPPT.dbc", "telemetry.dbc", "orion.dbc", *extra)]
         assert all(f.is_file() for f in files)

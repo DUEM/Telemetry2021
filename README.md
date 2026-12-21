@@ -194,7 +194,7 @@ Update the code as above (the `git submodule update --init` step is required, be
 │   │   ├── MPPT.dbc               (MPPTs and the board's MPPT poll requests)
 │   │   └── telemetry.dbc          (the board's own GPS and status messages)
 │   ├── ortus-ESC-2026/          (the same five files, plus orion-diagnostics-tool.dbc, for iESC 2026 recordings: --dbc-set ortus-ESC-2026)
-│   └── shrody-WSC-2023/         (the same four files, plus orion-diagnostics-tool.dbc, for WSC 2023 recordings: --dbc-set shrody-WSC-2023)
+│   └── shrody-WSC-2023/         (the same four files, plus orion-diagnostics-tool.dbc and wavesculptor-config-tool.dbc, for WSC 2023 recordings: --dbc-set shrody-WSC-2023)
 ├── tools                          (standalone scripts: python3 tools/<script>.py, see tools/README.md)
 │   ├── README.md                  (what each tool does; check_xbee_settings.py, compare_bins.py, csv_filter.py and track_video.py in full)
 │   ├── hex2csv.py                 (offline: SD card .BIN → CSV)

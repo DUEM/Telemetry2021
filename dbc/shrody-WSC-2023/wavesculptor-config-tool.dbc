@@ -1,0 +1,103 @@
+VERSION ""
+
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: Tritium ConfigTool Unknown
+
+BO_ 1554 WsConfigCommand: 8 ConfigTool
+ SG_ Command M : 0|8@1+ (1,0) [0|255] "" Tritium
+ SG_ TransferObject m7 : 16|8@1+ (1,0) [0|255] "" Tritium
+ SG_ TransferMode m7 : 24|8@1+ (1,0) [0|255] "" Tritium
+ SG_ TransferLength m7 : 32|16@1+ (1,0) [0|65535] "bytes" Tritium
+ SG_ TransferByte6 m7 : 48|8@1+ (1,0) [0|255] "" Tritium
+ SG_ TransferByte7 m7 : 56|8@1+ (1,0) [0|255] "" Tritium
+ SG_ BlockSize m1 : 16|16@1+ (1,0) [0|65535] "bytes" Tritium
+ SG_ TimeoutMs m1 : 32|16@1+ (1,0) [0|65535] "ms" Tritium
+ SG_ Retries m1 : 48|8@1+ (1,0) [0|255] "" Tritium
+ SG_ BlockAckDone m4 : 16|8@1+ (1,0) [0|255] "" Tritium
+ SG_ BlockAckToggle m4 : 40|8@1+ (1,0) [0|255] "" Tritium
+ SG_ Command8Value m8 : 16|16@1+ (1,0) [0|65535] "" Tritium
+ SG_ CloseValue m2 : 16|8@1+ (1,0) [0|255] "" Tritium
+ SG_ CommandByte2 m0 : 16|8@1+ (1,0) [0|255] "" Tritium
+ SG_ CommandByte3 m0 : 24|8@1+ (1,0) [0|255] "" Tritium
+ SG_ CommandByte4 m0 : 32|8@1+ (1,0) [0|255] "" Tritium
+ SG_ CommandByte5 m0 : 40|8@1+ (1,0) [0|255] "" Tritium
+ SG_ CommandByte6 m0 : 48|8@1+ (1,0) [0|255] "" Tritium
+ SG_ CommandByte7 m0 : 56|8@1+ (1,0) [0|255] "" Tritium
+
+BO_ 1556 WsConfigData: 8 Tritium
+ SG_ Sequence : 0|8@1+ (1,0) [0|255] "" ConfigTool
+ SG_ DataByte1 : 8|8@1+ (1,0) [0|255] "" ConfigTool
+ SG_ DataByte2 : 16|8@1+ (1,0) [0|255] "" ConfigTool
+ SG_ DataByte3 : 24|8@1+ (1,0) [0|255] "" ConfigTool
+ SG_ DataByte4 : 32|8@1+ (1,0) [0|255] "" ConfigTool
+ SG_ DataByte5 : 40|8@1+ (1,0) [0|255] "" ConfigTool
+ SG_ DataByte6 : 48|8@1+ (1,0) [0|255] "" ConfigTool
+ SG_ DataByte7 : 56|8@1+ (1,0) [0|255] "" ConfigTool
+
+BO_ 1776 Unknown6F0: 8 Unknown
+ SG_ Byte6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ Byte7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+CM_ BU_ ConfigTool "The WaveSculptor configuration software on a PC with a CAN adapter, connected to Shrody's CAN bus after the finish of WSC 2023 (27 October 2023, about 05:39 to 05:47 UTC, car stopped, high voltage bus off).";
+CM_ BU_ Unknown "Sender not known.";
+CM_ BO_ 1554 "WaveSculptor configuration command (motor controller base 0x600 + 0x12), from the configuration software. The WaveSculptor22 manual (TRI88.004 ver 4, Appendix C 18.5.1) documents this ID only for the Active Motor Change command, whose bytes 0 to 5 spell ACTMOT; none of these frames do. The configuration software uses it for an undocumented protocol that reads the controller's stored files in blocks, answered on 0x614. The layout here is inferred from the WSC 2023 logs (70 frames, all within 8 minutes on 27 October 2023), not from Tritium documents: treat the signal names as guesses. Multiplexed on Command (byte 0); byte 1 is always 0.";
+CM_ SG_ 1554 Command "Command code (byte 0), inferred: 7 start a transfer, 1 and 3 set the transfer parameters (1 and 3 are sent as a pair, usually just after 7), 4 acknowledge a block, 8 not known (sent near the end of long transfers), 2 end the transfer (sent twice, with 0 then 2). Other values decode as raw bytes.";
+CM_ SG_ 1554 TransferObject "Command 7: which stored object to read (0 to 3). Object 2 with mode 1 is the controller's configuration file (it starts with the text TRITIUM CONFIG FILE and has the motor slot names, e.g. Yellow and CSIRO surface).";
+CM_ SG_ 1554 TransferMode "Command 7: 1 for the long, block by block reads (with TransferLength 140 or 96), 2 for short reads of 1 to 8 bytes.";
+CM_ SG_ 1554 TransferLength "Command 7: number of bytes in each block (mode 1) or in the whole value (mode 2), little-endian.";
+CM_ SG_ 1554 TransferByte6 "Command 7: byte 6, 1 for block reads and 0 for short reads. Meaning not known.";
+CM_ SG_ 1554 TransferByte7 "Command 7: byte 7, usually 1. Meaning not known.";
+CM_ SG_ 1554 BlockSize "Commands 1 and 3: bytes per block, little-endian (7 for a short read, 140 or 96 for a block read).";
+CM_ SG_ 1554 TimeoutMs "Commands 1 and 3: probably a timeout, little-endian (1000, once 250).";
+CM_ SG_ 1554 Retries "Commands 1 and 3: probably a retry count (10, once 5).";
+CM_ SG_ 1554 BlockAckDone "Command 4: 0 while blocks follow, 1 after a short read (the transfer is complete).";
+CM_ SG_ 1554 BlockAckToggle "Command 4: 0 or 1, alternating from block to block: bit 7 of the Sequence of the block just received on 0x614 (0 for Sequence 0 to 19, 1 for 128 to 147).";
+CM_ SG_ 1554 Command8Value "Command 8: little-endian value (30, 96, 130, then 0). Meaning not known.";
+CM_ SG_ 1554 CloseValue "Command 2: 0 then 2. Meaning not known.";
+CM_ SG_ 1554 CommandByte2 "Any other command: byte 2, raw.";
+CM_ SG_ 1554 CommandByte3 "Any other command: byte 3, raw.";
+CM_ SG_ 1554 CommandByte4 "Any other command: byte 4, raw.";
+CM_ SG_ 1554 CommandByte5 "Any other command: byte 5, raw.";
+CM_ SG_ 1554 CommandByte6 "Any other command: byte 6, raw.";
+CM_ SG_ 1554 CommandByte7 "Any other command: byte 7, raw.";
+CM_ BO_ 1556 "WaveSculptor configuration data (motor controller base 0x600 + 0x14), the controller's answer to 0x612: 7 data bytes per frame. Not in the WaveSculptor22 manual; the layout is inferred from the WSC 2023 logs. A block of 140 bytes is 20 frames, Sequence 0 to 19, and the next block is numbered 128 to 147 (bit 7 toggles from block to block). Text is ASCII and numbers are mostly IEEE 754 floats, little-endian (e.g. 00 00 80 3f = 1.0). The board logged only some of these frames (sent every 2 to 3 ms, many Sequence numbers are missing), so the files cannot be put back together from the logs.";
+CM_ SG_ 1556 Sequence "Frame number within the block (bits 0 to 6) and the block toggle (bit 7): 0 to 19, then 128 to 147, and so on.";
+CM_ SG_ 1556 DataByte1 "Data byte 1 of 7 (raw; text and floats run across frames).";
+CM_ SG_ 1556 DataByte2 "Data byte 2 of 7 (raw).";
+CM_ SG_ 1556 DataByte3 "Data byte 3 of 7 (raw).";
+CM_ SG_ 1556 DataByte4 "Data byte 4 of 7 (raw).";
+CM_ SG_ 1556 DataByte5 "Data byte 5 of 7 (raw).";
+CM_ SG_ 1556 DataByte6 "Data byte 6 of 7 (raw).";
+CM_ SG_ 1556 DataByte7 "Data byte 7 of 7 (raw).";
+CM_ BO_ 1776 "Not identified: 29 frames in the WSC 2023 logs, in three bursts of 9 to 11 frames about 3 ms apart (27 October 2023, 05:39 to 05:43 UTC), shortly before the WaveSculptor configuration software read the controller on 0x612 and 0x614, so probably from the same tool or its CAN adapter. Bytes 0 to 5 are always 0 and byte 6 always 1.";
+CM_ SG_ 1776 Byte6 "Always 1.";
+CM_ SG_ 1776 Byte7 "50 to 77, rising within each burst. Meaning not known.";
+
+SG_MUL_VAL_ 1554 TransferObject Command 7-7;
+SG_MUL_VAL_ 1554 TransferMode Command 7-7;
+SG_MUL_VAL_ 1554 TransferLength Command 7-7;
+SG_MUL_VAL_ 1554 TransferByte6 Command 7-7;
+SG_MUL_VAL_ 1554 TransferByte7 Command 7-7;
+SG_MUL_VAL_ 1554 BlockSize Command 1-1, 3-3;
+SG_MUL_VAL_ 1554 TimeoutMs Command 1-1, 3-3;
+SG_MUL_VAL_ 1554 Retries Command 1-1, 3-3;
+SG_MUL_VAL_ 1554 BlockAckDone Command 4-4;
+SG_MUL_VAL_ 1554 BlockAckToggle Command 4-4;
+SG_MUL_VAL_ 1554 Command8Value Command 8-8;
+SG_MUL_VAL_ 1554 CloseValue Command 2-2;
+SG_MUL_VAL_ 1554 CommandByte2 Command 0-0, 5-6, 9-255;
+SG_MUL_VAL_ 1554 CommandByte3 Command 0-0, 5-6, 9-255;
+SG_MUL_VAL_ 1554 CommandByte4 Command 0-0, 5-6, 9-255;
+SG_MUL_VAL_ 1554 CommandByte5 Command 0-0, 5-6, 9-255;
+SG_MUL_VAL_ 1554 CommandByte6 Command 0-0, 5-6, 9-255;
+SG_MUL_VAL_ 1554 CommandByte7 Command 0-0, 5-6, 9-255;

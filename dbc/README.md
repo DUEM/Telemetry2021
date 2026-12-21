@@ -236,6 +236,16 @@ TODO: confirm the maximum motor current setting used at WSC 2023. `DriverSetCurr
 
 **Orion diagnostic frames.** As at iESC 2026, a diagnostic tool polled the Orion BMS for much of the race: 0x7EB, 0x7E3 and 0x7DF are 27 % of the frames in the SD card logs (4.07 million of 15.0 million). [orion-diagnostics-tool.dbc](shrody-WSC-2023/orion-diagnostics-tool.dbc), the iESC 2026 set's with the comments changed for Shrody (35 cells), decodes all of them with no errors (see [Orion diagnostic frames](#orion-diagnostic-frames-iesc-2026-and-wsc-2023)): pack voltage 110.7 to 139 V, cells 1, 13 and 25 from 3.07 to 4.05 V, and trouble codes P0A9C (battery thermistor fault) and P0AA6 (high voltage isolation fault). These are the only cell voltages in the logs: every 0x702 (`CellVoltages`) frame is the same 8 bytes, `a8 10 00 00 d8 00 00 90` (the unknown kind of 0x701 frame), not cell voltages.
 
+**WaveSculptor configuration software.** After the finish (27 October 2023, about 05:39 to 05:47 UTC, in Adelaide, car stopped, high voltage bus off at 13.3 V) someone connected the WaveSculptor configuration software and read the motor controller's stored files over CAN: 256 frames in Day6BINs/00000003.BIN. [wavesculptor-config-tool.dbc](shrody-WSC-2023/wavesculptor-config-tool.dbc) decodes them. The protocol is **not documented** by Tritium: the [WaveSculptor22 manual](https://nusolar.github.io/training-f23/pdfs/WaveSculptor22.pdf) (Appendix C 18.5.1) gives base + 0x12 only as the Active Motor Change command, whose bytes 0 to 5 spell `ACTMOT`, and none of these frames do. The layout below is inferred from these frames, so the signal names are guesses:
+
+| CAN ID | From | Layout (inferred) |
+|---|---|---|
+| 0x612 (base 0x600 + 0x12) `WsConfigCommand` | configuration software | byte 0 a command: 7 start a transfer (object 0 to 3, mode 1 block read or 2 short read, length), 1 and 3 transfer parameters (block size 7, 96 or 140 bytes, then probably a timeout of 1000 ms and 10 retries), 4 acknowledge a block (alternating 0 and 1), 8 not known, 2 end. All values little-endian. |
+| 0x614 (base 0x600 + 0x14) `WsConfigData` | WaveSculptor | byte 0 the frame number in the block (0 to 19, then 128 to 147 for the next block), bytes 1 to 7 data. A 140 byte block is 20 frames. |
+| 0x6F0 `Unknown6F0` | not known | 29 frames in three bursts just before the reads, bytes 0 to 5 always 0, byte 6 always 1, byte 7 from 50 to 77. Probably from the same tool or its CAN adapter. |
+
+Object 2 is the configuration file: it starts with the text `TRITIUM CONFIG FILE` and holds the motor slot names (`Yellow`, `CSIRO surface`) and settings as IEEE 754 floats, little-endian (e.g. `00 00 80 3f` = 1.0). The board logged only some of the 0x614 frames (they came every 2 to 3 ms and many frame numbers are missing), so the files cannot be put back together from the logs: the data bytes are left raw.
+
 Some units differ from the default files (e.g. `GpsSpeed`), so use a separate database if you import with this set: `hex2influx.py -d <database> --dbc-set shrody-WSC-2023`.
 
 ## Orion thermistor expansion module

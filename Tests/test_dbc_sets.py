@@ -314,3 +314,21 @@ def test_wsc_2023_decodes_the_orion_diagnostic_frames(can_id, data, name, expect
     result = TelemetryParser(CONFIG, WSC_2023).translate_msg(make_frame(can_id, bytes.fromhex(data)))
     assert result[0] == name
     assert {k: result[2][k] for k in expected} == pytest.approx(expected)
+
+
+# The WaveSculptor configuration software reading Shrody's motor controller after the WSC 2023 finish
+WSC_2023_WAVESCULPTOR_CONFIG = [
+    (0x612, "07 00 02 01 8c 00 01 01", "WsConfigCommand",
+     {"Command": 7, "TransferObject": 2, "TransferMode": 1, "TransferLength": 140}),
+    (0x612, "01 00 8c 00 e8 03 0a 00", "WsConfigCommand", {"Command": 1, "BlockSize": 140, "TimeoutMs": 1000, "Retries": 10}),
+    (0x612, "04 00 00 00 00 01 00 00", "WsConfigCommand", {"Command": 4, "BlockAckDone": 0, "BlockAckToggle": 1}),
+    (0x614, "00 54 52 49 54 49 55 4d", "WsConfigData", {"Sequence": 0, "DataByte1": ord("T"), "DataByte7": ord("M")}),
+    (0x6F0, "00 00 00 00 00 00 01 34", "Unknown6F0", {"Byte6": 1, "Byte7": 0x34}),
+]
+
+
+@pytest.mark.parametrize("can_id, data, name, expected", WSC_2023_WAVESCULPTOR_CONFIG)
+def test_wsc_2023_decodes_the_wavesculptor_configuration_frames(can_id, data, name, expected):
+    result = TelemetryParser(CONFIG, WSC_2023).translate_msg(make_frame(can_id, bytes.fromhex(data)))
+    assert result[0] == name
+    assert {k: result[2][k] for k in expected} == expected

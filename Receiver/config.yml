@@ -162,3 +162,4 @@ dbc_sets:
     - shrody-WSC-2023/telemetry.dbc
     - shrody-WSC-2023/orion.dbc
     - shrody-WSC-2023/orion-diagnostics-tool.dbc
+    - shrody-WSC-2023/wavesculptor-config-tool.dbc
