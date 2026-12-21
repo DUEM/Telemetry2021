@@ -61,7 +61,7 @@ BO_ 1809 MpptPollJaved: 0 Telemetry
 BO_ 1810 MpptPollWoof: 0 Telemetry
 
 
-CM_ BU_ Mppt "The two MPPTs (maximum power point trackers), named Javed and Woof. Each takes power from part of the solar array and converts it to charge the battery. TODO: add the MPPT make and model, and which part of Peri's solar array each MPPT (Javed, Woof) is connected to.";
+CM_ BU_ Mppt "The two MPPTs (maximum power point trackers), named Javed and Woof. Each takes power from part of the solar array and converts it to charge the battery. TODO: add the MPPT make and model, and which part of Shrody's solar array each MPPT (Javed, Woof) is connected to.";
 CM_ BU_ Telemetry "The telemetry board, which polls the MPPTs (see telemetry.dbc).";
 CM_ BO_ 1905 "Status of the MPPT named Javed, sent in reply to each MpptPollJaved request from the telemetry board (every mppt_update ms, Telemetry/config.txt).";
 CM_ SG_ 1905 VoltageIn "Voltage from the solar array into this MPPT (scaling from the MPPT datasheet, as previously applied in live_power.py).";

@@ -66,8 +66,9 @@ def test_the_whole_receiver_uses_the_chosen_set(caplog):
     frame = make_frame(0x602, BUS_DATA)
 
     def in_use():
+        # GpsPosition (0x0FB), not on the CAN bus, is only in the default set
         return (TelemetryParser().translate_msg(frame)[0],
-                GpsClock(False, "")._year_min, bool(CanBusLoad()._not_on_bus))
+                GpsClock(False, "")._year_min, 0x0FB in CanBusLoad()._not_on_bus)
 
     with caplog.at_level("INFO"):
         LiveTelemetry.choose_dbc_set()

@@ -183,7 +183,7 @@ Messages are decoded with [cantools](https://cantools.readthedocs.io/) from the 
 | [wavesculptor_22.dbc](../dbc/peri-WSC-2027/wavesculptor_22.dbc) | Tritium WaveSculptor motor controller, driver controls | motor, bus and status messages |
 | [orion.dbc](../dbc/peri-WSC-2027/orion.dbc) | Orion BMS | `PackParameters` (0x700), `CellTempsDCL` (0x701), `CellVoltages` (0x702) |
 | [MPPT.dbc](../dbc/peri-WSC-2027/MPPT.dbc) | MPPTs `Javed` and `Woof`, plus the board's MPPT poll requests | `Javed` (0x771), `Woof` (0x772), `MpptPollJaved` (0x711), `MpptPollWoof` (0x712) |
-| [telemetry.dbc](../dbc/peri-WSC-2027/telemetry.dbc) | The telemetry board itself | GPS `TimeAndFix` (0xF6), `SpeedAndAngle` (0xF7), `AltitudeAndSatellites` (0xFA), `GpsPosition` (0xFB), `SystemStatusMessages` (0x111); `Latitude` (0xF8) and `Longitude` (0xF9) in logs from before December 2026 only |
+| [telemetry.dbc](../dbc/peri-WSC-2027/telemetry.dbc) | The telemetry board itself | GPS `TimeAndFix` (0xF6), `SpeedAndAngle` (0xF7), `AltitudeAndSatellites` (0xFA), `GpsPosition` (0xFB), `SystemStatusMessages` (0x111); `Latitude` (0xF8) and `Longitude` (0xF9) in logs recorded with firmware from before 15 November 2026 only |
 
 **What every message and signal means, its unit and scaling, and what to query in Grafana:** see the generated [CAN signal reference (dbc/SIGNALS.md)](../dbc/SIGNALS.md). For an introduction to CAN and DBC files, and how this documentation is maintained, see [dbc/README.md](../dbc/README.md).
 
@@ -192,10 +192,10 @@ How a DBC entry maps to the output:
 * The message name (`BO_ <id> <name>`) becomes the **Item**, e.g. `PackParameters`.
 * The message's sender (the last word of the `BO_` line) becomes the **Source**, e.g. `Orion`.
 * Each signal (`SG_`) becomes one field, using the DBC's scaling, offset and byte order.
-* A signal with the unit `"ascii"` is decoded as a single character instead of a number. This is used for the GPS hemisphere characters `GpsLat` (N/S) and `GpsLon` (E/W), in the `Latitude` and `Longitude` messages of logs from before December 2026.
+* A signal with the unit `"ascii"` is decoded as a single character instead of a number. This is used for the GPS hemisphere characters `GpsLat` (N/S) and `GpsLon` (E/W), in the `Latitude` and `Longitude` messages of logs recorded with firmware from before 15 November 2026.
 * Value tables (`VAL_`, e.g. 255 = "Good") are documentation only: the receiver always stores the number, so InfluxDB fields stay numeric.
 
-The GPS position arrives in `Telemetry/GpsPosition` (0xFB), fields `GpsLatitudeDeg` and `GpsLongitudeDeg`, in signed decimal degrees. Logs from before December 2026 have it instead in `Telemetry/Latitude` and `Telemetry/Longitude`, in NMEA `ddmm.mmmm` format with the sign in the separate hemisphere character; the receiver stores those as sent, and [live_calculations/road_lookup.py](live_calculations/road_lookup.py) converts them.
+The GPS position arrives in `Telemetry/GpsPosition` (0xFB), fields `GpsLatitudeDeg` and `GpsLongitudeDeg`, in signed decimal degrees. Logs recorded with firmware from before 15 November 2026 have it instead in `Telemetry/Latitude` and `Telemetry/Longitude`, in NMEA `ddmm.mmmm` format with the sign in the separate hemisphere character; the receiver stores those as sent, and [live_calculations/road_lookup.py](live_calculations/road_lookup.py) converts them.
 
 The tests decode with the `peri-WSC-2027` files (`TEST_DBC_SET` in [../Tests/conftest.py](../Tests/conftest.py)), so `pytest` catches a DBC change that breaks the expected output.
 

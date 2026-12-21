@@ -470,7 +470,7 @@ GPS date, time and fix status, from the telemetry board's GPS. Sent every gps_up
 | `GpsMonth` | Month of the GPS date (1 to 12). 0 until the GPS has obtained the time. |  | none | 0 to 12 |  |
 | `GpsYear` | Year of the GPS date, last two digits only (e.g. 26 for 2026). The range 20 to 79 (2020 to 2079) is used by the receiver: it only sets its clock from a TimeAndFix message with a year in this range, because before the GPS module has the date it can report a default date (e.g. in 2080). |  | none | 20 to 79 |  |
 | `GpsFix` | Whether the GPS has a position fix. |  | none | 0 to 1 | 0 = No fix, 1 = Fix |
-| `GpsFixquality` | How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). Peri's module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix. |  | none | 0 to 8 | 0 = Invalid, 1 = GPS, 2 = Differential GPS, 3 = PPS, 4 = RTK fixed, 5 = RTK float, 6 = Estimated (dead reckoning), 7 = Manual input, 8 = Simulation |
+| `GpsFixquality` | How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). The GPS module reports 0, 1, 2 and, now and then, 6. In the 8 SD card logs of the 16 December 2026 track test (Peri): 2 62%, 1 38%, 0 (no fix) 16 times. In the 44 iESC 2026 SD card logs (Ortus-T), of the TimeAndFix messages with a date: 2 (differential GPS, corrected by SBAS satellites) 63%, 1 (GPS) 26%, 0 (no fix) 10%, and 6 (estimated) 39 times (33 on race day, mostly while there was no fix). |  | none | 0 to 8 | 0 = Invalid, 1 = GPS, 2 = Differential GPS, 3 = PPS, 4 = RTK fixed, 5 = RTK float, 6 = Estimated (dead reckoning), 7 = Manual input, 8 = Simulation |
 
 Example InfluxDB query:
 
@@ -580,7 +580,7 @@ SELECT "GpsSpeed" FROM "Telemetry/SpeedAndAngle" WHERE time > now() - 1h
 
 ### Latitude (0x0F8)
 
-GPS latitude. No longer sent: replaced by GpsPosition (0x0FB) in November 2026, which carries latitude and longitude together in signed decimal degrees. Kept so that older logs still decode.
+GPS latitude. No longer sent: replaced by GpsPosition (0x0FB) in the firmware of 15 November 2026, which carries latitude and longitude together in signed decimal degrees. Kept so that older logs still decode.
 
 | | |
 |---|---|
@@ -630,7 +630,7 @@ SELECT "GpsLatitude" FROM "Telemetry/Latitude" WHERE time > now() - 1h
 
 ### Longitude (0x0F9)
 
-GPS longitude. No longer sent: replaced by GpsPosition (0x0FB) in November 2026, which carries latitude and longitude together in signed decimal degrees. Kept so that older logs still decode.
+GPS longitude. No longer sent: replaced by GpsPosition (0x0FB) in the firmware of 15 November 2026, which carries latitude and longitude together in signed decimal degrees. Kept so that older logs still decode.
 
 | | |
 |---|---|
@@ -862,7 +862,7 @@ SELECT "Power" FROM "Telemetry/SystemStatusMessages" WHERE time > now() - 1h
 
 | Device (Source) | Description |
 |---|---|
-| `Tritium` | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. The firmware version is not sent on the CAN bus (none of the messages in section 18 of the WaveSculptor22 user's manual, TRI88.004 ver 4, carries it). TODO: add the controller firmware version, read with Tritium's WaveSculptor configuration software. |
+| `Tritium` | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. Peri's own controller is a different one: serial number 6588 (track test of 16 December 2026). The 2024 car's controller used base address 0x600. The firmware version is not sent on the CAN bus (none of the messages in section 18 of the WaveSculptor22 user's manual, TRI88.004 ver 4, carries it). TODO: add the controller firmware version, read with Tritium's WaveSculptor configuration software. |
 | `DriverControls` | Driver controls: send the driver's drive and power commands to the motor controller (base address 0x100), and the current dial setting (0x500). |
 
 <a id="speedvalcurrval-0x101"></a>
@@ -883,7 +883,7 @@ Drive command from the driver controls to the motor controller: target speed and
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
 | `DriverSetSpeed` | Target motor speed requested by the driver controls, in motor rpm (negative = reverse). Peri's driver controls use velocity control (cruise) mode (WaveSculptor22 user's manual, TRI88.004 ver 4, section 18.3): the motor controller drives and regeneratively brakes the motor towards this speed, using no more than DriverSetCurrent of its motor current (torque mode, which would set this to an unreachable 20000 rpm, is not used). The driver controls (DriverControlsCode, BWSC2027 branch) set it from the speed dial, up to 30 m/s converted to motor rpm for 0.558 m wheels, and send 0 rpm when braking with the regen switch on (regenerative braking towards a stop, with DriverSetCurrent from the current dial). Seen in the 16 BIN captures (Aug to Nov 2026): about 480 rpm while the motor turned at about 330 rpm, i.e. the motor accelerating towards the set speed, limited by DriverSetCurrent. | rpm | none (sent as a decimal number) |  |  |
-| `DriverSetCurrent` | Motor current requested by the driver controls, as a fraction of the controller's maximum current setting (0 to 1, not 0 to 100). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 0.96. |  | none (sent as a decimal number) | 0 to 1 |  |
+| `DriverSetCurrent` | Motor current requested by the driver controls, as a fraction of the controller's maximum current setting (0 to 1, not 0 to 100). Evidence: the 16 BIN captures from Ortus-T (Aug to Nov 2026): 0 to 0.96. |  | none (sent as a decimal number) | 0 to 1 |  |
 
 Example InfluxDB query:
 
@@ -939,7 +939,7 @@ Power command from the driver controls: limit on the current drawn from the batt
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
 | `Zero` | Reserved, always 0. |  | none (sent as a decimal number) |  |  |
-| `MaxBusCurrent` | Limit on current drawn from the DC bus (battery), as a fraction of the controller's absolute bus current limit (0 to 1, not 0 to 100). Evidence: the 16 BIN captures in (Aug to Nov 2026): always 1.0. |  | none (sent as a decimal number) | 0 to 1 |  |
+| `MaxBusCurrent` | Limit on current drawn from the DC bus (battery), as a fraction of the controller's absolute bus current limit (0 to 1, not 0 to 100). Evidence: the 16 BIN captures from Ortus-T (Aug to Nov 2026): always 1.0. |  | none (sent as a decimal number) | 0 to 1 |  |
 
 Example InfluxDB query:
 
@@ -1899,8 +1899,8 @@ Current dial setting from the driver controls (DriverSetCurrent in the LEGACY-ES
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). The range goes up to 1.28 because the driver controls (DriverControlsCode, BWSC2027 branch) take 100% as an analogue reading of 800 and send the dial reading here without limiting it, so it can reach 1023 / 800 = 1.28; only the motor current they send (DriverSetCurrent, TotalAcMotorCurrent) is limited to 1. The largest in past logs is 1.21, in NMUK_TEST_270826.BIN (27 August 2026). Sent every 1 s. Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1.28 |  |
-| `TotalAcMotorCurrent` | Motor current command sent to the motor controller, as a fraction (0 to 1). Evidence: the 16 BIN captures in (Aug to Nov 2026): 0 to 0.92, never above DriverSetDialCurrent, and in iESC2026_raceday1.BIN equal to the latest DriverSetCurrent in 87 % of messages. |  | none (sent as a decimal number) | 0 to 1 |  |
+| `DriverSetDialCurrent` | Setting of the driver's current dial, as a fraction (nominally 0 to 1). The range goes up to 1.28 because the driver controls (DriverControlsCode, BWSC2027 branch) take 100% as an analogue reading of 800 and send the dial reading here without limiting it, so it can reach 1023 / 800 = 1.28; only the motor current they send (DriverSetCurrent, TotalAcMotorCurrent) is limited to 1. The largest in past logs is 1.21, in NMUK_TEST_270826.BIN (27 August 2026). Sent every 1 s. Evidence: the 16 BIN captures from Ortus-T (Aug to Nov 2026): 0 to 1.21. It is the upper limit for TotalAcMotorCurrent. |  | none (sent as a decimal number) | 0 to 1.28 |  |
+| `TotalAcMotorCurrent` | Motor current command sent to the motor controller, as a fraction (0 to 1). Evidence: the 16 BIN captures from Ortus-T (Aug to Nov 2026): 0 to 0.92, never above DriverSetDialCurrent, and in iESC2026_raceday1.BIN equal to the latest DriverSetCurrent in 87 % of messages. |  | none (sent as a decimal number) | 0 to 1 |  |
 
 Example InfluxDB query:
 
@@ -1957,5 +1957,5 @@ SELECT "DriverSetDialCurrent" FROM "DriverControls/DialCurrent" WHERE time > now
 | MPPT.dbc | signal Woof.AmbientTemperature | Temperature inside this MPPT. TODO: add scaling and unit from the MPPT datasheet (still the raw value). |
 | orion.dbc | signal PackParameters.RelayState | Which of the BMS's relay and contactor outputs are on, one bit each (the profile's Relay_State). TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri. |
 | telemetry.dbc | signal SystemStatusMessages.Flag | State of the marker flag input (pin 22), 0 or 1, wired to the telemetry flag switch on the driver's dashboard, for marking a moment in the data. The input has a pull-up, and the logs read 1 whenever the switch is not used. TODO: add which state means marked (probably 0, switch on), by checking on the car. |
-| wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. The 2024 car's controller used base address 0x600. The firmware version is not sent on the CAN bus (none of the messages in section 18 of the WaveSculptor22 user's manual, TRI88.004 ver 4, carries it). TODO: add the controller firmware version, read with Tritium's WaveSculptor configuration software. |
+| wavesculptor_22.dbc | device Tritium | Tritium WaveSculptor22 motor controller: drives the motor and reports its speed, currents, voltages and temperatures. Base address 0x300 (messages 0x300 to 0x317), as in Tests/data/NRT.BIN (iESC 2026 qualifying), where it reports device identifier 0x4003 (WaveSculptor22) and serial number 3315. Peri's own controller is a different one: serial number 6588 (track test of 16 December 2026). The 2024 car's controller used base address 0x600. The firmware version is not sent on the CAN bus (none of the messages in section 18 of the WaveSculptor22 user's manual, TRI88.004 ver 4, carries it). TODO: add the controller firmware version, read with Tritium's WaveSculptor configuration software. |
 | wavesculptor_22.dbc | message Reserved | Reserved message (base address + 0x0D). The WaveSculptor22 user's manual (TRI88.004 ver 4, section 18.4.14) marks both halves reserved but sends it every 1 second, and Peri's controller does, every 1000 ms. Its 8 bytes have been the same in every recording from the car's SD cards, from August 2026 to the track test of 16 December 2026 (about 75,000 messages, including iESC 2026 and Tests/data/NRT.BIN): f3 05 b7 44 00 00 00 00. Bits 32 to 63 are 0; bits 0 to 31 read as a float give 1464.186, as a little-endian 32-bit integer 1152845299 (0x44B705F3), as two 16-bit integers 1523 and 17591. (The radio receiver logs also hold a few one-off different values: frames garbled in radio reception that passed as 0x30D, not seen on the SD cards.) Tritium does not say what it means. Being constant, it could be the firmware version (which no documented message carries), but none of these readings looks like a version number, and it could equally be a firmware checksum or a stored setting. TODO: compare it with the firmware version shown by Tritium's WaveSculptor configuration software, and check whether it changes if the firmware is updated or with another WaveSculptor22 (no recording of another controller, e.g. the 2024 car's at base address 0x600, has this message). Until then nothing should rely on it. |

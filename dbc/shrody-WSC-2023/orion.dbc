@@ -59,24 +59,24 @@ BO_ 1794 CellVoltages: 8 Orion
  SG_ Checksum : 63|8@0+ (1,0) [0|255] "" Vector__XXX
 
 
-CM_ BU_ Orion "Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility, so the scaling of every signal depends on the profile loaded on Peri's BMS.";
+CM_ BU_ Orion "Orion BMS (battery management system). It monitors every cell's voltage, the pack temperatures and the pack current, and switches the pack contactors. Its CAN messages are set up in the Orion BMS utility, so the scaling of every signal depends on the profile loaded on Shrody's BMS.";
 CM_ BO_ 1792 "Battery pack summary: current, voltage, state of charge and relay states. Sent every 504 ms in the WSC 2023 logs, as are 0x701 and 0x702.";
 CM_ SG_ 1792 PackCurrent "Battery pack current in A, signed, 0.1 A per bit, positive = discharging (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
 CM_ SG_ 1792 PackInstVoltage "Total battery pack voltage in V, measured right now (instantaneous), 0.1 V per bit (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
 CM_ SG_ 1792 PackSoc "Battery state of charge in %, 0.5 % per bit (from the signal map of the WSC2023 analysis, checked against the race's .dat file).";
-CM_ SG_ 1792 RelayState "Which of the BMS's relay and contactor outputs are on, one bit each. TODO: add the meaning of each bit, from the Orion BMS profile loaded on Peri.";
+CM_ SG_ 1792 RelayState "Which of the BMS's relay and contactor outputs are on, one bit each. TODO: add the meaning of each bit, from the Orion BMS profile loaded on Shrody.";
 CM_ SG_ 1792 Checksum "Last byte of the frame, the BMS checksum.";
 CM_ BO_ 1793 "Discharge current limit and pack temperatures.";
-CM_ SG_ 1793 PackDcl "Discharge current limit: the most current the BMS currently allows to be drawn from the pack. TODO: add the unit and scaling from the Orion BMS profile loaded on Peri (Orion BMS utility); still the raw value. Orion profiles commonly use 1 A per bit.";
-CM_ SG_ 1793 Unknown "Not known. TODO: add what the Orion BMS profile loaded on Peri sends in bytes 2 and 3 of this message (CANBusConfig.xlsm also lists it as unknown).";
+CM_ SG_ 1793 PackDcl "Discharge current limit: the most current the BMS currently allows to be drawn from the pack. TODO: add the unit and scaling from the Orion BMS profile loaded on Shrody (Orion BMS utility); still the raw value. Orion profiles commonly use 1 A per bit.";
+CM_ SG_ 1793 Unknown "Not known. TODO: add what the Orion BMS profile loaded on Shrody sends in bytes 2 and 3 of this message (the 2023 CAN bus config spreadsheet (CANBusConfig.xlsm, removed in commit 210999e) also lists it as unknown).";
 CM_ SG_ 1793 HighTemperatureSensor "Highest reading of the pack's temperature sensors in degC, 1 degC per bit, signed (from the signal map of the WSC2023 analysis, checked against the race's .dat file). Only frames whose checksum offset is 185 hold it: see Checksum.";
 CM_ SG_ 1793 LowTemperatureSensors "Lowest reading of the pack's temperature sensors in degC, 1 degC per bit, signed (from the signal map of the WSC2023 analysis, checked against the race's .dat file). Only frames whose checksum offset is 185 hold it: see Checksum.";
 CM_ SG_ 1793 Blank "Not used.";
 CM_ SG_ 1793 Checksum "Last byte of the frame, the BMS checksum. At WSC 2023 two kinds of 0x701 frame were logged: (Checksum - sum of the other 7 bytes) mod 256 is 185 in the frames that hold the signals above, and another value in the rest, whose contents are not known.";
 CM_ BO_ 1794 "Lowest and highest cell voltages in the pack, and the temperature inside the BMS.";
-CM_ SG_ 1794 LowCellVoltage "Voltage of the lowest cell in the pack. TODO: add the unit and scaling from the Orion BMS profile loaded on Peri (Orion BMS utility); still the raw value. Orion profiles commonly use 0.0001 V per bit.";
-CM_ SG_ 1794 HighCellVoltage "Voltage of the highest cell in the pack. TODO: add the unit and scaling from the Orion BMS profile loaded on Peri (Orion BMS utility); still the raw value. Orion profiles commonly use 0.0001 V per bit.";
-CM_ SG_ 1794 InternalTemperature "Temperature inside the BMS unit. TODO: add the unit and scaling from the Orion BMS profile loaded on Peri (Orion BMS utility); still the raw value. Orion profiles commonly use 1 degC per bit.";
+CM_ SG_ 1794 LowCellVoltage "Voltage of the lowest cell in the pack. TODO: add the unit and scaling from the Orion BMS profile loaded on Shrody (Orion BMS utility); still the raw value. Orion profiles commonly use 0.0001 V per bit.";
+CM_ SG_ 1794 HighCellVoltage "Voltage of the highest cell in the pack. TODO: add the unit and scaling from the Orion BMS profile loaded on Shrody (Orion BMS utility); still the raw value. Orion profiles commonly use 0.0001 V per bit.";
+CM_ SG_ 1794 InternalTemperature "Temperature inside the BMS unit. TODO: add the unit and scaling from the Orion BMS profile loaded on Shrody (Orion BMS utility); still the raw value. Orion profiles commonly use 1 degC per bit.";
 CM_ SG_ 1794 Blank "Not used.";
 CM_ SG_ 1794 Checksum "Last byte of the frame, the BMS checksum.";
 BA_DEF_ BO_  "GenMsgCycleTime" INT 0 65535;

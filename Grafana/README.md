@@ -1,6 +1,6 @@
 # Peri Grafana dashboards
 
-_The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race Engineer), converted to read the InfluxDB data written by the receiver on the `PERI-PRODUCTION` branch instead of the `LEGACY-ESC-CODE` branch, and corrected for Peri's CAN data as recorded at iESC 2026; plus a Telemetry Board dashboard (December 2026) for the telemetry board's own status and GPS messages._
+_The four ESC 2026 Grafana dashboards (Battery, Electrical, Race Strategy, Race Engineer), converted to read the InfluxDB data written by the receiver on the `PERI-PRODUCTION` branch instead of the `LEGACY-ESC-CODE` branch, and corrected for the CAN data as recorded from Ortus-T at iESC 2026, whose CAN IDs Peri shares; plus a Telemetry Board dashboard (December 2026) for the telemetry board's own status and GPS messages._
 
 | File | What it is |
 |---|---|
@@ -24,7 +24,7 @@ The two branches write the same vehicle data to InfluxDB in different shapes:
 | Measurement | one per signal, e.g. `Bus Voltage 22`, `Pack SOC` | one per CAN message, `<Source>/<Item>`, e.g. `Orion/PackParameters` |
 | Field | always `Float_value` | the signal name, e.g. `PackSoc` |
 | Values | raw: the dashboards scaled them (e.g. pack voltage / 10) | already scaled when decoded (V, A, %, degC), from the DBC files |
-| GPS position | `location` measurement, decimal degrees | `Telemetry/GpsPosition`, signed decimal degrees (`GpsLatitudeDeg`, `GpsLongitudeDeg`); logs from before December 2026 have `Telemetry/Latitude` and `Telemetry/Longitude` in NMEA `ddmm.mmmm` instead |
+| GPS position | `location` measurement, decimal degrees | `Telemetry/GpsPosition`, signed decimal degrees (`GpsLatitudeDeg`, `GpsLongitudeDeg`); logs recorded with firmware from before 15 November 2026 have `Telemetry/Latitude` and `Telemetry/Longitude` in NMEA `ddmm.mmmm` instead |
 
 So every query was rewritten. The mapping used:
 
@@ -48,7 +48,7 @@ The motor controller queries are written as patterns such as `FROM /^Tritium\/Bu
 
 ### One motor controller
 
-The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one: there is no second controller in any of the 16 recordings in `DUSC/data/received/BIN` (August to November 2026), nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in [`Grafana/` on the LEGACY-ESC-CODE branch](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE/Grafana) as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
+The ESC 2026 dashboards also showed a second motor controller ("20"). Peri has one, as Ortus-T had: there is no second controller in the 16 Ortus-T recordings in `DUSC/data/received/BIN` (August to November 2026), nor in Peri's logs of the 16 December 2026 track test, nor in the DBC files. Its queries are removed, and so are its terms in the power sums (Controller Power, Drive Power, Power Flow, Solar Power): in Grafana, a sum that includes a series with no data shows no data at all. The "Tritium 20 Power" gauge, which only showed that controller, is removed. To bring them back if a second controller is fitted, add its messages to the DBC files and its queries back to the panels by hand, using the ESC originals in [`Grafana/` on the LEGACY-ESC-CODE branch](https://github.com/DUEM/Telemetry2021/tree/LEGACY-ESC-CODE/Grafana) as a guide (the conversion script that removed them, which had a `SECOND_CONTROLLER` switch for this, is not kept in this folder).
 
 ### Battery power and solar power: signs
 
@@ -128,7 +128,7 @@ Once Grafana accepts the login, the address, username, password and data source 
 
 The dashboards no longer contain the ESC Grafana's data source ID (which would not exist on another Grafana), so Grafana asks which data source to use. They have new IDs and titles starting `Peri -`, so importing them into a Grafana that still has the ESC 2026 dashboards does not overwrite those.
 
-**Race Engineer map:** the map plots `Telemetry/GpsPosition`, which is already in signed decimal degrees, so it works anywhere without settings. It shows the last 300 GPS fixes in the selected time range (5 minutes at the default `gps_update` of 1000 ms) as light purple dots joined in time order by a light blue line, with the latest fix as a red dot, and zooms to fit them, so it follows the car. The line uses Grafana's Route layer, which is marked beta in Grafana 11. It shows nothing for data recorded before December 2026, which has only the older Latitude and Longitude messages.
+**Race Engineer map:** the map plots `Telemetry/GpsPosition`, which is already in signed decimal degrees, so it works anywhere without settings. It shows the last 300 GPS fixes in the selected time range (5 minutes at the default `gps_update` of 1000 ms) as light purple dots joined in time order by a light blue line, with the latest fix as a red dot, and zooms to fit them, so it follows the car. The line uses Grafana's Route layer, which is marked beta in Grafana 11. It shows nothing for data recorded with firmware from before 15 November 2026, which has only the older Latitude and Longitude messages.
 
 ## Still to check
 

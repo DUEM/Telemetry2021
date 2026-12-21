@@ -82,7 +82,7 @@ CM_ SG_ 246 GpsDay "Day of the month of the GPS date. 0 until the GPS has obtain
 CM_ SG_ 246 GpsMonth "Month of the GPS date (1 to 12). 0 until the GPS has obtained the time.";
 CM_ SG_ 246 GpsYear "Year of the GPS date, last two digits only (e.g. 26 for 2026). The range 20 to 79 (2020 to 2079) is used by the receiver: it only sets its clock from a TimeAndFix message with a year in this range, because before the GPS module has the date it can report a default date (e.g. in 2080).";
 CM_ SG_ 246 GpsFix "Whether the GPS has a position fix.";
-CM_ SG_ 246 GpsFixquality "How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). The GPS module reports 0, 1 and, now and then, 6 (estimated): 33 times in the iESC 2026 race-day SD card logs, mostly while there was no fix.";
+CM_ SG_ 246 GpsFixquality "How the GPS position was obtained (NMEA GGA fix quality, 0 to 8). The GPS module reports 0, 1, 2 and, now and then, 6. In the 44 iESC 2026 SD card logs (Ortus-T), of the TimeAndFix messages with a date: 2 (differential GPS, corrected by SBAS satellites) 63%, 1 (GPS) 26%, 0 (no fix) 10%, and 6 (estimated) 39 times (33 on race day, mostly while there was no fix).";
 CM_ BO_ 247 "Speed and direction of travel from the GPS. Sent every gps_update ms while the GPS has a position fix.";
 CM_ SG_ 247 GpsSpeed "Speed over the ground, measured by the GPS, in knots (1 knot = 0.514 m/s). For the motor's own speed measurement see Tritium Velocity.";
 CM_ SG_ 247 GpsAngle "Direction of travel (course over the ground), in degrees clockwise from true north.";
