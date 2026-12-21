@@ -68,7 +68,42 @@ def test_address_claim_and_legacy_broadcast(decoder):
     assert values == {"J1939Identifier": 0xF30080, "BmsTargetAddress": 0xF3, "ModuleNumber": 0, "Constant": 0x401E90}
     name, _, values = decoder.decode_can_msg(0x080, LEGACY)
     assert name == "LegacyBroadcast"
-    assert values == {"Reserved": 0xA0001606}
+    assert values == {"Reading": 6, "HighestTemperature": 22, "Status": 0}
+
+
+@pytest.mark.parametrize("data, expected", [
+    ("050a0093", {"Reading": 5, "LowestTemperature": 10, "Status": 0}),
+    ("061600a0", {"Reading": 6, "HighestTemperature": 22, "Status": 0}),
+    ("05f4007d", {"Reading": 5, "LowestTemperature": -12, "Status": 0}),  # signed
+    ("0612019d", {"Reading": 6, "HighestTemperature": 18, "Status": 1}),
+    ("04100199", {"Reading": 4, "OtherValue": 16, "Status": 1}),  # never seen: kept, not a decode error
+])
+def test_legacy_broadcast_lowest_or_highest_temperature(decoder, data, expected):
+    data = bytes.fromhex(data)
+    assert (data[0] + data[1] + data[2] + 0x80 + 4) & 0xFF == data[3]  # byte 3: the checksum, not a signal
+    assert decoder.decode_can_msg(0x080, data)[2] == expected
+
+
+def test_legacy_broadcast_in_nrt_matches_the_module_summary(decoder):
+    """In NRT.BIN (Ortus-T, iESC 2026) every 0x080 alternates between the lowest (5) and
+    highest (6) temperature, with a correct checksum, and within 1 degC of the latest
+    ThermistorModuleToBms (the temperature can change in between)."""
+    summary, legacy = None, []
+    for f in read_frames("Tests/data/NRT.BIN"):
+        if not frame_is_complete(f):
+            continue
+        can_id, data = f[4] << 8 | f[5], bytes(f[7:-2])
+        if can_id == 0xF380 and thermistor_checksum_ok(data):
+            summary = decoder.decode_can_msg(can_id, data)[2]
+        elif can_id == 0x080 and len(data) == 4:
+            assert (sum(data[:3]) + 0x80 + 4) & 0xFF == data[3]
+            values = decoder.decode_can_msg(can_id, data)[2]
+            legacy.append(values["Reading"])
+            if summary:
+                for name in ("LowestTemperature", "HighestTemperature"):
+                    if name in values:
+                        assert abs(values[name] - summary[name]) <= 1
+    assert legacy and set(legacy) == {5, 6}
 
 
 def test_unknown_ids_still_raise(decoder):

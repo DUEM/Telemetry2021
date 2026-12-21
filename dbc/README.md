@@ -256,7 +256,7 @@ Three of its four messages have 29-bit (extended) CAN IDs. The telemetry board s
 
 | ID as received | CAN ID | Message (InfluxDB measurement `OrionThermistor/...`) | Data bytes | Period | Example |
 |---|---|---|---|---|---|
-| 0x080 | 0x080 (11-bit) | `LegacyBroadcast`: reserved by Orion for legacy equipment, meaning not published | 4 | 100 ms | `06 16 00 a0` |
+| 0x080 | 0x080 (11-bit) | `LegacyBroadcast`: reserved by Orion for legacy equipment and not published, but it holds the module's lowest temperature (byte 0 = 5) and highest (byte 0 = 6) in turn, in byte 1; byte 2 status (probably a fault flag); byte 3 a checksum, (sum of bytes 0 to 2 + 0x80 + 4) & 0xFF | 4 | 100 ms | `06 16 00 a0` (highest, 22 C) |
 | 0xF380 | 0x1839F380 (29-bit) | `ThermistorModuleToBms`, **type 1**: the module's lowest, highest and average temperature (°C), number of thermistors enabled and a fault flag, highest and lowest thermistor ID, and a checksum (sum of bytes 0 to 6 + 0x39 + 8; used to recognise the message, not decoded as a signal, so the message has the 8 signals a [hex2csv.py](../tools/hex2csv.py) row holds) | 8 | 100 ms | `00 11 1a 17 28 00 07 b2` |
 | 0xF380 | 0x1838F380 (29-bit) | `ThermistorGeneral`, **type 2**: one thermistor's ID, temperature (°C) and fault bit each time, cycling through all of them, plus the module's lowest and highest temperature and which thermistors they are | 8 | 100 ms | `00 21 19 21 11 1a 00 07` |
 | 0xFF80 | 0x18EEFF80 (29-bit) | `AddressClaim`: J1939 address claim, always the same | 8 | 200 ms | `f3 00 80 f3 00 40 1e 90` |

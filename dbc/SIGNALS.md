@@ -246,7 +246,7 @@ SELECT "OverTemperature" FROM "Mppt/Woof" WHERE time > now() - 1h
 
 ### LegacyBroadcast (0x080)
 
-Legacy broadcast, 11-bit CAN ID 0x80, arrives as 0x080. Reserved by Orion for legacy equipment: its meaning is not published. Every 100 ms, 4 bytes. Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN, e.g. 06 16 00 a0), not on Peri on 16 December 2026.
+Legacy broadcast, 11-bit CAN ID 0x80, arrives as 0x080. Reserved by Orion for legacy equipment and not in its published protocol, but the recordings show what it holds: the module's lowest temperature (byte 0 = 5) and its highest (byte 0 = 6) in turn, in byte 1; byte 2 a status byte; byte 3 a checksum, (sum of bytes 0 to 2 + 0x80 + 4) & 0xFF, the same rule as ThermistorModuleToBms's (sum of the data + the ID's last byte + the length). The checksum is not decoded as a signal. Checked on the 1.25 million 0x080 frames in the Ortus-T SD card logs from iESC 2026 and Tests/data/NRT.BIN: byte 0 always 5 or 6, the checksum always right, and byte 1 the same as the lowest or highest temperature in the latest ThermistorModuleToBms in 98.4% of them (the rest within 1 degC: the temperature changed in between). Every 100 ms, 4 bytes, so each of the two temperatures every 200 ms. Seen on Ortus-T (e.g. 06 16 00 a0, highest temperature 22 C), not on Peri on 16 December 2026.
 
 | | |
 |---|---|
@@ -259,12 +259,16 @@ Legacy broadcast, 11-bit CAN ID 0x80, arrives as 0x080. Reserved by Orion for le
 
 | Signal (InfluxDB field) | Meaning | Unit | Scaling | Range | Values |
 |---|---|---|---|---|---|
-| `Reserved` | The 4 data bytes as one number (byte 0 lowest). Reserved by Orion for legacy equipment: their meaning is not published. |  | none | 0 to 4.29497e+09 |  |
+| `Reading` | Which temperature byte 1 holds: 5 the module's lowest (LowestTemperature), 6 its highest (HighestTemperature). Any other value (never seen) is kept as OtherValue, so that the message is still stored rather than being a decode error. |  | none | 0 to 255 | 5 = Lowest temperature, 6 = Highest temperature |
+| `LowestTemperature` | Lowest temperature of the module's thermistors, 1 degC per bit, signed. Only in the messages with Reading 5: the same as ThermistorModuleToBms's LowestTemperature. | C | none | -128 to 127 |  |
+| `HighestTemperature` | Highest temperature of the module's thermistors, 1 degC per bit, signed. Only in the messages with Reading 6: the same as ThermistorModuleToBms's HighestTemperature. | C | none | -128 to 127 |  |
+| `OtherValue` | Byte 1, raw, when Reading is neither 5 nor 6 (never seen). |  | none | 0 to 255 |  |
+| `Status` | Byte 2: 0 in every frame of the iESC 2026 logs. It was 1 in every frame of older Ortus-T logs (August and September 2024), in which ThermistorModuleToBms reported ThermistorFault 1 with 39 thermistors enabled, so it is probably a fault flag (not confirmed). |  | none | 0 to 255 |  |
 
 Example InfluxDB query:
 
 ```
-SELECT "Reserved" FROM "OrionThermistor/LegacyBroadcast" WHERE time > now() - 1h
+SELECT "Reading" FROM "OrionThermistor/LegacyBroadcast" WHERE time > now() - 1h
 ```
 
 <details><summary>Bit layout</summary>
@@ -274,15 +278,22 @@ SELECT "Reserved" FROM "OrionThermistor/LegacyBroadcast" WHERE time > now() - 1h
 
          7   6   5   4   3   2   1   0
        +---+---+---+---+---+---+---+---+
-     0 |------------------------------x|
+     0 |<-----------------------------x|
        +---+---+---+---+---+---+---+---+
- B   1 |-------------------------------|
- y     +---+---+---+---+---+---+---+---+
- t   2 |-------------------------------|
- e     +---+---+---+---+---+---+---+---+
-     3 |<------------------------------|
+         +-- Reading
        +---+---+---+---+---+---+---+---+
-         +-- Reserved
+     1 |XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX|
+ B     +---+---+---+---+---+---+---+---+
+ y       +-- HighestTemperature
+ t       +-- LowestTemperature
+ e       +-- OtherValue
+       +---+---+---+---+---+---+---+---+
+     2 |<-----------------------------x|
+       +---+---+---+---+---+---+---+---+
+         +-- Status
+       +---+---+---+---+---+---+---+---+
+     3 |   |   |   |   |   |   |   |   |
+       +---+---+---+---+---+---+---+---+
 ```
 
 </details>

@@ -37,7 +37,11 @@ BU_: OrionThermistor
 
 
 BO_ 128 LegacyBroadcast: 4 OrionThermistor
- SG_ Reserved : 0|32@1+ (1,0) [0|4294967295] "" Vector__XXX
+ SG_ Reading M : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ LowestTemperature m5 : 8|8@1- (1,0) [-128|127] "C" Vector__XXX
+ SG_ HighestTemperature m6 : 8|8@1- (1,0) [-128|127] "C" Vector__XXX
+ SG_ OtherValue m0 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ Status : 16|8@1+ (1,0) [0|255] "" Vector__XXX
 
 BO_ 2553869184 ThermistorGeneral: 8 OrionThermistor
  SG_ ThermistorId : 7|16@0+ (1,0) [0|65535] "" Vector__XXX
@@ -67,8 +71,12 @@ BO_ 2565799808 AddressClaim: 8 OrionThermistor
 
 
 CM_ BU_ OrionThermistor "Orion thermistor expansion module: measures extra battery temperatures (Peri has 40 thermistors on it, IDs 0 to 39) and reports them to the Orion BMS. Its messages are in Orion's Thermistor Expansion CANBUS Protocol (thermistor_module_canbus.pdf, https://www.orionbms.com/downloads/misc/thermistor_module_canbus.pdf). Three of them have 29-bit (extended) CAN IDs, but the telemetry board sends only the lowest 16 bits of a CAN ID over the radio and to its SD card (Telemetry/SendMessage.cpp), so they arrive with the 16-bit IDs given in each message's comment, the ID as received. ThermistorGeneral (0x1838F380) and ThermistorModuleToBms (0x1839F380) both arrive as 0xF380: the receiver tells them apart by the checksum in byte 7, which only ThermistorModuleToBms has (Receiver/can_dbc_decoder.py). In the documentation the two are type 1 (ThermistorModuleToBms, checksum correct) and type 2 (ThermistorGeneral, checksum wrong). The IDs here are those of module 1: a second module would send 0x1839F381 and so on (the last byte of the ID is the module's source address). The telemetry board's CAN controller only accepts these two of its extended IDs, so its J1939 address claim (0x18EEFF80) is no longer received (Telemetry/Telemetry.ino, setupCAN).";
-CM_ BO_ 128 "Legacy broadcast, 11-bit CAN ID 0x80, arrives as 0x080. Reserved by Orion for legacy equipment: its meaning is not published. Every 100 ms, 4 bytes. Seen on Ortus-T at iESC 2026 (Tests/data/NRT.BIN, e.g. 06 16 00 a0), not on Peri on 16 December 2026.";
-CM_ SG_ 128 Reserved "The 4 data bytes as one number (byte 0 lowest). Reserved by Orion for legacy equipment: their meaning is not published.";
+CM_ BO_ 128 "Legacy broadcast, 11-bit CAN ID 0x80, arrives as 0x080. Reserved by Orion for legacy equipment and not in its published protocol, but the recordings show what it holds: the module's lowest temperature (byte 0 = 5) and its highest (byte 0 = 6) in turn, in byte 1; byte 2 a status byte; byte 3 a checksum, (sum of bytes 0 to 2 + 0x80 + 4) & 0xFF, the same rule as ThermistorModuleToBms's (sum of the data + the ID's last byte + the length). The checksum is not decoded as a signal. Checked on the 1.25 million 0x080 frames in the Ortus-T SD card logs from iESC 2026 and Tests/data/NRT.BIN: byte 0 always 5 or 6, the checksum always right, and byte 1 the same as the lowest or highest temperature in the latest ThermistorModuleToBms in 98.4% of them (the rest within 1 degC: the temperature changed in between). Every 100 ms, 4 bytes, so each of the two temperatures every 200 ms. Seen on Ortus-T (e.g. 06 16 00 a0, highest temperature 22 C), not on Peri on 16 December 2026.";
+CM_ SG_ 128 Reading "Which temperature byte 1 holds: 5 the module's lowest (LowestTemperature), 6 its highest (HighestTemperature). Any other value (never seen) is kept as OtherValue, so that the message is still stored rather than being a decode error.";
+CM_ SG_ 128 LowestTemperature "Lowest temperature of the module's thermistors, 1 degC per bit, signed. Only in the messages with Reading 5: the same as ThermistorModuleToBms's LowestTemperature.";
+CM_ SG_ 128 HighestTemperature "Highest temperature of the module's thermistors, 1 degC per bit, signed. Only in the messages with Reading 6: the same as ThermistorModuleToBms's HighestTemperature.";
+CM_ SG_ 128 OtherValue "Byte 1, raw, when Reading is neither 5 nor 6 (never seen).";
+CM_ SG_ 128 Status "Byte 2: 0 in every frame of the iESC 2026 logs. It was 1 in every frame of older Ortus-T logs (August and September 2024), in which ThermistorModuleToBms reported ThermistorFault 1 with 39 thermistors enabled, so it is probably a fault flag (not confirmed).";
 CM_ BO_ 2553869184 "Thermistor general broadcast (Orion's Thermistor General Broadcast), 29-bit CAN ID 0x1838F380, arrives as 0xF380 (type 2 of 0xF380: its byte 7 is not a checksum). Every 100 ms, each time with the temperature of one thermistor, cycling through all the thermistors enabled on the module (thermistors not enabled are skipped), so each thermistor's temperature is updated once per cycle (every 4 s for Peri's 40). Each message also has the module's lowest and highest temperature and which thermistors they are. In InfluxDB each thermistor is therefore a separate set of points with its ThermistorId: in Grafana select WHERE \"ThermistorId\" = n. The only type of 0xF380 seen on Peri on 16 December 2026: 176,252 frames on the car's SD card, none of which passes the type 1 checksum.";
 CM_ SG_ 2553869184 ThermistorId "Which thermistor this message's Temperature is, relative to all the thermistor modules (Orion's NOTE #5), zero based, 2 bytes (big-endian). For module 1 (expansion module #1) the first thermistor is 0; module 2 starts at 80, and so on. On Peri: 0 to 39.";
 CM_ SG_ 2553869184 Temperature "Temperature of thermistor ThermistorId, 1 degC per bit, signed (Orion's NOTE #7: it changes with ThermistorId on each message).";
@@ -98,5 +106,7 @@ BA_ "GenMsgCycleTime" BO_ 128 100;
 BA_ "GenMsgCycleTime" BO_ 2553869184 100;
 BA_ "GenMsgCycleTime" BO_ 2553934720 100;
 BA_ "GenMsgCycleTime" BO_ 2565799808 200;
+VAL_ 128 Reading 5 "Lowest temperature" 6 "Highest temperature" ;
 VAL_ 2553869184 ThermistorFault 0 "OK" 1 "Fault" ;
 VAL_ 2553934720 ThermistorFault 0 "OK" 1 "Fault" ;
+SG_MUL_VAL_ 128 OtherValue Reading 0-4, 7-255;
