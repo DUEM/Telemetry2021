@@ -188,7 +188,7 @@ Each frame from the vehicle is:
 * `millis` is the board's uptime in ms when the frame was sent. It is used for the timestamp (see [Timestamps](#timestamps)).
 * The CRC is CRC-16/MODBUS (reflected polynomial `0xA001`, initial value `0xFFFF`), the same as AVR `_crc16_update` on the board. It is calculated over the millis, CAN ID, DLC and data bytes. The receiver **does** check it: frames that fail are dropped from InfluxDB, and written to the Excel/CSV output as Item `CRCFail` with an empty Source, the frame's bytes in hex as field `Data`, CRC `False`, and the current reference time (see [Timestamps](#timestamps)) rather than the frame's own time, which cannot be trusted.
 * Only the `DLC` data bytes are decoded. A frame with more or fewer data bytes than its DLC is rejected even if its CRC passes: frames run together after a lost end of frame marker can pass the 16-bit CRC by chance. A frame with fewer data bytes than its message's length in the DBC file is not decoded either (see below).
-* `0x7E` marks the end of a frame and is **not** escaped inside the frame (see Known limitations in the top-level [README](../README.md#known-limitations)), so a `0x7E` in the millis, data or CRC splits the frame. Splitting a capture into frames is done in [frame_reader.py](frame_reader.py). It re-joins split frames: a piece that is not a complete frame (length matching its DLC, valid CRC) is joined back, with the `0x7E`, to the pieces after it until the result is complete. A piece that is a complete frame on its own is never joined. Bytes lost on the radio, sometimes including a `0x7E`, can leave what is left of one frame run into the next (often just the 4 `millis` bytes of a frame, followed by a whole frame). So before giving up on a piece, complete frames at its start and end are split off it and passed on separately; the bytes left are passed on unchanged, so they are still reported as a CRC failure. On the iESC 2026 SD card logs re-joining recovers about 2.4% of frames, which were previously lost (the SD card logs have no radio losses, so nothing is split there). On radio captures, splitting recovers about 6 to 8% more frames (`Tests/data/NRT.BIN`: 284). The live receiver `LiveTelemetry.py` and the offline tools (`hex2csv`, `hex2influx`, `batch_Read_Hex`) both use it, so they store the same frames from the same bytes. Live, a split frame is stored as soon as its last piece arrives.
+* `0x7E` marks the end of a frame and is **not** escaped inside the frame (see Known limitations in the top-level [README](../README.md#known-limitations)), so a `0x7E` in the millis, data or CRC splits the frame. Splitting a capture into frames is done in [frame_reader.py](frame_reader.py). It re-joins split frames: a piece that is not a complete frame (length matching its DLC, valid CRC) is joined back, with the `0x7E`, to the pieces after it until the result is complete. A piece that is a complete frame on its own is never joined. Bytes lost on the radio, sometimes including a `0x7E`, can leave what is left of one frame run into the next (often just the 4 `millis` bytes of a frame, followed by a whole frame). So before giving up on a piece, complete frames at its start and end are split off it and passed on separately; the bytes left are passed on unchanged, so they are still reported as a CRC failure. On the iESC 2026 SD card logs re-joining recovers about 2.4% of frames, which were previously lost (the SD card logs have no radio losses, so nothing is split there). On radio captures, splitting recovers about 6 to 8% more frames (`Tests/data/NRT.BIN`: 284). The live receiver `LiveTelemetry.py` and the offline tools (`hex2csv`, `hex2influx`) both use it, so they store the same frames from the same bytes. Live, a split frame is stored as soon as its last piece arrives.
 
 ## CAN decoding (DBC files)
 
@@ -274,15 +274,18 @@ The board writes every frame to its SD card as `YYMMDDNN.BIN`, in the same frame
 # name1, value1 ... name8, value8, CRC ok, millis (-1 if the CRC failed)
 python3 tools/hex2csv.py -i 23071805.BIN -o 230718.csv -m a     # -m a = append (default), w = overwrite
 
-# decode a recording of an older car with its DBC set (dbc_sets in config.yml); hex2influx.py and batch_Read_Hex.py have the same option
+# decode a recording of an older car with its DBC set (dbc_sets in config.yml); hex2influx.py has the same option
 python3 tools/hex2csv.py -i 00000004.BIN -o wsc.csv --dbc-set shrody-WSC-2023
 
 # import into InfluxDB, in batches of 5000 points (much faster than the live receiver)
-python3 tools/hex2influx.py -i 23071805.BIN
+python3 tools/hex2influx.py 23071805.BIN
 
-# import every log file in a directory (e.g. the SD card) into InfluxDB, using hex2influx.py
-python3 tools/batch_Read_Hex.py -d /media/$USER/SDCARD -n     # -n: only list the files it would import
-python3 tools/batch_Read_Hex.py -d /media/$USER/SDCARD
+# import every log file in a directory (e.g. the SD card) into InfluxDB
+python3 tools/hex2influx.py /media/$USER/SDCARD -n     # -n: only list the files it would import
+python3 tools/hex2influx.py /media/$USER/SDCARD
+
+# an older car's logs, with its DBC set, into a database of their own
+python3 tools/hex2influx.py ~/data/WSC-2023/Day1BINs -s shrody-WSC-2023 -d WSC2023
 ```
 
 To look at one message from a decoded log, e.g. the battery's state of charge, [csv_filter.py](../tools/README.md#csv_filterpy) picks its rows out of the CSV, saves them and plots a field against time (it needs `pip install -r tools/requirements.txt`):
@@ -301,7 +304,7 @@ Add `-h` to any of these scripts to see all its options.
 
 [hex2influx.py](../tools/hex2influx.py) uses the receiver's InfluxDB settings in [config.yml](config.yml) (database `DUSCiESC`). To import into a different database, e.g. to keep an old session apart from live data, add `-d <database>`. Unlike the live receiver, it skips frames it cannot decode (unrecognised CAN ID, DLC mismatch or decode error) instead of storing them as `ERROR/...` measurements. Like the receiver, it drops frames that fail the CRC.
 
-[batch_Read_Hex.py](../tools/batch_Read_Hex.py) runs `hex2influx.py` on each file in the directory given with `-d`, in name order. By default it picks the board's log files, named `YYMMDDNN.BIN` (in upper or lower case). To choose other files, give a regular expression that the whole file name must match with `-p`; for example, `-p "231018[0-9]{2}\.BIN"` picks only the files from 18 October 2023. At the end it reports how many files were imported, and lists any that failed.
+Give `hex2influx.py` any number of log files and directories (`-i FILE` also still works). For a directory it imports the files in it in name order: by default the board's log files, named `YYMMDDNN.BIN` (in upper or lower case). To choose other files, give a regular expression that the whole file name must match with `-p`; for example, `-p "231018[0-9]{2}\.BIN"` picks only the files from 18 October 2023. `-d`, `-s` and `-p` apply to all of them. Each file is decoded as a session of its own (its own GPS time and millis), with the DBC set loaded once for all of them. Points are written as it goes, 50,000 at a time, so a large file does not have to fit in memory. If a file fails (e.g. InfluxDB is not running), the rest are still imported; at the end it reports how many files were imported and lists any that failed, with a non-zero exit status. (This replaces `batch_Read_Hex.py`, whose `-d` was the directory: give the directory as a path instead.)
 
 ## Testing without hardware (software in the loop, SIL)
 
