@@ -37,7 +37,7 @@ extern CANHelper::CanMsgHandler CANHandler;
 // only copies the frame into this queue, and serviceXBee() moves as much as
 // the serial send buffer has room for, without waiting. 512 bytes holds about
 // 28 frames, plenty for a burst; the average rate (about 115 frames/s,
-// 2.1 kB/s, with the BMS on, 16 Dec 2026) is about a fifth of what the
+// 16.4 kbit/s, with the BMS on, 16 Dec 2026) is about a fifth of what the
 // 115200 baud serial line can send, so the queue empties between bursts.
 // If it is ever full, the whole new frame is left out of the radio stream
 // (never part of one) and counted in xbeeDrops; it is still written to the

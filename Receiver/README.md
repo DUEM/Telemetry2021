@@ -82,16 +82,16 @@ Serial port [ default: /dev/ttyUSB0, last used: /dev/ttyUSB1 ]:
 
 Type `l` to use the last used value, or `d` (or press Enter) for the default from `config.yml`; you can still type a new value instead. (So while a last used value is shown, `d` and `l` cannot be used as a serial port or session name.) If InfluxDB is off, the InfluxDB database name, username and password from the time before are kept in `.env`. A setting that is missing from `.env`, or not a valid answer (e.g. after editing the file by hand), is shown without a last used value. The settings are not saved if you quit at one of the questions, or before a serial port opens (so a mistyped port is not saved). `.env` holds the InfluxDB password in plain text, so it is git-ignored: do not commit or share it. Delete it to go back to the defaults only.
 
-While it runs, it records the radio bandwidth in InfluxDB every 5 seconds by default (if InfluxDB is on): measurement `Receiver/RadioLink`, field `KilobytesPerSecond`, the kilobytes (1 kB = 1024 bytes) received from the XBee per second, as a float (`0.0` means nothing is arriving). For scale, the serial line at 115200 baud carries at most 11.25 kB/s (11,520 bytes/s). It is timestamped with the laptop clock (UTC), not the car's GPS time, and recording starts when the first frame arrives. It is not printed on the terminal or written to the CSV, Excel or BIN files. Change how often with `bandwidthLogInterval` in [config.yml](config.yml). Field `FramesPerSecond` is the number of frames (messages) received per second over the same interval, as a float, counting every frame whether or not it then passes its CRC check. For example, in Grafana: `SELECT mean("KilobytesPerSecond") FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval)`.
+While it runs, it records the radio bandwidth in InfluxDB every 5 seconds by default (if InfluxDB is on): measurement `Receiver/RadioLink`, field `KilobytesPerSecond`, the kilobytes (1 kB = 1024 bytes) received from the XBee per second, as a float (`0.0` means nothing is arriving). The Grafana panels multiply it by 8.192 to show it in kbit/s (1 kbit = 1000 bits), the unit used for bandwidth everywhere in the documentation. For scale, the serial line at 115200 baud carries at most 92.16 kbit/s. It is timestamped with the laptop clock (UTC), not the car's GPS time, and recording starts when the first frame arrives. It is not printed on the terminal or written to the CSV, Excel or BIN files. Change how often with `bandwidthLogInterval` in [config.yml](config.yml). Field `FramesPerSecond` is the number of frames (messages) received per second over the same interval, as a float, counting every frame whether or not it then passes its CRC check. For example, in Grafana, in kbit/s: `SELECT mean("KilobytesPerSecond") * 8.192 FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval)`.
 
-In the same measurement, field `CanBusEstimatedKilobitsPerSecond` is the estimated load on the car's CAN bus, in kilobits per second (1 kbit = 1024 bits), as a float. The bus runs at 125,000 bit/s (122.07 kbit/s in these units); the bench tests on 12 December 2026 (motor controller and driver controls only) come to about 8.9 kbit/s, 7.3 % of the bus. It is worked out in [can_bus_load.py](can_bus_load.py):
+In the same measurement, field `CanBusEstimatedKilobitsPerSecond` is the estimated load on the car's CAN bus, in kilobits per second of 1024 bits, as a float. The Grafana panels multiply it by 1.024 to show it in kbit/s of 1000 bits, like every other bandwidth in the documentation. The bus runs at 125 kbit/s; the bench tests on 12 December 2026 (motor controller and driver controls only) come to about 9.1 kbit/s, 7.3 % of the bus. It is worked out in [can_bus_load.py](can_bus_load.py):
 * each frame received that was on the CAN bus counts at its exact length on the bus, in bits: start of frame, ID, control bits, data, the CAN CRC, the stuff bits the CAN controller inserts, and the ACK, end of frame and 3-bit gap after it (a standard frame with 8 data bytes is 111 bits before stuffing, up to 135 with it);
 * messages marked `SentOnCanBus` 0 in the DBC files are not counted: the board's own GPS and status messages (in [telemetry.dbc](../dbc/peri-WSC-2027/telemetry.dbc)), which it sends only to the radio and SD card, not onto the CAN bus. Every other message is counted, including the board's MPPT polls, which do go on the bus. A new message the board only logs needs `SentOnCanBus` 0 too (see [dbc/README.md](../dbc/README.md));
 * each CAN overflow the board reports (the `CanOverflows` signal of its status message, found by that name in the DBC files) is added as one full-length frame (135 bits), because frames lost to an overflow never reach the radio. One overflow can lose more than one frame, so this is still an underestimate when there are overflows;
 * frames lost or damaged on the radio are not counted. Only the lowest 16 bits of each CAN ID are sent, so for an extended (29-bit) ID the stuff bits are worked out from the full ID of the DBC message with the same lowest 16 bits; for the two Orion thermistor messages that share 0xF380, the one the decoder picks by its checksum; for an ID above 0x7FF in no DBC file, the top 13 ID bits are taken as 0, which can change its length by a few bits. No CAN IDs are set in the code;
 * the Orion thermistor module's J1939 address claim (`AddressClaim`, 0x18EEFF80), which is on the bus but which the board's CAN controller filters out (see [Telemetry/README.md](../Telemetry/README.md#can-acceptance-filters)), is added: one frame (8 data bytes, always the same) per its cycle time in the DBC file, 200 ms, of board time while the module's temperature messages (0xF380, either type) are arriving, about 0.7 kbit/s. Gaps of more than 1 s between them add none (the module is off, or the frames were lost on the radio, which are not counted either). A recording made before the filter has the address claims themselves: once one is received, they are counted as they arrive instead of being added.
 
-For example, in Grafana: `SELECT mean("CanBusEstimatedKilobitsPerSecond") FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval)`.
+For example, in Grafana, in kbit/s: `SELECT mean("CanBusEstimatedKilobitsPerSecond") * 1.024 FROM "Receiver/RadioLink" WHERE $timeFilter GROUP BY time($__interval)`.
 
 Field `LaptopClockOffsetSeconds`, in the same measurement, is how far the laptop clock is from the car's GPS time, in seconds, as a float: positive when the laptop clock is ahead, negative when it is behind. It is recorded whether or not the receiver is setting the laptop clock, as the average over the GPS time messages with a position fix received in that interval, and left out when none arrived. For each message it is the laptop clock when the frame arrived minus the GPS time in it plus 0.5 s (the board sends the time in whole seconds, on a timer, so the time in a message is on average about half a second old), so it is only good to about ±0.5 s. The Telemetry Board dashboard shows it (row "Laptop clock vs GPS time").
 
@@ -313,7 +313,7 @@ The tests replay the sample captures in [../Tests/data/](../Tests/data/) and com
 **Live replay.** You can replay a capture through a virtual serial port. Note that this **writes to the live `DUSCiESC` database** unless you answer `false` to `InfluxDB logging` when the receiver starts. To check the replay in a file instead, answer `true` to `Excel logging`, `BIN logging` or `CSV logging` (the BIN log of a replay should match the capture, up to its last `0x7E`).
 
 ```shell
-# terminal 1: create a one way virtual serial port, and then replay the sample capture through it at about the rate it was received over the radio (250 bytes per second)
+# terminal 1: create a one way virtual serial port, and then replay the sample capture through it at about the rate it was received over the radio (250 bytes/s, 2 kbit/s)
 
 pv -L 250 Tests/data/NRT.BIN | socat - PTY,link=/tmp/ttyV0,raw,echo=0,wait-slave
 
@@ -327,13 +327,13 @@ Stop the receiver with Ctrl-C when the output stops.
 
 Start terminal 1 first, as it creates `/tmp/ttyV0`. With `wait-slave`, `socat` sends nothing until the receiver opens the port, so the start of the capture is not lost while you start terminal 2.
 
-The `-L` rate is in bytes per second. The board has no fixed rate: it sends each CAN message as it arrives, so choose the rate for what you want to imitate:
+The `-L` rate is in bytes per second (multiply by 8 and divide by 1000 for kbit/s). The board has no fixed rate: it sends each CAN message as it arrives, so choose the rate for what you want to imitate:
 
-| `pv -L` | Imitates |
-|---|---|
-| `250` | A radio capture such as `NRT.BIN` at roughly the rate it was received (about 220–450 bytes/s reached the receiver at iESC 2026) |
-| `1800` | An SD card log at the rate the board writes it while driving (about 100 frames/s of about 17 bytes) |
-| `11520` | The limit of the board's 115200 baud XBee serial link (10 bits per byte), as a stress test |
+| `pv -L` | kbit/s | Imitates |
+|---|---|---|
+| `250` | 2 | A radio capture such as `NRT.BIN` at roughly the rate it was received (about 1.8–3.6 kbit/s reached the receiver at iESC 2026) |
+| `1800` | 14.4 | An SD card log at the rate the board writes it while driving (about 100 frames/s of about 17 bytes) |
+| `11520` | 92.16 | The limit of the board's 115200 baud XBee serial link (10 bits per byte), as a stress test |
 
 The replay rate does not change the stored data: timestamps come from the GPS time and the board's `millis` in each frame, not from when the bytes arrive.
 

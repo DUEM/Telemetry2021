@@ -2383,10 +2383,10 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Kilobytes per second received from the XBee (1 kB = 1024 bytes). The 115200 baud serial line carries at most 11.25 kB/s. 0 means nothing is arriving. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
+      "description": "Kilobits per second received from the XBee (1 kbit = 1000 bits; every byte counted, whether or not its frame then passes the CRC check). The 115200 baud serial line carries at most 92.16 kbit/s of data. 0 means nothing is arriving. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 33,
       "type": "stat",
-      "title": "Radio bandwidth (kB/s) \u2013 Receiver",
+      "title": "Radio bandwidth (kbit/s) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2408,20 +2408,20 @@
               },
               {
                 "color": "green",
-                "value": 0.01
+                "value": 0.05
               },
               {
                 "color": "orange",
-                "value": 7.874999999999999
+                "value": 64.512
               },
               {
                 "color": "red",
-                "value": 10.125
+                "value": 82.944
               }
             ]
           },
-          "unit": "suffix: kB/s",
-          "decimals": 2
+          "unit": "suffix: kbit/s",
+          "decimals": 1
         },
         "overrides": []
       },
@@ -2450,7 +2450,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT last(\"KilobytesPerSecond\") FROM \"Receiver/RadioLink\" WHERE $timeFilter",
+          "query": "SELECT last(\"KilobytesPerSecond\") * 8.192 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ]
@@ -2460,7 +2460,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Radio bandwidth as a percentage of the 11.25 kB/s the 115200 baud serial line can carry. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
+      "description": "Radio bandwidth as a percentage of the 92.16 kbit/s the 115200 baud serial line can carry. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 34,
       "type": "stat",
       "title": "Radio link used (%) \u2013 Receiver",
@@ -2523,7 +2523,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT last(\"KilobytesPerSecond\") / 11.25 * 100 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
+          "query": "SELECT last(\"KilobytesPerSecond\") * 8.192 / 92.16 * 100 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ]
@@ -2533,7 +2533,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Estimated load on the car's CAN bus, kilobits per second (1 kbit = 1024 bits): the exact bus length of each frame received plus one full-length frame per CAN overflow the board reports. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
+      "description": "Estimated load on the car's CAN bus, kilobits per second (1 kbit = 1000 bits): the exact bus length of each frame received plus one full-length frame per CAN overflow the board reports. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 35,
       "type": "stat",
       "title": "CAN bus load, estimated (kbit/s) \u2013 Receiver",
@@ -2558,11 +2558,11 @@
               },
               {
                 "color": "orange",
-                "value": 61.03515625
+                "value": 62.5
               },
               {
                 "color": "red",
-                "value": 85.44921875
+                "value": 87.5
               }
             ]
           },
@@ -2596,7 +2596,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT last(\"CanBusEstimatedKilobitsPerSecond\") FROM \"Receiver/RadioLink\" WHERE $timeFilter",
+          "query": "SELECT last(\"CanBusEstimatedKilobitsPerSecond\") * 1.024 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ]
@@ -2606,7 +2606,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Estimated CAN bus load as a percentage of the 125,000 bit/s bus (122.07 kbit/s in these units). Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
+      "description": "Estimated CAN bus load as a percentage of the 125 kbit/s bus. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 36,
       "type": "stat",
       "title": "CAN bus used, estimated (%) \u2013 Receiver",
@@ -2669,7 +2669,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT last(\"CanBusEstimatedKilobitsPerSecond\") / 122.0703125 * 100 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
+          "query": "SELECT last(\"CanBusEstimatedKilobitsPerSecond\") * 1.024 / 125 * 100 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ]
@@ -2682,7 +2682,7 @@
       "description": "Highest radio bandwidth over the selected time range. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 37,
       "type": "stat",
-      "title": "Peak radio bandwidth (kB/s) \u2013 Receiver",
+      "title": "Peak radio bandwidth (kbit/s) \u2013 Receiver",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -2704,16 +2704,16 @@
               },
               {
                 "color": "orange",
-                "value": 7.874999999999999
+                "value": 64.512
               },
               {
                 "color": "red",
-                "value": 10.125
+                "value": 82.944
               }
             ]
           },
-          "unit": "suffix: kB/s",
-          "decimals": 2
+          "unit": "suffix: kbit/s",
+          "decimals": 1
         },
         "overrides": []
       },
@@ -2742,7 +2742,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT max(\"KilobytesPerSecond\") FROM \"Receiver/RadioLink\" WHERE $timeFilter",
+          "query": "SELECT max(\"KilobytesPerSecond\") * 8.192 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ]
@@ -2777,11 +2777,11 @@
               },
               {
                 "color": "orange",
-                "value": 61.03515625
+                "value": 62.5
               },
               {
                 "color": "red",
-                "value": 85.44921875
+                "value": 87.5
               }
             ]
           },
@@ -2815,7 +2815,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT max(\"CanBusEstimatedKilobitsPerSecond\") FROM \"Receiver/RadioLink\" WHERE $timeFilter",
+          "query": "SELECT max(\"CanBusEstimatedKilobitsPerSecond\") * 1.024 FROM \"Receiver/RadioLink\" WHERE $timeFilter",
           "resultFormat": "time_series"
         }
       ]
@@ -2825,10 +2825,10 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Kilobytes per second received from the XBee. The serial line's limit (11.25 kB/s) is far above what the car sends; dips to 0 are radio dropouts. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
+      "description": "Kilobits per second received from the XBee. The serial line's limit (92.16 kbit/s) is far above what the car sends; dips to 0 are radio dropouts. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 39,
       "type": "timeseries",
-      "title": "Radio bandwidth (kB/s) \u2013 Receiver",
+      "title": "Radio bandwidth (kbit/s) \u2013 Receiver",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -2869,15 +2869,15 @@
               },
               {
                 "color": "orange",
-                "value": 7.874999999999999
+                "value": 64.512
               },
               {
                 "color": "red",
-                "value": 10.125
+                "value": 82.944
               }
             ]
           },
-          "unit": "suffix: kB/s",
+          "unit": "suffix: kbit/s",
           "min": 0
         },
         "overrides": []
@@ -2901,9 +2901,9 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT mean(\"KilobytesPerSecond\") FROM \"Receiver/RadioLink\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "query": "SELECT mean(\"KilobytesPerSecond\") * 8.192 FROM \"Receiver/RadioLink\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
           "resultFormat": "time_series",
-          "alias": "Radio (kB/s)"
+          "alias": "Radio (kbit/s)"
         }
       ]
     },
@@ -2912,7 +2912,7 @@
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
       },
-      "description": "Estimated CAN bus load. The bus runs at 122.07 kbit/s (125,000 bit/s). Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
+      "description": "Estimated CAN bus load (1 kbit = 1000 bits). The bus runs at 125 kbit/s. Recorded by the receiver every bandwidthLogInterval seconds (5 s by default), timestamped with the laptop clock. Needs the receiver from PERI-DEVELOPMENT-TPB-1226 (December 2026) or later: older receivers do not record it.",
       "id": 40,
       "type": "timeseries",
       "title": "CAN bus load, estimated (kbit/s) \u2013 Receiver",
@@ -2956,11 +2956,11 @@
               },
               {
                 "color": "orange",
-                "value": 61.03515625
+                "value": 62.5
               },
               {
                 "color": "red",
-                "value": 85.44921875
+                "value": 87.5
               }
             ]
           },
@@ -2988,7 +2988,7 @@
           },
           "refId": "A",
           "rawQuery": true,
-          "query": "SELECT mean(\"CanBusEstimatedKilobitsPerSecond\") FROM \"Receiver/RadioLink\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "query": "SELECT mean(\"CanBusEstimatedKilobitsPerSecond\") * 1.024 FROM \"Receiver/RadioLink\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
           "resultFormat": "time_series",
           "alias": "CAN bus (kbit/s)"
         }

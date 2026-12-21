@@ -67,7 +67,7 @@ on the module, or the product family XCTU shows), check them against that model'
 | Maximum throughput at `BR` 1 | about 38.4 kbit/s (after packet overhead) |
 | Serial link (`BD` 7) | 115200 baud, about 92 kbit/s of data |
 | Transmit power (`PL` 4) | 32 mW EIRP, the most allowed with several channels |
-| **Data the car sends** | **about 10 kbit/s without the BMS, about 16 kbit/s with it** (65–115 frames/s of ~18 bytes; 115/s and 2.05 kB/s on the 16 December 2026 track test) |
+| **Data the car sends** | **about 10 kbit/s without the BMS, about 16 kbit/s with it** (65–115 frames/s of ~18 bytes; 115/s and 16.4 kbit/s on the 16 December 2026 track test) |
 
 So with the BMS connected there is about 2.4× headroom. That is enough, but resent packets use the same
 capacity. `BR` must stay at 1: at 10 kbit/s the radio would be slower than the data.
@@ -83,7 +83,7 @@ about 280 packets/s (10 per channel). When a limit is reached, the XBee holds pa
 ### Why
 
 The car's SD card log is complete, but the laptop was receiving only about 20% of frames.
-The car sends 65–115 CAN frames a second (about 1.2–2.1 kB/s). With the original settings:
+The car sends 65–115 CAN frames a second (about 10–16 kbit/s). With the original settings:
 
 * `RO=3` ends a radio packet after only ~0.26 ms of silence on the serial line. The board pauses
   briefly after each ~18-byte frame, so **each frame went out as its own radio packet** (~110 packets/s).
@@ -158,7 +158,7 @@ Not applied yet. Change one thing at a time and test each on track.
 | What | Setting | Why |
 |---|---|---|
 | Read the link quality | none (read only) | Straight after a session, run `check_xbee_settings.py` on the laptop's XBee (it stays powered over USB): `DB` is the signal strength of the last packet (near -106 dBm means range is the limit), `GD` / `ER` count good and errored packets received. The car XBee's `TR` (transmission failures) and `EA` (acknowledgement failures) are useful too, but reset when the car is switched off. |
-| Point-to-multipoint on the car | Sender `TO` C0 → **40** | With DigiMesh (`TO` C0), packets that are not acknowledged make the XBee look for a new route, and `NH` 7 lengthens its timeouts. Sending stops meanwhile, while the board keeps sending ~2 kB/s; the board ignores CTS, so the XBee's buffer overflows and data is lost silently. With only two radios, point-to-multipoint (`TO` 40) needs no routing. Only the sender needs changing. Undo: `TO` C0. |
+| Point-to-multipoint on the car | Sender `TO` C0 → **40** | With DigiMesh (`TO` C0), packets that are not acknowledged make the XBee look for a new route, and `NH` 7 lengthens its timeouts. Sending stops meanwhile, while the board keeps sending ~16 kbit/s; the board ignores CTS, so the XBee's buffer overflows and data is lost silently. With only two radios, point-to-multipoint (`TO` 40) needs no routing. Only the sender needs changing. Undo: `TO` C0. |
 | If staying on DigiMesh | Sender `NH` 7 → **1** | Shorter routing timeouts for a direct link. Not needed with `TO` 40. |
 | Antennas | none (no setting) | If `DB` is close to -106 dBm, raise or move the antennas (clear of the car's metal, on both ends). No setting can make up for it: `PL` 4 is already the most power allowed, and `BR` 0 is too slow for our data. |
 | CTS in the board's firmware | none (firmware) | Have the board wait while the XBee's CTS (`D7`, de-asserted at `FT` = 285 bytes) says its buffer is full, and count what it leaves out, so losses in the XBee show up as Radio drops. |

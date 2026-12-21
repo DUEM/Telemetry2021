@@ -53,7 +53,7 @@ CANHelper::Messages::Telemetry::_SystemStatusMessages canTest; //synthetic CAN t
 #endif
 
 uint8_t statusNumber; //For status LEDs
-void setup() { //dont forget to change bitrate to 50KBPS
+void setup() { //dont forget to change bitrate to 50 kbit/s
   Serial.begin(230400);
   DEBUG_PRINTLN("Setting up");
 
