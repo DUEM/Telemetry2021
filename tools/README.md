@@ -10,7 +10,7 @@ Standalone Python scripts for working with the telemetry system outside the live
 | [check_xbee_settings.py](check_xbee_settings.py) | Reads and reports all the settings of an XBee radio | [below](#check_xbee_settingspy) |
 | [compare_bins.py](compare_bins.py) | Compares the car's SD card log with the receiver's BIN output, to find the frames the radio lost | [below](#compare_binspy) |
 | [csv_filter.py](csv_filter.py) | Filters `hex2csv.py` CSV files down to one message, saves those rows, and plots one of its fields against time (by Ben Jennery) | [below](#csv_filterpy) |
-| [track_video.py](track_video.py) | Makes a sped-up video of the car on a satellite map from the SD card's GPS logs, with its speed, distance, driver and (optionally) lap times | [below](#track_videopy) |
+| [track_video.py](track_video.py) | Makes a sped-up video of the car on a satellite map from the SD card's GPS logs, with its speed, distance, driver and (optionally) lap times and plots of signals from the receiver's CSV | [below](#track_videopy) |
 
 The [xbee-settings/](xbee-settings/README.md) folder is a log of the telemetry XBees' settings: readouts, what was changed and why, results, and how to undo it.
 
@@ -96,7 +96,7 @@ It only reads the CSV layout of `hex2csv.py` (no header row; time, item, source,
 
 ## track_video.py
 
-Makes a sped-up video of a run from the car's own GPS log: the car on a satellite map, a trail of its last 100 GPS points, and an inset with its GPS speed, the distance it has driven and the driver. For a run on a circuit it can also time laps. It needs no receiver data: the telemetry board writes the GPS receiver's NMEA sentences to the SD card as `YYMMDDNN.GPS` (with `gps_nmea_log 1` in the card's `config.txt`), one file per run of the board, and the tool reads the `RMC` sentences in them.
+Makes a sped-up video of a run from the car's own GPS log: the car on a satellite map, a trail of its last 100 GPS points, and an inset with its GPS speed, the distance it has driven and the driver. For a run on a circuit it can also time laps, plot signals from the receiver's CSV beside the map, and show day and night. Apart from the plots, it needs no receiver data: the telemetry board writes the GPS receiver's NMEA sentences to the SD card as `YYMMDDNN.GPS` (with `gps_nmea_log 1` in the card's `config.txt`), one file per run of the board, and the tool reads the `RMC` sentences in them.
 
 ```shell
 python3 tools/track_video.py /media/$USER/SDCARD -o run.mp4                    # every .GPS file on the card
@@ -105,6 +105,10 @@ python3 tools/track_video.py from_car/ -o test.mp4 --laps \
     --flags session-logs/csv/telem-received-2026-12-16-105218.csv \
     --title "Peri - test track, 16 December 2026"
 python3 tools/track_video.py from_car/ -o test.mp4 --laps --preview 12:50:00 14:44:10   # check a few frames first
+python3 tools/hex2csv.py -i from_car/26121603.BIN -o run.csv -m w                         # then plots from the same run
+python3 tools/track_video.py from_car/ -o test.mp4 --laps --plot-csv run.csv \
+    --plot "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)" \
+    --plot "PackParameters.PackSoc=Pack SOC (%)" --plot "PackParameters.PackCurrent=Pack current (A)"
 ```
 
 | Option | Meaning |
@@ -125,8 +129,11 @@ python3 tools/track_video.py from_car/ -o test.mp4 --laps --preview 12:50:00 14:
 | `--map` | `satellite` (default) or `none`: a plain background, for no internet connection |
 | `--tile-cache` | Where the downloaded map imagery is kept (default `~/.cache/telemetry-track-video`) |
 | `--preview HH:MM:SS ...` | Only write PNG frames at these local times, to check the layout before the full render |
+| `--plot [MESSAGE.]SIGNAL[*FACTOR][=LABEL]` | Plot this signal from `--plot-csv` down the left of the frame (see below): e.g. `Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)`. `MESSAGE` and the signal are as in the DBC files ([dbc/SIGNALS.md](../dbc/SIGNALS.md)); leave out `MESSAGE.` if the signal name is in only one message. `FACTOR` scales it (default 1), `LABEL` is its title (default the signal name). Repeat for more plots, top first |
+| `--dusk HH:MM[:SS]`, `--dawn HH:MM[:SS]` | Night from `--dusk` to `--dawn` (local times, given together): the map is dimmed at night and a moon shows, with a sun by day (see below). E.g. the end and start of civil twilight for the place and date, from a sunrise/sunset table |
+| `--plot-csv CSV` | The receiver's CSV with the `--plot` signals: the live receiver's (`session-logs/csv/`) or `hex2csv.py`'s for an SD card BIN. Repeat for more files |
 
-**Map.** The map is fitted to the whole run, so the same command works for a test track or a road route. The satellite imagery is [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), downloaded once and cached, and credited in the corner of the video. OpenStreetMap's own tile servers refuse downloads like this, so they are not used.
+**Map.** The map is fitted to the whole run, so the same command works for a test track or a road route. The satellite imagery is [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) (allows non-commercial use with attribution), downloaded once and cached, and credited in the corner of the video. OpenStreetMap's own tile servers refuse downloads like this, so they are not used.
 
 **Playback.** Time runs at `--speedup` while the car is moving (over 2 km/h) and at `--idle-speedup` while it is stopped or the board is off, so breaks pass in a few seconds. The top right shows the time, the playback speed and whether the car is driving, stopped or off. The car is red, with an arrow for its direction, and grey when there has been no GPS fix for 5 s (board off). The distance only counts moves between fixes less than 5 s apart, while the car is moving, so GPS jitter while parked adds nothing.
 
@@ -134,7 +141,9 @@ python3 tools/track_video.py from_car/ -o test.mp4 --laps --preview 12:50:00 14:
 
 **Laps.** Lap times are only shown with `--laps` or `--lap-line`. With `--laps`, the lap line is put where the car first joins the circuit, the line facing the way the laps go there. The circuit is found from the GPS: it is the part of the map (10 m squares) driven through at 30 km/h or more at least 3 times, which leaves out paddocks, pit lanes and access roads, as they are driven slower. If nothing is driven that often there is no circuit, and the tool asks for `--lap-line`. A lap runs from one crossing of the line in the direction of travel to the next. The laps are listed when the tool starts. A lap is marked `*` if it includes more than 10 s stopped, a GPS gap of 5 s or more, or a length more than 10% from the median lap (a detour, e.g. to the paddock): these laps are shown but never count as the best lap.
 
-The lap list at the Nissan test track on 16 December 2026 agreed with the team's `Lap` flags to within about 4 s (the flags are added by hand).
+**Plots.** With `--plot`, each signal is plotted against time, one plot under another, in a panel down the left of the frame (30% of its width); the time axis is the video's (local time, `--start` to `--end`, else the whole run) and a dot on each line marks its value at the frame's time. The speed, distance and lap panel moves to the right, under the clock, with the lap list at the bottom right, and the map is fitted between them. A line is not joined across a gap of more than 5 s (or 10 times the signal's usual interval), e.g. while a device was off, and the dot is hidden there. A long run is drawn from the lowest and highest value in each slice of time a pixel or so wide, so a noisy signal draws as its full band. The CSV's times are UTC, as the receiver and `hex2csv.py` write them; reading a whole day's `hex2csv.py` output (about 11 million rows) takes a few minutes.
+
+**Day and night.** With `--dusk` and `--dawn`, a 24-hour race (or any run into the night) shows when it was dark: from `--dusk` to `--dawn` the satellite map is dimmed to about half its brightness, and tinted blue, but not blacked out, so the circuit can still be seen. The change fades over 30 minutes centred on each time. A small panel shows a sun by day and a moon with stars at night, switching at `--dusk` and `--dawn` exactly: next to the plots with `--plot`, else under the clock. The same times are used every day of the run; they change by about 2 minutes a day, so for runs of a day or two one pair is enough. The panels, trail and car are not dimmed.
 
 ## check_xbee_settings.py
 
