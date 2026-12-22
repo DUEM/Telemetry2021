@@ -336,3 +336,59 @@ def test_dusk_needs_dawn():
     for bad in (["--dusk", "20:00"], ["--dawn", "06:00"], ["--dusk", "8pm", "--dawn", "06:00"]):
         with pytest.raises(SystemExit):
             tv.parse_args(["a.GPS", "-o", "x.mp4", *bad])
+
+
+# ---------------------------------------------------------------- follow, plot window, distance
+
+
+def test_tick_minutes_give_about_six_labels():
+    assert tv.tick_minutes(3600) == 10 and tv.tick_minutes(600) == 2 and tv.tick_minutes(6 * 3600) == 60
+
+
+def test_plot_window_scrolls_with_the_frame_time():
+    import numpy as np
+    t0 = T0
+    t1 = T0 + dt.timedelta(hours=4)
+    a = t0.timestamp()
+    series = tv.Series(np.arange(a, a + 4 * 3600, 10.0), np.arange(0, 4 * 360, 1.0))
+    panel = tv.PlotPanel([tv.Plot("x", [series])], t0, t1, (10, 10, 400, 300), 0, 0.5, window_s=3600)
+    assert panel.window == 3600 and panel.wide_w == pytest.approx(panel.data_w * 4)
+    assert panel.start(a) == a                                   # at the start: the dot on the left
+    assert panel.start(a + 7200) == a + 7200 - 1800              # in the middle: the dot in the middle
+    assert panel.start(a + 4 * 3600) == a + 3 * 3600             # at the end: the dot on the right
+    assert panel.image_at(a + 7200).size == (400, 300)
+    whole = tv.PlotPanel([tv.Plot("x", [series])], t0, t1, (10, 10, 400, 300), 0, 0.5)
+    assert whole.window == 4 * 3600 and whole.start(a + 7200) == a
+
+
+def test_follow_map_keeps_the_car_in_the_middle_at_about_the_width_asked():
+    run = oval_run()
+    view = tv.FollowMap(run, (960, 540), False, None, 1.5, region=(300, 800))
+    assert 1.5 / 2 ** 0.5 < view.km < 1.5 * 2 ** 0.5
+    for f in (run[0], run[100]):
+        view.centre(f.lat, f.lon)
+        x, y = view.px(f.lat, f.lon)
+        assert abs(x - 550) <= 0.5 and abs(y - 270) <= 0.5
+    assert view.image().size == (960, 540)
+
+
+def test_preview_following_with_coloured_points_and_total_distance(tmp_path):
+    run = oval_run()
+    gps = tmp_path / "26121600.GPS"
+    gps.write_text("\n".join(rmc(f.t, f.lat, f.lon, f.kmh, f.course) for f in run) + "\n")
+    csv = tmp_path / "run.csv"
+    csv.write_text("".join(f"{f.t:%d/%m/%Y %H:%M:%S}.000000,Velocity,Tritium,VehicleVelocity,{f.kmh / 3.6},,,,,,,,,,,,,,,True,0\n"
+                           for f in run))
+    seen = []
+
+    def colours(fixes, args):
+        seen.append(len(fixes))
+        return [(60, 220, 90) if j % 2 else (70, 140, 255) for j in range(len(fixes))], [((60, 220, 90), "real")]
+    tv.main([str(gps), "-o", str(tmp_path / "run.mp4"), "--map", "none", "--size", "960x540", "--follow", "0.5",
+             "--plot-window", "2", "--distance-before", "1234.5", "--plot-csv", str(csv),
+             "--plot", "Velocity.VehicleVelocity*3.6=Speed (km/h)", "--preview", "10:02:00"], fix_colours=colours)
+    from PIL import Image
+    assert seen == [len(run)] and Image.open(tmp_path / "run-100200.png").size == (960, 540)
+    for bad in (["--follow", "0"], ["--plot-window", "-1"]):
+        with pytest.raises(SystemExit):
+            tv.parse_args(["a.GPS", "-o", "x.mp4", *bad])

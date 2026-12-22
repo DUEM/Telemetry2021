@@ -27,6 +27,13 @@ on each line at the frame's time; the map moves right to make room.
 With --dusk and --dawn (local times), the map is darker at night, fading over
 half an hour around each, and a sun shows by day and a moon at night.
 
+With --follow KM, the map is zoomed in to about KM km across and moves with
+the car, kept in the middle of it (the imagery for the whole route is
+downloaded first). With --plot-window MINUTES, the plots show that much time
+around the frame's and scroll. With --distance-before KM (e.g. the distance
+of earlier days), the distance shown is the total, with the run's own in
+brackets.
+
 usage:
     python3 tools/track_video.py GPS [GPS ...] -o OUT.mp4 [options]
 examples (from the top of the repository):
@@ -37,6 +44,8 @@ examples (from the top of the repository):
     python3 tools/track_video.py data/from_car -o test.mp4 --laps --preview 14:44:10
     python3 tools/track_video.py data/from_car -o test.mp4 --plot-csv run.csv \\
         --plot "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)" --plot "PackParameters.PackSoc=Pack SOC (%)"
+    python3 tools/track_video.py day2.GPS -o day2.mp4 --follow 1.5 --plot-window 60 --distance-before 537.8 \\
+        --plot-csv day2.csv --plot "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)"
 
 Needs ffmpeg on the PATH, and Pillow and matplotlib (tools/requirements.txt).
 Map imagery is downloaded once from Esri World Imagery and cached (--tile-cache).
@@ -322,6 +331,82 @@ class MapView:
         return (x - self.x0) * self.scale, (y - self.y0) * self.scale
 
 
+class FollowMap:
+    """Imagery around the car, moved with it: centre() puts (lat, lon) at the middle of the
+    columns region = (left, right) of the frame (default: all of it) and image() is the frame's
+    map. The zoom is the map zoom level that shows closest to km across the region, at the
+    imagery's own pixels. The imagery fills the whole frame, behind the plots too."""
+
+    def __init__(self, fixes, size, imagery, cache, km, region=None):
+        self.W, self.H = size
+        left, right = region or (0, self.W)
+        self.cx, self.cy = (left + right) / 2, self.H / 2
+        lat = statistics.median(x.lat for x in fixes)
+        m0 = 156543.03392 * math.cos(math.radians(lat))       # metres per pixel at zoom 0
+        self.z = max(1, min(18, round(math.log2(m0 * (right - left) / (km * 1000)))))
+        self.km = m0 / 2 ** self.z * (right - left) / 1000    # what the region shows across
+        self.scale = 1.0
+        self.imagery, self.cache = imagery, cache
+        self.tiles = collections.OrderedDict()                # (x, y) -> tile image, most recent last
+        self.x0 = self.y0 = 0
+
+    def centre(self, lat, lon):
+        x, y = world_px(lat, lon, self.z)
+        self.x0, self.y0 = round(x - self.cx), round(y - self.cy)
+
+    def px(self, lat, lon):
+        x, y = world_px(lat, lon, self.z)
+        return x - self.x0, y - self.y0
+
+    def _tiles_in_view(self, x0, y0):
+        return [(tx, ty) for tx in range(x0 // 256, (x0 + self.W - 1) // 256 + 1)
+                for ty in range(y0 // 256, (y0 + self.H - 1) // 256 + 1)]
+
+    def _tile(self, tx, ty):
+        from PIL import Image, ImageEnhance
+        img = self.tiles.get((tx, ty))
+        if img is None:
+            n = 2 ** self.z
+            if 0 <= ty < n:
+                img = get_tile(self.z, tx % n, ty, self.cache)
+                img = ImageEnhance.Brightness(ImageEnhance.Color(img).enhance(0.7)).enhance(0.75)
+            else:
+                img = Image.new("RGB", (256, 256), (20, 24, 30))
+            self.tiles[(tx, ty)] = img
+            if len(self.tiles) > 600:
+                self.tiles.popitem(last=False)
+        else:
+            self.tiles.move_to_end((tx, ty))
+        return img
+
+    def prefetch(self, points, threads=4):
+        """Download (into the cache) every tile the frames centred on points (lat, lon) need."""
+        import concurrent.futures
+        if not self.imagery:
+            return
+        need = set()
+        for lat, lon in points:
+            self.centre(lat, lon)
+            need.update(self._tiles_in_view(self.x0, self.y0))
+        n = 2 ** self.z
+        todo = [(tx % n, ty) for tx, ty in need if 0 <= ty < n
+                and not (Path(self.cache) / f"{self.z}_{tx % n}_{ty}.jpg").exists()]
+        print(f"map: zoom {self.z}, {self.km:.2f} km across the map, {len(need)} tiles, {len(todo)} to download",
+              flush=True)
+        with concurrent.futures.ThreadPoolExecutor(threads) as pool:
+            for j, _ in enumerate(pool.map(lambda xy: get_tile(self.z, xy[0], xy[1], self.cache), todo)):
+                if j % 1000 == 999:
+                    print(f"  {j + 1}/{len(todo)} tiles", flush=True)
+
+    def image(self):
+        from PIL import Image
+        img = Image.new("RGB", (self.W, self.H), (20, 24, 30) if self.imagery else (24, 28, 36))
+        if self.imagery:
+            for tx, ty in self._tiles_in_view(self.x0, self.y0):
+                img.paste(self._tile(tx, ty), (tx * 256 - self.x0, ty * 256 - self.y0))
+        return img
+
+
 # ---------------------------------------------------------------- plots
 
 
@@ -437,22 +522,35 @@ def envelope(t, v, t0, t1, bins, gap_s):
     return np.insert(xs, brk, xs[brk - 1]), np.insert(ys, brk, np.nan)
 
 
+def tick_minutes(window_s):
+    """Minutes between the time labels of a window_s-second plot: about 6 across it."""
+    for m in (1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 360, 720):
+        if m * 60 * 6 >= window_s:
+            return m
+    return 1440
+
+
 class PlotPanel:
     """The plots, stacked in a panel down the left of the frame against the video's time
-    (local), drawn once; dot() marks each plot's value at the frame's time."""
+    (local), drawn once; image_at() is the panel at a frame's time and dot() marks each plot's
+    value there. With window_s (shorter than the plots' time), the time axis shows window_s
+    around the frame's time (the frame's time in the middle, except near the ends) and scrolls."""
 
-    def __init__(self, plots, t0, t1, box, utc_offset, k):
+    def __init__(self, plots, t0, t1, box, utc_offset, k, window_s=None):
         import matplotlib.dates as mdates
-        import numpy as np
+        import matplotlib.ticker as mticker
         from matplotlib.backends.backend_agg import FigureCanvasAgg
         from matplotlib.figure import Figure
         from matplotlib.lines import Line2D
         from PIL import Image
         self.plots, (self.x, self.y, w, h) = plots, box
         pt = 72 / 100                                         # points per pixel at 100 dpi
-        fig = Figure(figsize=(w / 100, h / 100), dpi=100)
-        FigureCanvasAgg(fig)
-        fig.patch.set_alpha(0)
+        a, b = t0.timestamp(), t1.timestamp()
+        self.a, self.b = a, b
+        self.window = window_s if window_s and b - a > window_s else max(b - a, 1e-9)
+        left, right = 56 * k, 16 * k                          # the axes' margins in the panel
+        self.left, self.data_w = left, w - left - right
+        self.wide_w = self.data_w * (b - a) / self.window     # the whole time axis, in pixels
         legend = {}
         for p in plots:
             for s in p.series:
@@ -460,55 +558,106 @@ class PlotPanel:
                     legend[s.legend] = (Line2D([], [], color=s.colour, lw=2 * k) if s.style == "line" else
                                         Line2D([], [], color=s.colour, ls="", marker="o", ms=6 * k))
         top = (80 if legend else 40) * k                      # the legend, and the first plot's title
-        fig.subplots_adjust(left=56 * k / w, right=1 - 16 * k / w, top=1 - top / h, bottom=34 * k / h,
-                            hspace=36 * k / ((h - top - 34 * k) / len(plots)))
-        axes = fig.subplots(len(plots), 1, sharex=True, squeeze=False)[:, 0]
+        vert = dict(top=1 - top / h, bottom=34 * k / h, hspace=36 * k / ((h - top - 34 * k) / len(plots)))
         tz = dt.timezone(dt.timedelta(hours=utc_offset))
-        a, b = t0.timestamp(), t1.timestamp()
         light, faint = (0.85, 0.85, 0.85), (1, 1, 1, 0.35)
-        self.axes = []
+
+        def figure(width):
+            fig = Figure(figsize=(width / 100, h / 100), dpi=100)
+            FigureCanvasAgg(fig)
+            fig.patch.set_alpha(0)
+            return fig
+
+        def image(fig):
+            fig.canvas.draw()
+            return Image.frombuffer("RGBA", fig.canvas.get_width_height(), fig.canvas.buffer_rgba(), "raw", "RGBA", 0, 1)
+
+        # the data, the time axis and the y grid, over the whole time, as wide as the window
+        # scaled up; no y labels (they stay put, on the overlay)
+        wide_px = max(int(math.ceil(self.wide_w)), 1)
+        fig = figure(wide_px)
+        fig.subplots_adjust(left=0, right=1, **vert)
+        axes = fig.subplots(len(plots), 1, sharex=True, squeeze=False)[:, 0]
         for ax, p in zip(axes, plots):
             ax.set_facecolor((0, 0, 0, 0))
-            for side in ax.spines.values():
+            for name, side in ax.spines.items():
                 side.set_color(faint)
-            ax.tick_params(colors=light, labelsize=14 * k * pt, length=4 * k, width=k)
+                side.set_visible(name in ("top", "bottom"))
+            ax.tick_params(colors=light, labelsize=14 * k * pt, length=4 * k, width=k, labelleft=False, left=False)
             ax.grid(axis="y", color=(1, 1, 1, 0.12), lw=k)
-            ax.set_title(p.label, loc="left", color=(150 / 255, 200 / 255, 1), fontsize=17 * k * pt,
-                         fontweight="bold", pad=4 * k)
-            bins = max(int(w * 2), 100)
+            bins = max(int(wide_px * 2), 100)
             for s in p.series:
                 if s.style == "line":
                     xs, ys = envelope(s.t, s.v, a, b, bins, s.gap_s)
                     ax.plot(xs / 86400, ys, color=s.colour, lw=1.0 * k, solid_joinstyle="miter")
                 else:
                     sel = (s.t >= a) & (s.t <= b)
-                    step = max(int(sel.sum()) // 40000, 1)
+                    step = max(int(sel.sum()) // int(40000 * self.wide_w / self.data_w), 1)
                     ax.plot(s.t[sel][::step] / 86400, s.v[sel][::step], ".", color=s.colour, ms=2.2 * k, mew=0)
             ax.set_xlim(a / 86400, b / 86400)
             if not any(len(s.t) for s in p.series):
                 ax.set_ylim(0, 1)
-        loc = mdates.AutoDateLocator(tz=tz, minticks=3, maxticks=7)
+        if self.window < b - a:
+            m = tick_minutes(self.window)
+            loc = (mdates.MinuteLocator(byminute=range(0, 60, m), tz=tz) if m < 60 else
+                   mdates.HourLocator(byhour=range(0, 24, m // 60), tz=tz))
+        else:
+            loc = mdates.AutoDateLocator(tz=tz, minticks=3, maxticks=7)
         axes[-1].xaxis.set_major_locator(loc)
         axes[-1].xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz=tz))
+        self.wide = image(fig)
+
+        # what stays put: the titles, the legend, the y axes and their labels
+        over = figure(w)
+        over.subplots_adjust(left=left / w, right=1 - right / w, **vert)
+        oaxes = over.subplots(len(plots), 1, squeeze=False)[:, 0]
+        for ax, wa, p in zip(oaxes, axes, plots):
+            ax.set_facecolor((0, 0, 0, 0))
+            for name, side in ax.spines.items():
+                side.set_color(faint)
+                side.set_visible(name in ("left", "right"))
+            ax.set_ylim(wa.get_ylim())
+            ax.yaxis.set_major_locator(mticker.FixedLocator(wa.get_yticks()))
+            ax.set_ylim(wa.get_ylim())
+            ax.set_xticks([])
+            ax.tick_params(colors=light, labelsize=14 * k * pt, length=4 * k, width=k)
+            ax.set_title(p.label, loc="left", color=(150 / 255, 200 / 255, 1), fontsize=17 * k * pt,
+                         fontweight="bold", pad=4 * k)
         if legend:
-            fig.legend(list(legend.values()), list(legend.keys()), loc="upper center", ncol=len(legend), frameon=False,
-                       fontsize=15 * k * pt, labelcolor="white", bbox_to_anchor=(0.5, 1 - 6 * k / h))
-        fig.canvas.draw()
-        self.image = Image.frombuffer("RGBA", fig.canvas.get_width_height(), fig.canvas.buffer_rgba(), "raw", "RGBA", 0, 1)
-        for ax in axes:                                        # data -> frame pixels, for the dots
+            over.legend(list(legend.values()), list(legend.keys()), loc="upper center", ncol=len(legend), frameon=False,
+                        fontsize=15 * k * pt, labelcolor="white", bbox_to_anchor=(0.5, 1 - 6 * k / h))
+        self.overlay = image(over)
+        self.axes = []
+        for ax in oaxes:                                       # values -> frame pixels, for the dots
             e = ax.get_window_extent()
-            (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
-            self.axes.append((self.x + e.x0, self.y + h - e.y0, e.width, e.height, x0, x1, y0, y1))
+            y0, y1 = ax.get_ylim()
+            self.axes.append((self.y + h - e.y0, e.height, y0, y1))
         self.r = 6 * k
+        self._cache = (None, None)
+
+    def start(self, ts):
+        """The time (seconds since 1970) at the left of the plots at time ts."""
+        return min(max(ts - self.window / 2, self.a), self.b - self.window)
+
+    def image_at(self, ts):
+        """The panel (RGBA, the box's size) at time ts (seconds since 1970)."""
+        from PIL import Image
+        off = round((self.start(ts) - self.a) / (self.b - self.a) * self.wide_w) if self.b > self.a else 0
+        if self._cache[0] != off:
+            img = Image.new("RGBA", self.overlay.size, (0, 0, 0, 0))
+            img.paste(self.wide.crop((off, 0, off + round(self.data_w), self.wide.height)), (round(self.left), 0))
+            img.alpha_composite(self.overlay)
+            self._cache = (off, img)
+        return self._cache[1]
 
     def dot(self, d, t):
         """Draw each plot's dot at time t (UTC datetime) with the ImageDraw d."""
         ts = t.timestamp()
-        for p, (px, py, pw, ph, x0, x1, y0, y1) in zip(self.plots, self.axes):
+        x = self.x + self.left + (ts - self.start(ts)) / self.window * self.data_w
+        for p, (py, ph, y0, y1) in zip(self.plots, self.axes):
             v = p.series[0].at(ts) if p.series else None
             if v is None or not (y0 <= v <= y1 or y1 <= v <= y0):
                 continue
-            x = px + (ts / 86400 - x0) / (x1 - x0) * pw
             y = py - (v - y0) / (y1 - y0) * ph
             r = self.r
             d.ellipse([x - r, y - r, x + r, y + r], fill=p.series[0].colour, outline="white", width=max(1, round(r / 3)))
@@ -582,42 +731,57 @@ def plot_layout(size):
 
 
 class Renderer:
-    def __init__(self, fixes, view, args, drivers, lap_rows, crossings, gate, plots=None, t_range=None):
+    def __init__(self, fixes, view, args, drivers, lap_rows, crossings, gate, plots=None, t_range=None,
+                 fix_colours=None):
+        """fix_colours, if given: (an RGB colour for each fix, [(colour, label), ...] for a key)."""
         from PIL import Image, ImageDraw, ImageFont
         self.fx, self.times, self.cum = fixes, [x.t for x in fixes], cumulative_m(fixes)
         self.view, self.args, self.drivers = view, args, sorted(drivers)
-        self.laps, self.crossings = lap_rows, crossings
-        self.W, self.H = view.image.size
+        self.laps, self.crossings, self.gate = lap_rows, crossings, gate
+        self.follow = isinstance(view, FollowMap)
+        self.fix_rgb, self.fix_key = fix_colours or (None, [])
+        self.W, self.H = args.size
         self.k = self.H / 1080       # layout is drawn for 1080 lines and scaled
         self.fonts = {}
         self.ImageFont = ImageFont
         # the info panels: top left, or down the right with plots on the left
         self.plot_panel, self.info_x, self.info_y, self.title_x = None, 24, 24, self.W / 2
-        panel_layer = None
+        self.panel_layer = None
         if plots:
             box, (left, right) = plot_layout((self.W, self.H))
-            self.plot_panel = PlotPanel(plots, *t_range, box, args.utc_offset, self.k)
-            panel_layer = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
+            self.plot_panel = PlotPanel(plots, *t_range, box, args.utc_offset, self.k,
+                                        args.plot_window * 60 if args.plot_window else None)
             x, y, w, h = box
-            self.panel(ImageDraw.Draw(panel_layer), x / self.k, y / self.k, w / self.k, h / self.k, alpha=235)
-            panel_layer.alpha_composite(self.plot_panel.image, (x, y))
+            layer = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
+            self.panel(ImageDraw.Draw(layer), x / self.k, y / self.k, w / self.k, h / self.k, alpha=235)
+            self.panel_box = layer.getbbox()
+            self.panel_layer = layer.crop(self.panel_box)
             self.info_x, self.info_y, self.title_x = self.W / self.k - PANEL_W - 24, 190, (left + right) / 2
         # the sun or moon: right of the plots, or under the clock
         self.sky_xy = ((left / self.k, 24) if plots else (self.W / self.k - 24 - 96, 190))
+        self.base = self.night_base = None
+        self._blend = (None, None)
+        if not self.follow:
+            self.base = self.decorate(view.image, gate)
+            if args.dusk is not None:
+                self.night_base = self.decorate(self.night(view.image), gate)
 
-        def decorate(img):
-            img = img.convert("RGBA")
-            d = ImageDraw.Draw(img)
-            if gate:
-                self._lap_line(d, gate)
-            if args.map == "satellite":
-                d.text((self.W - 12 * self.k, self.H - 10 * self.k), TILE_CREDIT, font=self.f(16), fill=(230, 230, 230), anchor="rd")
-            return Image.alpha_composite(img, panel_layer) if panel_layer else img
-        self.base = decorate(view.image)
-        self.night_base, self._blend = None, (None, None)
-        if args.dusk is not None:
-            bands = [b.point(lambda v, m=m: v * m) for b, m in zip(view.image.convert("RGB").split(), NIGHT_RGB)]
-            self.night_base = decorate(Image.merge("RGB", bands))
+    @staticmethod
+    def night(img):
+        from PIL import Image
+        bands = [b.point(lambda v, m=m: v * m) for b, m in zip(img.convert("RGB").split(), NIGHT_RGB)]
+        return Image.merge("RGB", bands)
+
+    def decorate(self, img, gate):
+        """The map with what is drawn on it (the lap line, the imagery credit), as RGBA."""
+        from PIL import ImageDraw
+        img = img.convert("RGBA")
+        d = ImageDraw.Draw(img)
+        if gate:
+            self._lap_line(d, gate)
+        if self.args.map == "satellite":
+            d.text((self.W - 12 * self.k, self.H - 10 * self.k), TILE_CREDIT, font=self.f(16), fill=(230, 230, 230), anchor="rd")
+        return img
 
     def f(self, size, style=""):
         name = {"": "DejaVuSans.ttf", "bold": "DejaVuSans-Bold.ttf", "mono": "DejaVuSansMono-Bold.ttf"}[style]
@@ -661,16 +825,22 @@ class Renderer:
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
 
-        # trail: the last --tail fixes, older ones fainter
-        tail = self.fx[max(0, i - a.tail + 1): i + 1]
+        if self.follow:
+            self.view.centre(cur.lat, cur.lon)
+        # trail: the last --tail fixes, older ones fainter (in their fix_colours, if given)
+        j0 = max(0, i - a.tail + 1)
+        tail = self.fx[j0: i + 1]
         pts = [self.view.px(x.lat, x.lon) for x in tail]
         n = len(pts)
+        rgb = self.fix_rgb[j0: i + 1] if self.fix_rgb else None
         for j in range(1, n):
             if (tail[j].t - tail[j - 1].t).total_seconds() <= GPS_GAP_S:
-                d.line([pts[j - 1], pts[j]], fill=(0, 220, 255, int(60 + 195 * j / n)), width=max(1, round(4 * k)))
-        r = 3 * k
+                c = rgb[j] if rgb else (0, 220, 255)
+                d.line([pts[j - 1], pts[j]], fill=(*c, int(60 + 195 * j / n)), width=max(1, round(4 * k)))
+        r = (4 if rgb else 3) * k
         for j, p in enumerate(pts):
-            d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=(255, 255, 255, int(80 + 175 * j / n)))
+            c = rgb[j] if rgb else (255, 255, 255)
+            d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=(*c, int(80 + 175 * j / n)))
         # the car: red with a heading arrow while moving, grey when there is no GPS
         p = pts[-1]
         colour = (150, 150, 150, 255) if off else (255, 60, 60, 255)
@@ -680,6 +850,13 @@ class Renderer:
                        (p[0] + hy * 10 * k, p[1] - hx * 10 * k)], fill=colour)
         r = 11 * k
         d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=colour, outline="white", width=max(1, round(3 * k)))
+        if self.follow and self.gate:
+            self._lap_line(d, self.gate)
+        if self.plot_panel:                                # the plots, over the trail
+            ov.alpha_composite(self.panel_layer, self.panel_box[:2])
+            ov.alpha_composite(self.plot_panel.image_at(t.timestamp()), (self.plot_panel.x, self.plot_panel.y))
+        if self.fix_key:
+            self._key(d)
 
         # top left (or right, with plots): speed, distance, driver (and the current lap)
         x0, y0 = self.info_x - 24, self.info_y - 24
@@ -689,7 +866,13 @@ class Renderer:
         self.text(d, x0 + 44, y0 + 62, f"{0 if off else cur.kmh:3.0f}", 96, "bold", fill=value)
         self.text(d, x0 + 240, y0 + 118, "km/h", 32, "bold", fill=value)
         self.text(d, x0 + 48, y0 + 190, "DISTANCE", 20, "bold", fill=label)
-        self.text(d, x0 + 48, y0 + 212, f"{self.cum[i] / 1000:.1f} km", 40, "bold", fill=value)
+        if a.distance_before is None:
+            self.text(d, x0 + 48, y0 + 212, f"{self.cum[i] / 1000:.1f} km", 40, "bold", fill=value)
+        else:                                              # the total, and this run's own in brackets
+            total = f"{a.distance_before + self.cum[i] / 1000:,.1f} km"
+            self.text(d, x0 + 48, y0 + 216, total, 34, "bold", fill=value)
+            w = self.f(34, "bold").getlength(total) / k
+            self.text(d, x0 + 48 + w + 8, y0 + 225, f"({self.cum[i] / 1000:,.1f} km)", 24, "bold", fill=(200, 200, 200))
         if has_driver:
             self.text(d, x0 + 260, y0 + 190, "DRIVER", 20, "bold", fill=label)
             self.text(d, x0 + 260, y0 + 212, self.driver_at(t), 40, "bold", fill=(255, 220, 90))
@@ -711,10 +894,16 @@ class Renderer:
         if a.title:
             d.text((self.title_x, 24 * k), a.title, font=self.f(30, "bold"), fill="white", anchor="mt",
                    stroke_width=max(1, round(3 * k)), stroke_fill="black")
-        base = self.base
-        if self.night_base is not None:
-            dark = darkness(t, a.dusk, a.dawn, a.utc_offset)
+        dark = darkness(t, a.dusk, a.dawn, a.utc_offset) if a.dusk is not None else 0.0
+        if a.dusk is not None:
             self._sky(d, dark >= 0.5)
+        if self.follow:
+            img = self.view.image()
+            if dark > 0:
+                img = Image.blend(img, self.night(img), dark)
+            base = self.decorate(img, None)
+        else:
+            base = self.base
             q = round(dark * 60) / 60                      # cache the blend: 60 steps of twilight
             if q >= 1:
                 base = self.night_base
@@ -723,6 +912,16 @@ class Renderer:
                     self._blend = (q, Image.blend(self.base, self.night_base, q))
                 base = self._blend[1]
         return Image.alpha_composite(base, ov).convert("RGB")
+
+    def _key(self, d):
+        """The key to the trail's colours, bottom right."""
+        k, n = self.k, len(self.fix_key)
+        x, y = self.W / k - PANEL_W - 24, self.H / k - 40 - 24 - 34 * n
+        self.panel(d, x, y, PANEL_W, 34 * n + 16)
+        for j, (c, label) in enumerate(self.fix_key):
+            cy = y + 25 + 34 * j
+            d.ellipse([(x + 30) * k, (cy - 8) * k, (x + 46) * k, (cy + 8) * k], fill=(*c, 255))
+            self.text(d, x + 60, cy - 13, label, 22, "bold", fill="white")
 
     def _sky(self, d, night):
         """A sun by day, a moon and stars at night, in a small panel."""
@@ -810,7 +1009,17 @@ def parse_args(argv=None):
                    "the map darkens and a moon shows; needs --dawn")
     p.add_argument("--dawn", metavar="HH:MM[:SS]", help="day from this local time (e.g. the start of civil twilight): "
                    "the map brightens and a sun shows; needs --dusk")
+    p.add_argument("--follow", type=float, metavar="KM",
+                   help="zoom in to about KM km across the map (the nearest map zoom level) and move the map with "
+                        "the car, kept in the middle")
+    p.add_argument("--plot-window", type=float, metavar="MINUTES",
+                   help="the plots show MINUTES around the frame's time and scroll (default: all the time at once)")
+    p.add_argument("--distance-before", type=float, metavar="KM",
+                   help="distance driven before these GPS files (e.g. on earlier days): the distance shown is the "
+                        "total, with these files' own in brackets")
     a = p.parse_args(argv)
+    if a.follow is not None and a.follow <= 0 or a.plot_window is not None and a.plot_window <= 0:
+        p.error("--follow and --plot-window must be more than 0")
     if (a.dusk is None) != (a.dawn is None):
         p.error("--dusk and --dawn go together")
     try:
@@ -833,9 +1042,11 @@ def parse_args(argv=None):
     return a
 
 
-def main(argv=None, extend_plots=None):
+def main(argv=None, extend_plots=None, fix_colours=None):
     """extend_plots(plots, args) -> plots, if given, can change the --plot plots or add to them
-    (e.g. a second series on each) before they are drawn."""
+    (e.g. a second series on each) before they are drawn. fix_colours(fixes, args) -> (an RGB
+    colour for each fix, [(colour, label), ...]), if given, colours the trail's points and adds
+    a key to the colours (e.g. to tell measured positions from made-up ones)."""
     a = parse_args(argv)
     fixes = read_fixes(gps_files(a.gps))
     if len(fixes) < 2:
@@ -878,12 +1089,24 @@ def main(argv=None, extend_plots=None):
         plots = extend_plots(plots, a)
     t_range = (local_time(a.start, day, a.utc_offset) if a.start else fixes[0].t,
                local_time(a.end, day, a.utc_offset) if a.end else fixes[-1].t)
-    view = MapView(fixes, a.size, a.map == "satellite", a.tile_cache, region=plot_layout(a.size)[1] if plots else None)
-    renderer = Renderer(fixes, view, a, drivers, lap_rows, crossings, gate, plots, t_range)
+    region = plot_layout(a.size)[1] if plots else None
+    if a.follow:
+        view = FollowMap(fixes, a.size, a.map == "satellite", a.tile_cache, a.follow, region=region)
+    else:
+        view = MapView(fixes, a.size, a.map == "satellite", a.tile_cache, region=region)
+    renderer = Renderer(fixes, view, a, drivers, lap_rows, crossings, gate, plots, t_range,
+                        fix_colours(fixes, a) if fix_colours else None)
+    times = [x.t for x in fixes]
+
+    def where(t):
+        x = fixes[max(bisect.bisect_right(times, t) - 1, 0)]
+        return x.lat, x.lon
     out = Path(a.output)
     out.parent.mkdir(parents=True, exist_ok=True)
 
     if a.preview:
+        if a.follow:
+            view.prefetch([where(local_time(s, day, a.utc_offset)) for s in a.preview])
         for s in a.preview:
             png = out.with_name(f"{out.stem}-{s.replace(':', '')}.png")
             renderer.render(local_time(s, day, a.utc_offset), 1 / a.fps * a.speedup).save(png)
@@ -900,6 +1123,8 @@ def main(argv=None, extend_plots=None):
     if not frames:
         sys.exit("track_video: no frames between --start and --end")
     print(f"{len(frames)} frames = {len(frames) / a.fps / 60:.1f} min of video -> {out}", flush=True)
+    if a.follow:
+        view.prefetch([where(t) for t, _ in frames])
     W, H = a.size
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{W}x{H}", "-r", str(a.fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
