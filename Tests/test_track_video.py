@@ -1,5 +1,6 @@
 """tools/track_video.py: GPS track video from the board's NMEA logs."""
 
+import argparse
 import datetime as dt
 import functools
 import math
@@ -210,5 +211,128 @@ def test_laps_need_a_circuit(tmp_path):
 
 def test_bad_options_are_refused(tmp_path):
     for bad in (["--size", "big"], ["--lap-line", "54.9,-1.4"]):
+        with pytest.raises(SystemExit):
+            tv.parse_args(["a.GPS", "-o", "x.mp4", *bad])
+
+
+# ---------------------------------------------------------------- plots
+
+
+def test_parse_plot_spec():
+    assert tv.parse_plot_spec("Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)") == \
+        tv.PlotSpec("Velocity", "VehicleVelocity", 3.6, "Vehicle speed (km/h)")
+    assert tv.parse_plot_spec("PackSoc") == tv.PlotSpec(None, "PackSoc", 1.0, "PackSoc")
+    assert tv.parse_plot_spec("OdoBusAmphours.Odometer*0.001").label == "Odometer x 0.001"
+    for bad in ("Velocity.", "Velocity.VehicleVelocity*fast", "=Label"):
+        with pytest.raises(argparse.ArgumentTypeError):
+            tv.parse_plot_spec(bad)
+
+
+def test_csv_times_of_both_layouts_are_utc():
+    want = dt.datetime(2026, 9, 19, 10, 0, 1, 250000, tzinfo=UTC).timestamp()
+    assert tv.csv_time("19/09/2026 10:00:01.250000") == pytest.approx(want)
+    assert tv.csv_time("2026-09-19T10:00:01.250000+00:00") == pytest.approx(want)
+    assert tv.csv_time("2026-09-19T12:00:01.250000+02:00") == pytest.approx(want)
+    assert tv.csv_time("2026-09-19 10:00:01.250000") == pytest.approx(want)
+
+
+def test_read_plots_from_hex2csv_and_live_receiver_csv(tmp_path):
+    hexcsv = tmp_path / "hex.csv"
+    hexcsv.write_text(
+        "19/09/2026 10:00:00.000000,Velocity,Tritium,MotorVelocity,100.0,VehicleVelocity,10.0,,,,,,,,,,,,,True,1000\n"
+        "19/09/2026 10:00:01.000000,PackParameters,Orion,PackCurrent,-5.0,PackSoc,80.0,,,,,,,,,,,,,True,2000\n"
+        "19/09/2026 10:00:02.000000,Velocity,Tritium,MotorVelocity,110.0,VehicleVelocity,11.0,,,,,,,,,,,,,True,3000\n"
+        "19/09/2026 10:00:03.000000,ID UNRECOGNISED,ERROR,ID,62336,,,,,,,,,,,,,,,True,4000\n")
+    live = tmp_path / "live.csv"
+    live.write_text('2026-09-19T10:00:04+00:00,Tritium,Velocity,"MotorVelocity=120.0,VehicleVelocity=12.0",True\n'
+                    '2026-09-19T10:00:05+00:00,Laptop,Flag,"Type=Lap,Label=",True\n')
+    specs = [tv.parse_plot_spec("Velocity.VehicleVelocity*3.6=Speed"), tv.parse_plot_spec("PackSoc")]
+    speed, soc = tv.read_plots([hexcsv, live], specs)
+    t0 = dt.datetime(2026, 9, 19, 10, 0, 0, tzinfo=UTC).timestamp()
+    assert speed.label == "Speed" and list(speed.series[0].t - t0) == [0, 2, 4]
+    assert list(speed.series[0].v) == pytest.approx([36.0, 39.6, 43.2])
+    assert list(soc.series[0].v) == [80.0]
+    s = speed.series[0]
+    assert s.at(t0 - 1) is None and s.at(t0 + 3) == pytest.approx(39.6)
+    assert s.at(t0 + 4 + s.gap_s + 1) is None          # long after the last value: none
+
+
+def test_envelope_keeps_extremes_and_breaks_at_gaps():
+    import numpy as np
+    t = np.r_[np.arange(0, 100, 0.1), np.arange(200, 300, 0.1)]   # a 100 s gap
+    v = np.sin(t)
+    xs, ys = tv.envelope(t, v, 0, 300, 30, 5.0)
+    assert len(xs) < 70 and np.nanmax(ys) == v.max() and np.nanmin(ys) == v.min()
+    gap = np.flatnonzero(np.isnan(ys))
+    assert len(gap) == 1 and xs[gap[0] - 1] < 100 <= 200 <= xs[gap[0] + 1]
+
+
+def test_preview_with_plots_moves_the_map_right(tmp_path):
+    run = oval_run()
+    gps = tmp_path / "26121600.GPS"
+    gps.write_text("\n".join(rmc(f.t, f.lat, f.lon, f.kmh, f.course) for f in run) + "\n")
+    csv = tmp_path / "run.csv"
+    csv.write_text("".join(f"{f.t:%d/%m/%Y %H:%M:%S}.000000,Velocity,Tritium,VehicleVelocity,{f.kmh / 3.6},,,,,,,,,,,,,,,True,0\n"
+                           for f in run))
+    out = tmp_path / "run.mp4"
+    tv.main([str(gps), "-o", str(out), "--map", "none", "--laps", "--size", "960x540", "--plot-csv", str(csv),
+             "--plot", "Velocity.VehicleVelocity*3.6=Speed (km/h)", "--plot", "VehicleVelocity=Speed (m/s)",
+             "--preview", "10:02:00"])
+    from PIL import Image
+    img = Image.open(tmp_path / "run-100200.png")
+    assert img.size == (960, 540)
+    (x, y, w, h), (left, right) = tv.plot_layout((960, 540))
+    assert x + w < left < right < 960 - 215
+    view = tv.MapView(run, (960, 540), False, None, region=(left, right))
+    xs = [view.px(f.lat, f.lon)[0] for f in run]
+    assert left < min(xs) and max(xs) < right
+
+
+def test_plots_need_a_csv_and_known_signals(tmp_path):
+    with pytest.raises(SystemExit):
+        tv.parse_args(["a.GPS", "-o", "x.mp4", "--plot", "PackSoc"])
+    gps = tmp_path / "26121600.GPS"
+    gps.write_text("\n".join(rmc(f.t, f.lat, f.lon, f.kmh, f.course) for f in oval_run()) + "\n")
+    csv = tmp_path / "run.csv"
+    csv.write_text("16/12/2026 10:00:00.000000,Velocity,Tritium,VehicleVelocity,1.0,,,,,,,,,,,,,,,True,0\n")
+    with pytest.raises(SystemExit, match="no values of PackSoc"):
+        tv.main([str(gps), "-o", str(tmp_path / "x.mp4"), "--map", "none", "--plot-csv", str(csv),
+                 "--plot", "PackSoc", "--preview", "10:01:00"])
+
+
+# ---------------------------------------------------------------- night
+
+
+def test_darkness_by_day_night_and_twilight():
+    dusk, dawn = tv.time_of_day("20:18"), tv.time_of_day("06:48")
+
+    def at(hhmm, offset=2):                          # local time hh:mm at UTC+offset
+        h, m = map(int, hhmm.split(":"))
+        return tv.darkness(dt.datetime(2026, 9, 19, h, m, tzinfo=dt.timezone(dt.timedelta(hours=offset))),
+                           dusk, dawn, offset)
+    assert at("12:00") == 0 and at("19:30") == 0 and at("23:59") == 1 and at("03:00") == 1 and at("08:00") == 0
+    assert at("20:18") == pytest.approx(0.5) and at("06:48") == pytest.approx(0.5)
+    assert at("20:10") == pytest.approx(0.5 - 8 / 30) and at("06:58") == pytest.approx(0.5 - 10 / 30)
+    assert at("20:40") == 1 and at("06:30") == 1
+    # the same instant seen from UTC with offset 0 and the dusk given in UTC
+    assert tv.darkness(dt.datetime(2026, 9, 19, 21, 30, tzinfo=UTC), tv.time_of_day("18:18"),
+                       tv.time_of_day("04:48"), 0) == 1
+
+
+def test_night_preview_is_darker(tmp_path):
+    gps = tmp_path / "26121600.GPS"
+    gps.write_text("\n".join(rmc(f.t, f.lat, f.lon, f.kmh, f.course) for f in oval_run()) + "\n")
+    out = tmp_path / "run.mp4"
+    common = [str(gps), "-o", str(out), "--map", "none", "--size", "640x360", "--preview", "10:01:00"]
+    from PIL import Image, ImageStat
+    tv.main(common)
+    day = ImageStat.Stat(Image.open(tmp_path / "run-100100.png").convert("L")).mean[0]
+    tv.main(common + ["--dusk", "09:00", "--dawn", "06:00"])
+    night = ImageStat.Stat(Image.open(tmp_path / "run-100100.png").convert("L")).mean[0]
+    assert night < day
+
+
+def test_dusk_needs_dawn():
+    for bad in (["--dusk", "20:00"], ["--dawn", "06:00"], ["--dusk", "8pm", "--dawn", "06:00"]):
         with pytest.raises(SystemExit):
             tv.parse_args(["a.GPS", "-o", "x.mp4", *bad])

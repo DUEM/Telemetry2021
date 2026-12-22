@@ -20,6 +20,13 @@ whose label is the driver (e.g. "SR"), and flags of any type whose label has
 "driver XX" in it with XX in capitals (e.g. "driver PD out"). Add or correct
 them with --driver.
 
+With --plot (and --plot-csv), signals from a receiver CSV (the live receiver's
+or hex2csv's) are plotted against time down the left of the frame, with a dot
+on each line at the frame's time; the map moves right to make room.
+
+With --dusk and --dawn (local times), the map is darker at night, fading over
+half an hour around each, and a sun shows by day and a moon at night.
+
 usage:
     python3 tools/track_video.py GPS [GPS ...] -o OUT.mp4 [options]
 examples (from the top of the repository):
@@ -28,6 +35,8 @@ examples (from the top of the repository):
         --flags session-logs/csv/telem-received-2026-12-16-105218.csv \\
         --title "Peri - test track, 16 December 2026"
     python3 tools/track_video.py data/from_car -o test.mp4 --laps --preview 14:44:10
+    python3 tools/track_video.py data/from_car -o test.mp4 --plot-csv run.csv \\
+        --plot "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)" --plot "PackParameters.PackSoc=Pack SOC (%)"
 
 Needs ffmpeg on the PATH, and Pillow and matplotlib (tools/requirements.txt).
 Map imagery is downloaded once from Esri World Imagery and cached (--tile-cache).
@@ -56,6 +65,8 @@ USER_AGENT = "Telemetry2021-track-video/1.0"
 MOVING_KMH = 2.0      # faster than this counts as moving (GPS jitter at standstill is below it)
 GPS_GAP_S = 5.0       # fixes further apart than this are not joined up (board or GPS off)
 DRIVER_LABEL_MAX = 6  # longest "Driver change" label taken as the driver's initials
+TWILIGHT_S = 30 * 60  # with --dusk/--dawn, the map darkens or brightens over this long, centred on each
+NIGHT_RGB = (0.5, 0.55, 0.72)   # the map at night: dimmer, and bluer
 
 
 # ---------------------------------------------------------------- GPS
@@ -272,22 +283,26 @@ def get_tile(z, x, y, cache):
 class MapView:
     """The map image for the frame, and lat/lon -> frame pixel conversion."""
 
-    def __init__(self, fixes, size, imagery, cache, margin=1.15):
+    def __init__(self, fixes, size, imagery, cache, margin=1.15, region=None):
+        """The run is fitted into the columns region = (left, right) of the frame (default: all
+        of it); the imagery still fills the whole frame."""
         from PIL import Image, ImageEnhance
         W, H = size
+        left, right = region or (0, W)
+        Wr = right - left
         z0 = [world_px(x.lat, x.lon, 0) for x in fixes]
         span_x = max(p[0] for p in z0) - min(p[0] for p in z0)
         span_y = max(p[1] for p in z0) - min(p[1] for p in z0)
-        # the world-pixel box at zoom 0 that fits the whole run, with the frame's shape
-        box_w = max(span_x * margin, span_y * margin * W / H, 1e-9)
-        box_h = box_w * H / W
-        # zoom: the closest whose pixels are at least as fine as the frame's
-        self.z = max(1, min(18, math.ceil(math.log2(W / (box_w * 256) * 256))))
+        # the world-pixel box at zoom 0 that fits the whole run, with the region's shape
+        box_w = max(span_x * margin, span_y * margin * Wr / H, 1e-9)
+        # zoom: the closest whose pixels are at least as fine as the region's
+        self.z = max(1, min(18, math.ceil(math.log2(Wr / (box_w * 256) * 256))))
         s = 2 ** self.z
+        self.scale = Wr / (box_w * s)
         cx = (max(p[0] for p in z0) + min(p[0] for p in z0)) / 2 * s
         cy = (max(p[1] for p in z0) + min(p[1] for p in z0)) / 2 * s
-        self.x0, self.y0 = cx - box_w * s / 2, cy - box_h * s / 2
-        self.scale = W / (box_w * s)
+        self.x0, self.y0 = cx - (left + right) / 2 / self.scale, cy - H / 2 / self.scale
+        box_w, box_h = W / self.scale / s, H / self.scale / s        # the whole frame
         if imagery:
             tx0, ty0 = int(self.x0 // 256), int(self.y0 // 256)
             tx1, ty1 = int((self.x0 + box_w * s) // 256), int((self.y0 + box_h * s) // 256)
@@ -307,6 +322,198 @@ class MapView:
         return (x - self.x0) * self.scale, (y - self.y0) * self.scale
 
 
+# ---------------------------------------------------------------- plots
+
+
+PlotSpec = collections.namedtuple("PlotSpec", "message signal factor label")
+
+
+def parse_plot_spec(text):
+    """--plot [MESSAGE.]SIGNAL[*FACTOR][=LABEL] -> PlotSpec, e.g.
+    "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)"."""
+    what, _, label = text.partition("=")
+    what, star, factor = what.partition("*")
+    message, _, signal = what.strip().rpartition(".")
+    try:
+        f = float(factor) if star else 1.0
+    except ValueError:
+        f = None
+    if not signal or f is None:
+        raise argparse.ArgumentTypeError(
+            f"--plot {text}: expected [MESSAGE.]SIGNAL[*FACTOR][=LABEL], e.g. 'Velocity.VehicleVelocity*3.6=Speed (km/h)'")
+    return PlotSpec(message or None, signal, f, label.strip() or signal + (f" x {factor.strip()}" if star else ""))
+
+
+@functools.lru_cache(maxsize=64)
+def _day_start(ddmmyyyy):
+    return dt.datetime.strptime(ddmmyyyy, "%d/%m/%Y").replace(tzinfo=UTC).timestamp()
+
+
+def csv_time(text):
+    """Seconds since 1970 from a CSV time: hex2csv's DD/MM/YYYY HH:MM:SS.ffffff, or ISO 8601 (the
+    live receiver's, with its UTC offset). A time without an offset is UTC."""
+    if len(text) >= 19 and text[2] == "/" and text[5] == "/":
+        return _day_start(text[:10]) + int(text[11:13]) * 3600 + int(text[14:16]) * 60 + float(text[17:])
+    t = dt.datetime.fromisoformat(text)
+    return (t.replace(tzinfo=UTC) if t.tzinfo is None else t).timestamp()
+
+
+class Series:
+    """One line, or set of dots, on a plot: times (seconds since 1970, UTC) and values."""
+
+    def __init__(self, t, v, style="line", colour="#4da3ff", legend=None):
+        import numpy as np
+        t, v = np.asarray(t, dtype=float), np.asarray(v, dtype=float)
+        o = np.argsort(t, kind="stable")
+        self.t, self.v = t[o], v[o]
+        self.style, self.colour, self.legend = style, colour, legend
+        # samples further apart than this are not joined up (the device was off)
+        self.gap_s = max(GPS_GAP_S, 10 * float(np.median(np.diff(self.t)))) if len(t) > 1 else GPS_GAP_S
+
+    def at(self, t):
+        """The value at t (seconds since 1970), or None if there is none in the gap_s before it."""
+        import numpy as np
+        j = int(np.searchsorted(self.t, t, side="right")) - 1
+        return None if j < 0 or t - self.t[j] > self.gap_s else float(self.v[j])
+
+
+class Plot:
+    """One of the stacked plots: a label and its series. The dot follows the first series."""
+
+    def __init__(self, label, series):
+        self.label, self.series = label, list(series)
+
+
+def read_plots(csv_paths, specs):
+    """A Plot for each PlotSpec, from receiver CSV files: the live receiver's (time, source,
+    item, "name=value,...") or hex2csv's (time, item, source, name, value, name, value, ...)."""
+    import csv
+    want = collections.defaultdict(list)                 # signal -> indices into specs
+    for j, s in enumerate(specs):
+        want[s.signal].append(j)
+    messages = None if any(s.message is None for s in specs) else {s.message for s in specs}
+    t_out, v_out = [[] for _ in specs], [[] for _ in specs]
+    for p in csv_paths:
+        with open(p, newline="") as fh:
+            for row in csv.reader(fh):
+                if len(row) < 5:
+                    continue
+                live = "=" in row[3]
+                message = row[2] if live else row[1]
+                if messages is not None and message not in messages:
+                    continue
+                pairs = (kv.split("=", 1) for kv in row[3].split(",") if "=" in kv) if live else zip(row[3:19:2], row[4:20:2])
+                t = None
+                for name, value in pairs:
+                    for j in want.get(name, ()):
+                        if specs[j].message not in (None, message):
+                            continue
+                        try:
+                            x = float(value)
+                            t = csv_time(row[0]) if t is None else t
+                        except ValueError:
+                            continue
+                        t_out[j].append(t)
+                        v_out[j].append(x * specs[j].factor)
+    return [Plot(s.label, [Series(t, v)]) for s, t, v in zip(specs, t_out, v_out)]
+
+
+def envelope(t, v, t0, t1, bins, gap_s):
+    """The series between t0 and t1 cut down to its lowest and highest value in each of `bins`
+    slices of time, so that it draws as the whole series would; NaN where it has a gap."""
+    import numpy as np
+    s = (t >= t0) & (t <= t1) & np.isfinite(v)
+    t, v = t[s], v[s]
+    if len(t) == 0:
+        return t, v
+    seg = np.concatenate([[0], np.cumsum(np.diff(t) > gap_s)])
+    b = np.minimum(((t - t0) / max(t1 - t0, 1e-9) * bins).astype(np.int64), bins - 1)
+    key = seg * (bins + 1) + b
+    start = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
+    end = np.r_[start[1:], len(t)] - 1
+    xs = np.column_stack([t[start], t[end]]).ravel()
+    ys = np.column_stack([np.minimum.reduceat(v, start), np.maximum.reduceat(v, start)]).ravel()
+    brk = 2 * (np.flatnonzero(np.diff(seg[start])) + 1)    # where a new segment starts
+    return np.insert(xs, brk, xs[brk - 1]), np.insert(ys, brk, np.nan)
+
+
+class PlotPanel:
+    """The plots, stacked in a panel down the left of the frame against the video's time
+    (local), drawn once; dot() marks each plot's value at the frame's time."""
+
+    def __init__(self, plots, t0, t1, box, utc_offset, k):
+        import matplotlib.dates as mdates
+        import numpy as np
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from matplotlib.figure import Figure
+        from matplotlib.lines import Line2D
+        from PIL import Image
+        self.plots, (self.x, self.y, w, h) = plots, box
+        pt = 72 / 100                                         # points per pixel at 100 dpi
+        fig = Figure(figsize=(w / 100, h / 100), dpi=100)
+        FigureCanvasAgg(fig)
+        fig.patch.set_alpha(0)
+        legend = {}
+        for p in plots:
+            for s in p.series:
+                if s.legend and s.legend not in legend:
+                    legend[s.legend] = (Line2D([], [], color=s.colour, lw=2 * k) if s.style == "line" else
+                                        Line2D([], [], color=s.colour, ls="", marker="o", ms=6 * k))
+        top = (80 if legend else 40) * k                      # the legend, and the first plot's title
+        fig.subplots_adjust(left=56 * k / w, right=1 - 16 * k / w, top=1 - top / h, bottom=34 * k / h,
+                            hspace=36 * k / ((h - top - 34 * k) / len(plots)))
+        axes = fig.subplots(len(plots), 1, sharex=True, squeeze=False)[:, 0]
+        tz = dt.timezone(dt.timedelta(hours=utc_offset))
+        a, b = t0.timestamp(), t1.timestamp()
+        light, faint = (0.85, 0.85, 0.85), (1, 1, 1, 0.35)
+        self.axes = []
+        for ax, p in zip(axes, plots):
+            ax.set_facecolor((0, 0, 0, 0))
+            for side in ax.spines.values():
+                side.set_color(faint)
+            ax.tick_params(colors=light, labelsize=14 * k * pt, length=4 * k, width=k)
+            ax.grid(axis="y", color=(1, 1, 1, 0.12), lw=k)
+            ax.set_title(p.label, loc="left", color=(150 / 255, 200 / 255, 1), fontsize=17 * k * pt,
+                         fontweight="bold", pad=4 * k)
+            bins = max(int(w * 2), 100)
+            for s in p.series:
+                if s.style == "line":
+                    xs, ys = envelope(s.t, s.v, a, b, bins, s.gap_s)
+                    ax.plot(xs / 86400, ys, color=s.colour, lw=1.0 * k, solid_joinstyle="miter")
+                else:
+                    sel = (s.t >= a) & (s.t <= b)
+                    step = max(int(sel.sum()) // 40000, 1)
+                    ax.plot(s.t[sel][::step] / 86400, s.v[sel][::step], ".", color=s.colour, ms=2.2 * k, mew=0)
+            ax.set_xlim(a / 86400, b / 86400)
+            if not any(len(s.t) for s in p.series):
+                ax.set_ylim(0, 1)
+        loc = mdates.AutoDateLocator(tz=tz, minticks=3, maxticks=7)
+        axes[-1].xaxis.set_major_locator(loc)
+        axes[-1].xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz=tz))
+        if legend:
+            fig.legend(list(legend.values()), list(legend.keys()), loc="upper center", ncol=len(legend), frameon=False,
+                       fontsize=15 * k * pt, labelcolor="white", bbox_to_anchor=(0.5, 1 - 6 * k / h))
+        fig.canvas.draw()
+        self.image = Image.frombuffer("RGBA", fig.canvas.get_width_height(), fig.canvas.buffer_rgba(), "raw", "RGBA", 0, 1)
+        for ax in axes:                                        # data -> frame pixels, for the dots
+            e = ax.get_window_extent()
+            (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+            self.axes.append((self.x + e.x0, self.y + h - e.y0, e.width, e.height, x0, x1, y0, y1))
+        self.r = 6 * k
+
+    def dot(self, d, t):
+        """Draw each plot's dot at time t (UTC datetime) with the ImageDraw d."""
+        ts = t.timestamp()
+        for p, (px, py, pw, ph, x0, x1, y0, y1) in zip(self.plots, self.axes):
+            v = p.series[0].at(ts) if p.series else None
+            if v is None or not (y0 <= v <= y1 or y1 <= v <= y0):
+                continue
+            x = px + (ts / 86400 - x0) / (x1 - x0) * pw
+            y = py - (v - y0) / (y1 - y0) * ph
+            r = self.r
+            d.ellipse([x - r, y - r, x + r, y + r], fill=p.series[0].colour, outline="white", width=max(1, round(r / 3)))
+
+
 # ---------------------------------------------------------------- video
 
 
@@ -321,6 +528,26 @@ def tz_name(utc_offset):
         return "UTC"
     h, m = divmod(abs(round(utc_offset * 60)), 60)
     return f"UTC{'+' if utc_offset > 0 else '-'}{h}" + (f":{m:02d}" if m else "")
+
+
+def darkness(t, dusk, dawn, utc_offset):
+    """How dark the map is at t (UTC datetime): 0 by day, 1 by night (from dusk to dawn, local
+    times of day in seconds), changing over TWILIGHT_S centred on each."""
+    local = t.astimezone(dt.timezone(dt.timedelta(hours=utc_offset)))
+    s = local.hour * 3600 + local.minute * 60 + local.second + local.microsecond / 1e6
+    after_dusk = (s - dusk + 43200) % 86400 - 43200            # -12 h to 12 h
+    after_dawn = (s - dawn + 43200) % 86400 - 43200
+    if abs(after_dusk) < TWILIGHT_S / 2:
+        return 0.5 + after_dusk / TWILIGHT_S
+    if abs(after_dawn) < TWILIGHT_S / 2:
+        return 0.5 - after_dawn / TWILIGHT_S
+    return 1.0 if (s - dusk) % 86400 < (dawn - dusk) % 86400 else 0.0
+
+
+def time_of_day(text):
+    """HH:MM[:SS] -> seconds since midnight."""
+    t = dt.time.fromisoformat(text)
+    return t.hour * 3600 + t.minute * 60 + t.second
 
 
 def frame_times(fixes, step_moving, step_idle):
@@ -342,9 +569,21 @@ def font_path(name):
     return str(Path(matplotlib.get_data_path()) / "fonts" / "ttf" / name)
 
 
+PANEL_W = 430                    # the info panels' width (in 1080-line units)
+
+
+def plot_layout(size):
+    """(plot panel box in pixels, the map's region (left, right) in pixels) for a frame of `size`
+    with plots: the plots down the left, the info panels down the right, the map between."""
+    W, H = size
+    k = H / 1080
+    w = round(0.3 * W)
+    return (round(24 * k), round(24 * k), w, H - round(48 * k)), (w + 48 * k, W - (PANEL_W + 48) * k)
+
+
 class Renderer:
-    def __init__(self, fixes, view, args, drivers, lap_rows, crossings, gate):
-        from PIL import ImageDraw, ImageFont
+    def __init__(self, fixes, view, args, drivers, lap_rows, crossings, gate, plots=None, t_range=None):
+        from PIL import Image, ImageDraw, ImageFont
         self.fx, self.times, self.cum = fixes, [x.t for x in fixes], cumulative_m(fixes)
         self.view, self.args, self.drivers = view, args, sorted(drivers)
         self.laps, self.crossings = lap_rows, crossings
@@ -352,13 +591,33 @@ class Renderer:
         self.k = self.H / 1080       # layout is drawn for 1080 lines and scaled
         self.fonts = {}
         self.ImageFont = ImageFont
-        base = view.image.convert("RGBA")
-        d = ImageDraw.Draw(base)
-        if gate:
-            self._lap_line(d, gate)
-        if args.map == "satellite":
-            d.text((self.W - 12 * self.k, self.H - 10 * self.k), TILE_CREDIT, font=self.f(16), fill=(230, 230, 230), anchor="rd")
-        self.base = base
+        # the info panels: top left, or down the right with plots on the left
+        self.plot_panel, self.info_x, self.info_y, self.title_x = None, 24, 24, self.W / 2
+        panel_layer = None
+        if plots:
+            box, (left, right) = plot_layout((self.W, self.H))
+            self.plot_panel = PlotPanel(plots, *t_range, box, args.utc_offset, self.k)
+            panel_layer = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
+            x, y, w, h = box
+            self.panel(ImageDraw.Draw(panel_layer), x / self.k, y / self.k, w / self.k, h / self.k, alpha=235)
+            panel_layer.alpha_composite(self.plot_panel.image, (x, y))
+            self.info_x, self.info_y, self.title_x = self.W / self.k - PANEL_W - 24, 190, (left + right) / 2
+        # the sun or moon: right of the plots, or under the clock
+        self.sky_xy = ((left / self.k, 24) if plots else (self.W / self.k - 24 - 96, 190))
+
+        def decorate(img):
+            img = img.convert("RGBA")
+            d = ImageDraw.Draw(img)
+            if gate:
+                self._lap_line(d, gate)
+            if args.map == "satellite":
+                d.text((self.W - 12 * self.k, self.H - 10 * self.k), TILE_CREDIT, font=self.f(16), fill=(230, 230, 230), anchor="rd")
+            return Image.alpha_composite(img, panel_layer) if panel_layer else img
+        self.base = decorate(view.image)
+        self.night_base, self._blend = None, (None, None)
+        if args.dusk is not None:
+            bands = [b.point(lambda v, m=m: v * m) for b, m in zip(view.image.convert("RGB").split(), NIGHT_RGB)]
+            self.night_base = decorate(Image.merge("RGB", bands))
 
     def f(self, size, style=""):
         name = {"": "DejaVuSans.ttf", "bold": "DejaVuSans-Bold.ttf", "mono": "DejaVuSansMono-Bold.ttf"}[style]
@@ -384,9 +643,9 @@ class Renderer:
         names = [n for tt, n in self.drivers if tt <= t]
         return names[-1] if names else "–"
 
-    def panel(self, d, x, y, w, h):
+    def panel(self, d, x, y, w, h, alpha=200):
         k = self.k
-        d.rounded_rectangle([x * k, y * k, (x + w) * k, (y + h) * k], 14 * k, fill=(10, 14, 22, 200),
+        d.rounded_rectangle([x * k, y * k, (x + w) * k, (y + h) * k], 14 * k, fill=(10, 14, 22, alpha),
                             outline=(255, 255, 255, 60), width=max(1, round(2 * k)))
 
     def text(self, d, x, y, s, size, style="", **kw):
@@ -422,22 +681,25 @@ class Renderer:
         r = 11 * k
         d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=colour, outline="white", width=max(1, round(3 * k)))
 
-        # top left: speed, distance, driver (and the current lap)
+        # top left (or right, with plots): speed, distance, driver (and the current lap)
+        x0, y0 = self.info_x - 24, self.info_y - 24
         has_driver = bool(self.drivers)
-        self.panel(d, 24, 24, 430, 380 if self.laps else 262)
-        self.text(d, 48, 40, "SPEED (GPS)", 20, "bold", fill=label)
-        self.text(d, 44, 62, f"{0 if off else cur.kmh:3.0f}", 96, "bold", fill=value)
-        self.text(d, 240, 118, "km/h", 32, "bold", fill=value)
-        self.text(d, 48, 190, "DISTANCE", 20, "bold", fill=label)
-        self.text(d, 48, 212, f"{self.cum[i] / 1000:.1f} km", 40, "bold", fill=value)
+        self.panel(d, x0 + 24, y0 + 24, PANEL_W, 380 if self.laps else 262)
+        self.text(d, x0 + 48, y0 + 40, "SPEED (GPS)", 20, "bold", fill=label)
+        self.text(d, x0 + 44, y0 + 62, f"{0 if off else cur.kmh:3.0f}", 96, "bold", fill=value)
+        self.text(d, x0 + 240, y0 + 118, "km/h", 32, "bold", fill=value)
+        self.text(d, x0 + 48, y0 + 190, "DISTANCE", 20, "bold", fill=label)
+        self.text(d, x0 + 48, y0 + 212, f"{self.cum[i] / 1000:.1f} km", 40, "bold", fill=value)
         if has_driver:
-            self.text(d, 260, 190, "DRIVER", 20, "bold", fill=label)
-            self.text(d, 260, 212, self.driver_at(t), 40, "bold", fill=(255, 220, 90))
+            self.text(d, x0 + 260, y0 + 190, "DRIVER", 20, "bold", fill=label)
+            self.text(d, x0 + 260, y0 + 212, self.driver_at(t), 40, "bold", fill=(255, 220, 90))
         if self.laps:
-            self._laps(d, t)
+            self._laps(d, t, x0, y0)
+        if self.plot_panel:
+            self.plot_panel.dot(d, t)
 
         # top right: clock, playback speed, state
-        self.panel(d, W / k - 454, 24, 430, 150)
+        self.panel(d, W / k - PANEL_W - 24, 24, PANEL_W, 150)
         local = t.astimezone(dt.timezone(dt.timedelta(hours=a.utc_offset)))
         self.text(d, W / k - 430, 40, f"{local:%H:%M:%S}", 56, "mono", fill=value)
         self.text(d, W / k - 430, 106, f"{local.day} {local:%b %Y}, {tz_name(a.utc_offset)}", 20, fill=(200, 200, 200))
@@ -447,39 +709,71 @@ class Renderer:
                   fill=(255, 220, 90) if fast else (150, 255, 160))
 
         if a.title:
-            d.text((W // 2, 24 * k), a.title, font=self.f(30, "bold"), fill="white", anchor="mt",
+            d.text((self.title_x, 24 * k), a.title, font=self.f(30, "bold"), fill="white", anchor="mt",
                    stroke_width=max(1, round(3 * k)), stroke_fill="black")
-        return Image.alpha_composite(self.base, ov).convert("RGB")
+        base = self.base
+        if self.night_base is not None:
+            dark = darkness(t, a.dusk, a.dawn, a.utc_offset)
+            self._sky(d, dark >= 0.5)
+            q = round(dark * 60) / 60                      # cache the blend: 60 steps of twilight
+            if q >= 1:
+                base = self.night_base
+            elif q > 0:
+                if self._blend[0] != q:
+                    self._blend = (q, Image.blend(self.base, self.night_base, q))
+                base = self._blend[1]
+        return Image.alpha_composite(base, ov).convert("RGB")
 
-    def _laps(self, d, t):
+    def _sky(self, d, night):
+        """A sun by day, a moon and stars at night, in a small panel."""
+        k, (x, y) = self.k, self.sky_xy
+        self.panel(d, x, y, 96, 96)
+        cx, cy = (x + 48) * k, (y + 48) * k
+        if night:
+            r, bg = 26 * k, (10, 14, 22, 200)
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(240, 236, 210, 255))
+            ox, oy, r2 = cx + 13 * k, cy - 9 * k, 23 * k               # the bite out of it: a crescent
+            d.ellipse([ox - r2, oy - r2, ox + r2, oy + r2], fill=bg)
+            for sx, sy, sr in ((28, -26, 2.5), (34, 2, 2), (14, 26, 1.8)):
+                sr *= k
+                d.ellipse([cx + sx * k - sr, cy + sy * k - sr, cx + sx * k + sr, cy + sy * k + sr], fill=(240, 236, 210, 255))
+        else:
+            r = 17 * k
+            for j in range(8):
+                u, v = math.cos(j * math.pi / 4), math.sin(j * math.pi / 4)
+                d.line([(cx + u * 24 * k, cy + v * 24 * k), (cx + u * 36 * k, cy + v * 36 * k)],
+                       fill=(255, 200, 40, 255), width=max(1, round(5 * k)))
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 205, 50, 255))
+
+    def _laps(self, d, t, x0, y0):
         label, green, grey = (150, 200, 255), (120, 255, 140), (170, 170, 170)
         done = [r for r in self.laps if r.end <= t]
         started = [c for c in self.crossings if c <= t]
         clean = [r for r in done if r.clean]
         best = min(clean, key=lambda r: r.secs) if clean else None
         last = done[-1] if done else None
-        self.text(d, 48, 280, "LAP", 20, "bold", fill=label)
+        self.text(d, x0 + 48, y0 + 280, "LAP", 20, "bold", fill=label)
         if started:
-            self.text(d, 48, 302, f"{len(started)}  {fmt_lap((t - started[-1]).total_seconds())}", 40, "mono", fill="white")
+            self.text(d, x0 + 48, y0 + 302, f"{len(started)}  {fmt_lap((t - started[-1]).total_seconds())}", 40, "mono", fill="white")
         else:
-            self.text(d, 48, 302, "–", 40, "bold", fill="white")
-        self.text(d, 48, 356, "Last " + (fmt_lap(last.secs) + ("" if last.clean else "*") if last else "–"), 24, "bold", fill="white")
+            self.text(d, x0 + 48, y0 + 302, "–", 40, "bold", fill="white")
+        self.text(d, x0 + 48, y0 + 356, "Last " + (fmt_lap(last.secs) + ("" if last.clean else "*") if last else "–"), 24, "bold", fill="white")
         who = f" {self.driver_at(best.end)}" if best and self.drivers else ""
-        self.text(d, 240, 356, "Best " + (fmt_lap(best.secs) + who if best else "–"), 24, "bold", fill=green)
+        self.text(d, x0 + 240, y0 + 356, "Best " + (fmt_lap(best.secs) + who if best else "–"), 24, "bold", fill=green)
 
-        # bottom left: the last 6 laps
+        # bottom left (or right): the last 6 laps
         rows = done[-6:]
         m = max(len(rows), 1)
         H = self.H / self.k
-        self.panel(d, 24, H - 92 - 34 * m, 430, 34 * m + 52)
-        y0 = H - 34 * m - 76
-        self.text(d, 48, y0, "LAPS   time" + ("      driver" if self.drivers else ""), 20, "bold", fill=label)
+        self.panel(d, x0 + 24, H - 92 - 34 * m, PANEL_W, 34 * m + 52)
+        ty = H - 34 * m - 76
+        self.text(d, x0 + 48, ty, "LAPS   time" + ("      driver" if self.drivers else ""), 20, "bold", fill=label)
         if any(not r.clean for r in rows):
-            self.text(d, 440, y0 + 4, "* with a stop", 16, fill=grey, anchor="ra")
+            self.text(d, x0 + 440, ty + 4, "* with a stop", 16, fill=grey, anchor="ra")
         for j, r in enumerate(rows):
             c = green if r is best else ("white" if r.clean else grey)
             who = f"  {self.driver_at(r.end)}" if self.drivers else ""
-            self.text(d, 48, y0 + 30 + 34 * j, f"{r.n:>3}  {fmt_lap(r.secs):>8}{'' if r.clean else '*'}{who}", 24, "mono", fill=c)
+            self.text(d, x0 + 48, ty + 30 + 34 * j, f"{r.n:>3}  {fmt_lap(r.secs):>8}{'' if r.clean else '*'}{who}", 24, "mono", fill=c)
 
 
 # ---------------------------------------------------------------- main
@@ -507,7 +801,24 @@ def parse_args(argv=None):
     p.add_argument("--tile-cache", default=str(Path.home() / ".cache" / "telemetry-track-video"),
                    help="where downloaded map tiles are kept (default ~/.cache/telemetry-track-video)")
     p.add_argument("--preview", nargs="+", metavar="HH:MM:SS", help="only write PNG frames at these local times")
+    p.add_argument("--plot", action="append", default=[], type=parse_plot_spec, metavar="[MESSAGE.]SIGNAL[*FACTOR][=LABEL]",
+                   help="plot this signal from --plot-csv down the left of the frame, times FACTOR, titled LABEL, "
+                        "e.g. 'Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)'; repeat for more plots (top first)")
+    p.add_argument("--plot-csv", action="append", default=[], metavar="CSV",
+                   help="receiver CSV output (live, or from hex2csv.py) with the --plot signals; repeat for more files")
+    p.add_argument("--dusk", metavar="HH:MM[:SS]", help="night from this local time (e.g. the end of civil twilight): "
+                   "the map darkens and a moon shows; needs --dawn")
+    p.add_argument("--dawn", metavar="HH:MM[:SS]", help="day from this local time (e.g. the start of civil twilight): "
+                   "the map brightens and a sun shows; needs --dusk")
     a = p.parse_args(argv)
+    if (a.dusk is None) != (a.dawn is None):
+        p.error("--dusk and --dawn go together")
+    try:
+        a.dusk, a.dawn = (None, None) if a.dusk is None else (time_of_day(a.dusk), time_of_day(a.dawn))
+    except ValueError:
+        p.error("--dusk, --dawn: expected HH:MM or HH:MM:SS, e.g. 20:18")
+    if a.plot and not a.plot_csv:
+        p.error("--plot needs --plot-csv: the receiver CSV file(s) to plot from")
     try:
         a.size = tuple(int(v) for v in a.size.lower().split("x"))
         assert len(a.size) == 2 and min(a.size) >= 240
@@ -522,7 +833,9 @@ def parse_args(argv=None):
     return a
 
 
-def main(argv=None):
+def main(argv=None, extend_plots=None):
+    """extend_plots(plots, args) -> plots, if given, can change the --plot plots or add to them
+    (e.g. a second series on each) before they are drawn."""
     a = parse_args(argv)
     fixes = read_fixes(gps_files(a.gps))
     if len(fixes) < 2:
@@ -553,8 +866,20 @@ def main(argv=None):
             b = min(clean, key=lambda r: r.secs)
             print(f"  best: lap {b.n}, {fmt_lap(b.secs)}" + (f" ({driver_of(b.end)})" if drivers else ""))
 
-    view = MapView(fixes, a.size, a.map == "satellite", a.tile_cache)
-    renderer = Renderer(fixes, view, a, drivers, lap_rows, crossings, gate)
+    plots = []
+    if a.plot:
+        print(f"reading {', '.join(s.label for s in a.plot)} from {', '.join(a.plot_csv)}", flush=True)
+        plots = read_plots(a.plot_csv, a.plot)
+        for s, p in zip(a.plot, plots):
+            if not len(p.series[0].t):
+                sys.exit(f"track_video: --plot: no values of {(s.message + '.') if s.message else ''}{s.signal} in the CSV files")
+            print(f"  {p.label}: {len(p.series[0].t)} values")
+    if extend_plots:
+        plots = extend_plots(plots, a)
+    t_range = (local_time(a.start, day, a.utc_offset) if a.start else fixes[0].t,
+               local_time(a.end, day, a.utc_offset) if a.end else fixes[-1].t)
+    view = MapView(fixes, a.size, a.map == "satellite", a.tile_cache, region=plot_layout(a.size)[1] if plots else None)
+    renderer = Renderer(fixes, view, a, drivers, lap_rows, crossings, gate, plots, t_range)
     out = Path(a.output)
     out.parent.mkdir(parents=True, exist_ok=True)
 
