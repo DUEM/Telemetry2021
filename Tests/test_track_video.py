@@ -480,3 +480,64 @@ def test_preview_with_solcast_plot(tmp_path, monkeypatch):
     from PIL import Image
     assert Image.open(tmp_path / "run-100200.png").size == (960, 540)
     assert len(asked) == 1 and asked[0][2] == "k"
+
+
+def straight_run(km=30, kmh=60):
+    """Fixes every second driving north at kmh for km."""
+    out, t, lat = [], T0, 54.0
+    while (lat - 54.0) * 111.32 < km:
+        out.append(tv.Fix(t, lat, -1.5, kmh, 0.0))
+        t += dt.timedelta(seconds=1)
+        lat += kmh / 3.6 / 111320
+    return out
+
+
+def test_solcast_stretches_cut_the_route_by_distance_driven():
+    road = straight_run()                                   # 30 km in 30 minutes
+    centres, order = tv.solcast_stretches(road, road[0].t, road[-1].t, 7.0)
+    assert len(centres) == 4                                # round(30 / 7) stretches of 7.5 km
+    assert [round((lat - 54.0) * 111.32, 1) for lat, _ in centres] == [3.8, 11.3, 18.8, 26.3]
+    assert len(order) == 6                                  # 5-minute periods, 5 km each
+    assert [j for _, j in order] == [0, 1, 1, 2, 3, 3]      # at 2.5, 7.5, ..., 27.5 km: half way through each
+    assert len(tv.solcast_stretches(road, road[0].t, road[-1].t, 100.0)[0]) == 1
+
+
+def test_solcast_along_the_route_asks_once_per_stretch(tmp_path):
+    road = straight_run()
+    calls = []
+
+    def request(lat, lon, start, end, tilt, azimuth, key):
+        calls.append((lat, start, end))
+        return solcast_rows(start, end, gti=lambda t: round(lat, 3))
+    s = tv.solcast_gti_along(road, road[0].t, road[-1].t, 7.0, tmp_path, key="k", request=request)
+    centres, order = tv.solcast_stretches(road, road[0].t, road[-1].t, 7.0)
+    assert len(calls) == 4 and len(s.t) == len(order)
+    assert [round(centres[j][0], 3) for _, j in order] == list(s.v)   # each from the car's stretch then
+    tv.solcast_gti_along(road, road[0].t, road[-1].t, 7.0, tmp_path, key="k", request=request)
+    assert len(calls) == 4                                  # all from the cache
+
+
+def test_solcast_waits_and_tries_again_when_there_are_too_many_requests(monkeypatch):
+    import io
+    import urllib.error
+    answers = [urllib.error.HTTPError("u", 429, "Too Many Requests", {}, io.BytesIO(b"")),
+               io.BytesIO(b'{"estimated_actuals": [{"period_end": "2026-09-19T10:05:00Z", "gti": 5}]}')]
+    waits = []
+
+    def urlopen(req, timeout):
+        a = answers.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return a
+    monkeypatch.setattr(tv.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(tv.time, "sleep", waits.append)
+    rows = tv.solcast_request(50, 5, T0, T0 + dt.timedelta(hours=1), 0, 0, "k")
+    assert rows[0]["gti"] == 5 and waits == [30]
+
+
+def test_solcast_every_needs_the_route():
+    base = ["a.GPS", "-o", "x.mp4"]
+    assert tv.parse_args(base + ["--solcast", "--solcast-every", "1"]).solcast_every == 1
+    for bad in (["--solcast", "50,5", "--solcast-every", "1"], ["--solcast-every", "1"], ["--solcast", "--solcast-every", "0"]):
+        with pytest.raises(SystemExit):
+            tv.parse_args(base + bad)
