@@ -13,7 +13,7 @@ _The telemetry system for the Peri vehicle (2026 onwards): the BWSC 2023 on-vehi
  Arduino Mega 2560 telemetry board  ──►  SD card (raw .BIN log of every frame)
    │  MCP2515 CAN controller, Adafruit GPS
    │  XBee radio on Serial2 @ 115200 baud
-   ▼  868 MHz radio link (XBee 868 MHz, DigiMesh, 80 kbit/s RF, ~16 kbit/s used)
+   ▼  868 MHz radio link (XBee 868 MHz, DigiMesh, 80 kbit/s RF, ~30 kbit/s usable, ~16 kbit/s used)
  XBee (USB) on the telemetry laptop  →  /dev/ttyUSB0
    ▼
  python3 -m Receiver.LiveTelemetry  (CRC check, decode with the DBC set)
