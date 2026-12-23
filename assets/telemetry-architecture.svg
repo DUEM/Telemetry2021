@@ -69,8 +69,8 @@
 <text x="178" y="716.2" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="178" dy="0">NMEA (.GPS)</tspan></text>
 <polyline points="345,750 345,800" fill="none" stroke="#6c8ebf" stroke-width="2" marker-end="url(#a6c8ebf)"/>
 <polyline points="470,180 1230,180" fill="none" stroke="#d79b00" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#ad79b00)"/>
-<rect x="528.6" y="152.0" width="400.8" height="40" fill="#ffffff"/>
-<text x="729" y="167.8" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="729" dy="0" font-weight="bold">868 MHz wireless link</tspan><tspan x="729" dy="19">(</tspan><tspan font-weight="bold">XBee, DigiMesh: </tspan><tspan>80 kbit/s RF, ~16 kbit/s used)</tspan></text>
+<rect x="497.0" y="152.0" width="464.0" height="40" fill="#ffffff"/>
+<text x="729" y="167.8" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#000000" xml:space="preserve"><tspan x="729" dy="0" font-weight="bold">868 MHz wireless link</tspan><tspan x="729" dy="19">(</tspan><tspan font-weight="bold">XBee, DigiMesh: </tspan><tspan>80 kbit/s RF, ~30 kbit/s usable, ~16 kbit/s used)</tspan></text>
 <path d="M492,250 L492,240 Q492,236 496,236 L723,236 Q727,236 729,228 Q731,236 735,236 L962,236 Q966,236 966,240 L966,250" fill="none" stroke="#000000" stroke-width="1"/>
 <rect x="492" y="290" width="474" height="112" rx="8" fill="#fffdf0" stroke="#d6b656" stroke-width="2"/>
 <text x="504" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" fill="#000000" xml:space="preserve"><tspan x="504" dy="0" font-weight="bold">Frame on the radio link and SD card (10 to 18 bytes)</tspan></text>
