@@ -392,3 +392,91 @@ def test_preview_following_with_coloured_points_and_total_distance(tmp_path):
     for bad in (["--follow", "0"], ["--plot-window", "-1"]):
         with pytest.raises(SystemExit):
             tv.parse_args(["a.GPS", "-o", "x.mp4", *bad])
+
+
+def solcast_rows(start, end, gti=lambda t: 100.0):
+    """Made-up Solcast answers every 5 minutes from start to end (UTC datetimes)."""
+    rows, t = [], start + dt.timedelta(minutes=5)
+    while t <= end:
+        rows.append({"period_end": t.isoformat(), "period": "PT5M", "gti": gti(t)})
+        t += dt.timedelta(minutes=5)
+    return rows
+
+
+def test_env_file_is_saved_private_and_keeps_other_settings(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("# a comment\nOTHER=1\n")
+    tv.save_env({"SOLCAST_API_KEY": "abc"}, env)
+    assert tv.read_env(env) == {"OTHER": "1", "SOLCAST_API_KEY": "abc"}
+    assert env.stat().st_mode & 0o777 == 0o600
+    assert tv.read_env(tmp_path / "none") == {}
+
+
+def test_solcast_key_from_environment_file_or_asked_for(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    monkeypatch.setenv("SOLCAST_API_KEY", "from-env")
+    assert tv.solcast_key(env, ask=lambda _: pytest.fail("asked")) == "from-env"
+    monkeypatch.delenv("SOLCAST_API_KEY")
+    assert tv.solcast_key(env, ask=lambda _: " typed ") == "typed"           # asked, then saved
+    assert tv.read_env(env)["SOLCAST_API_KEY"] == "typed"
+    assert tv.solcast_key(env, ask=lambda _: pytest.fail("asked")) == "typed"
+    with pytest.raises(SystemExit):
+        tv.solcast_key(tmp_path / "other.env", ask=lambda _: "")
+
+
+def test_solcast_gti_is_asked_for_once_and_gives_the_latest_value(tmp_path):
+    calls = []
+
+    def request(lat, lon, start, end, tilt, azimuth, key):
+        calls.append((lat, lon, start, end, tilt, azimuth, key))
+        return solcast_rows(start, end, gti=lambda t: t.hour * 100 + t.minute)
+    t0, t1 = T0 + dt.timedelta(minutes=2), T0 + dt.timedelta(hours=1, minutes=1)
+    s = tv.solcast_gti(54.9, -1.48, t0, t1, tmp_path, 10, 180, key="k", request=request)
+    lat, lon, start, end, tilt, azimuth, key = calls[0]
+    assert (start, end) == (T0 - dt.timedelta(minutes=5), T0 + dt.timedelta(hours=1, minutes=10))
+    assert (lat, lon, tilt, azimuth, key) == (54.9, -1.48, 10, 180, "k")
+    # the value at a time is the latest 5-minute mean that has ended by then
+    assert s.at((T0 + dt.timedelta(minutes=12)).timestamp()) == T0.hour * 100 + 10
+    assert s.at((T0 - dt.timedelta(hours=2)).timestamp()) is None
+    again = tv.solcast_gti(54.9, -1.48, t0, t1, tmp_path, 10, 180, key="k", request=request)
+    assert len(calls) == 1 and list(again.v) == list(s.v)                    # from the cache
+
+
+def test_solcast_requests_are_split_into_31_days(tmp_path):
+    spans = []
+
+    def request(lat, lon, start, end, *rest):
+        spans.append((start, end))
+        return solcast_rows(start, end)
+    tv.solcast_gti(0, 0, T0, T0 + dt.timedelta(days=40), tmp_path, key="k", request=request)
+    assert len(spans) == 2 and spans[0][1] == spans[1][0] and spans[0][1] - spans[0][0] == dt.timedelta(days=31)
+
+
+def test_solcast_option():
+    base = ["a.GPS", "-o", "x.mp4"]
+    assert tv.parse_args(base).solcast is None
+    assert tv.parse_args(base + ["--solcast"]).solcast == "route"
+    a = tv.parse_args(base + ["--solcast", "50.989,5.256", "--solcast-tilt", "5"])
+    assert a.solcast == (50.989, 5.256) and a.solcast_tilt == 5
+    for bad in ("50.989", "x,y", "95,0"):
+        with pytest.raises(SystemExit):
+            tv.parse_args(base + ["--solcast", bad])
+
+
+def test_preview_with_solcast_plot(tmp_path, monkeypatch):
+    run = oval_run()
+    gps = tmp_path / "26121600.GPS"
+    gps.write_text("\n".join(rmc(f.t, f.lat, f.lon, f.kmh, f.course) for f in run) + "\n")
+    asked = []
+
+    def request(lat, lon, start, end, tilt, azimuth, key):
+        asked.append((round(lat, 3), round(lon, 3), key))
+        return solcast_rows(start, end, gti=lambda t: 450.0)
+    monkeypatch.setattr(tv, "solcast_request", request)
+    monkeypatch.setenv("SOLCAST_API_KEY", "k")
+    for extra in ([], ["--dusk", "20:00", "--dawn", "06:00"]):
+        tv.main([str(gps), "-o", str(tmp_path / "run.mp4"), "--map", "none", "--size", "960x540",
+                 "--tile-cache", str(tmp_path / "cache"), "--solcast", "--preview", "10:02:00", *extra])
+    from PIL import Image
+    assert Image.open(tmp_path / "run-100200.png").size == (960, 540)
+    assert len(asked) == 1 and asked[0][2] == "k"

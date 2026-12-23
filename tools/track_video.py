@@ -34,6 +34,13 @@ around the frame's and scroll. With --distance-before KM (e.g. the distance
 of earlier days), the distance shown is the total, with the run's own in
 brackets.
 
+With --solcast, the solar irradiance on the car's array (GTI, global tilted
+irradiance, W/m²) is fetched from Solcast's historic data (estimates from
+satellite images, every 5 minutes) at the middle of the route, or at LAT,LON,
+and plotted with the other plots. The API key is read from SOLCAST_API_KEY (in the environment or in
+tools/.env); if there is none, it is asked for and saved in tools/.env.
+Solcast's answers are kept with the map tiles, so it is asked only once.
+
 usage:
     python3 tools/track_video.py GPS [GPS ...] -o OUT.mp4 [options]
 examples (from the top of the repository):
@@ -46,6 +53,7 @@ examples (from the top of the repository):
         --plot "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)" --plot "PackParameters.PackSoc=Pack SOC (%)"
     python3 tools/track_video.py day2.GPS -o day2.mp4 --follow 1.5 --plot-window 60 --distance-before 537.8 \\
         --plot-csv day2.csv --plot "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)"
+    python3 tools/track_video.py race.GPS -o race.mp4 --dusk 20:18 --dawn 06:48 --solcast
 
 Needs ffmpeg on the PATH, and Pillow and matplotlib (tools/requirements.txt).
 Map imagery is downloaded once from Esri World Imagery and cached (--tile-cache).
@@ -57,6 +65,8 @@ import bisect
 import collections
 import datetime as dt
 import functools
+import getpass
+import json
 import math
 import os
 import shutil
@@ -64,6 +74,8 @@ import statistics
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -76,6 +88,12 @@ GPS_GAP_S = 5.0       # fixes further apart than this are not joined up (board o
 DRIVER_LABEL_MAX = 6  # longest "Driver change" label taken as the driver's initials
 TWILIGHT_S = 30 * 60  # with --dusk/--dawn, the map darkens or brightens over this long, centred on each
 NIGHT_RGB = (0.5, 0.55, 0.72)   # the map at night: dimmer, and bluer
+ENV_FILE = Path(__file__).resolve().parent / ".env"   # tools/.env (ignored by git): the Solcast API key
+SOLCAST_URL = "https://api.solcast.com.au/data/historic/radiation_and_weather"
+SOLCAST_LABEL = "Solar irradiance (GTI, W/m²)"
+SOLCAST_STEP_S = 300             # Solcast values every 5 minutes, each the mean over the 5 minutes to its time
+SOLCAST_MAX_DAYS = 31            # the most Solcast's historic data gives in one request
+SOLCAST_COLOUR = "#ffc832"
 
 
 # ---------------------------------------------------------------- GPS
@@ -780,7 +798,8 @@ class Renderer:
         if gate:
             self._lap_line(d, gate)
         if self.args.map == "satellite":
-            d.text((self.W - 12 * self.k, self.H - 10 * self.k), TILE_CREDIT, font=self.f(16), fill=(230, 230, 230), anchor="rd")
+            credit = TILE_CREDIT + ("; irradiance: Solcast" if self.args.solcast else "")
+            d.text((self.W - 10 * self.k, self.H - 8 * self.k), credit, font=self.f(12), fill=(230, 230, 230), anchor="rd")
         return img
 
     def f(self, size, style=""):
@@ -975,6 +994,100 @@ class Renderer:
             self.text(d, x0 + 48, ty + 30 + 34 * j, f"{r.n:>3}  {fmt_lap(r.secs):>8}{'' if r.clean else '*'}{who}", 24, "mono", fill=c)
 
 
+# ---------------------------------------------------------------- Solcast
+
+
+def read_env(path=ENV_FILE):
+    """{KEY: value} from a .env file ({} if there is none): KEY=value lines, # comments ignored."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    found = {}
+    for line in text.splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip() and not key.strip().startswith("#") and value.strip():
+            found[key.strip()] = value.strip()
+    return found
+
+
+def save_env(values, path=ENV_FILE):
+    """Add or change KEY=value settings in the .env file, readable only by this user."""
+    merged = {**read_env(path), **values}
+    lines = ["# tools/track_video.py settings. It holds the Solcast API key:",
+             "# do not commit or share it (it is ignored by git)."]
+    lines += [f"{k}={v}" for k, v in merged.items()]
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    os.chmod(path, 0o600)                              # also if the file was already there
+
+
+def solcast_key(path=ENV_FILE, ask=getpass.getpass):
+    """The Solcast API key: SOLCAST_API_KEY from the environment or the .env file, or asked for
+    (and then saved in the .env file)."""
+    key = os.environ.get("SOLCAST_API_KEY") or read_env(path).get("SOLCAST_API_KEY")
+    if key:
+        return key
+    try:
+        key = ask("Solcast API key (from your account at solcast.com; it is saved in tools/.env): ").strip()
+    except EOFError:
+        key = ""
+    if not key:
+        sys.exit("track_video: --solcast needs a Solcast API key: set SOLCAST_API_KEY, or run again and enter it")
+    save_env({"SOLCAST_API_KEY": key}, path)
+    print(f"saved the Solcast API key in {path}")
+    return key
+
+
+def solcast_request(lat, lon, start, end, tilt, azimuth, key):
+    """Solcast's historic estimates from start to end (UTC datetimes, at most 31 days apart):
+    a list of {"period_end": ISO time, "gti": W/m², ...}."""
+    query = urllib.parse.urlencode({
+        "latitude": f"{lat:.4f}", "longitude": f"{lon:.4f}", "start": f"{start:%Y-%m-%dT%H:%M:%SZ}",
+        "end": f"{end:%Y-%m-%dT%H:%M:%SZ}", "period": "PT5M", "output_parameters": "gti",
+        "tilt": f"{tilt:g}", "azimuth": f"{azimuth:g}", "array_type": "fixed", "format": "json"})
+    req = urllib.request.Request(f"{SOLCAST_URL}?{query}", headers={
+        "Authorization": f"Bearer {key}", "User-Agent": USER_AGENT, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)["estimated_actuals"]
+    except urllib.error.HTTPError as e:
+        why = {401: "the API key was refused: check SOLCAST_API_KEY in tools/.env",
+               403: "this account is not allowed historic data for this location or time",
+               429: "too many requests: over this account's allowance for now"}.get(e.code, "")
+        body = e.read().decode("utf-8", "replace")[:300]
+        sys.exit(f"track_video: --solcast: Solcast answered HTTP {e.code}{': ' + why if why else ''} ({body})")
+    except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+        sys.exit(f"track_video: --solcast: no answer from Solcast ({e})")
+
+
+def solcast_gti(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0, key=None, request=None):
+    """A Series of the solar irradiance on an array of this tilt and azimuth (GTI, W/m²) at lat, lon,
+    from t0 to t1 (UTC datetimes), each value the mean over the 5 minutes to its time. Solcast's
+    answer is kept in cache_dir, so the same request is only made once."""
+    step = dt.timedelta(seconds=SOLCAST_STEP_S)
+    start = dt.datetime.fromtimestamp((t0.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S, UTC) - step
+    end = dt.datetime.fromtimestamp(-(-t1.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S, UTC) + step
+    path = Path(cache_dir) / (f"solcast-{lat:.3f},{lon:.3f}-tilt{tilt:g}-azimuth{azimuth:g}-"
+                              f"{start:%Y%m%dT%H%M}-{end:%Y%m%dT%H%M}.json")
+    if path.exists():
+        rows = json.loads(path.read_text())
+    else:
+        key = key or solcast_key()
+        rows, s = [], start
+        while s < end:
+            e = min(s + dt.timedelta(days=SOLCAST_MAX_DAYS), end)
+            print(f"Solcast: GTI at {lat:.4f},{lon:.4f}, {s:%Y-%m-%d %H:%M} to {e:%Y-%m-%d %H:%M} UTC", flush=True)
+            rows += (request or solcast_request)(lat, lon, s, e, tilt, azimuth, key)
+            s = e
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rows))
+    rows = [r for r in rows if r.get("gti") is not None]
+    return Series([dt.datetime.fromisoformat(r["period_end"].replace("Z", "+00:00")).timestamp() for r in rows],
+                  [r["gti"] for r in rows], colour=SOLCAST_COLOUR)
+
+
 # ---------------------------------------------------------------- main
 
 
@@ -1017,7 +1130,20 @@ def parse_args(argv=None):
     p.add_argument("--distance-before", type=float, metavar="KM",
                    help="distance driven before these GPS files (e.g. on earlier days): the distance shown is the "
                         "total, with these files' own in brackets")
+    p.add_argument("--solcast", nargs="?", const="route", metavar="LAT,LON",
+                   help="plot the solar irradiance (GTI, W/m²) from Solcast's historic data at LAT,LON (default: the "
+                        "middle of the route); needs a Solcast API key (SOLCAST_API_KEY, else asked for and saved in tools/.env)")
+    p.add_argument("--solcast-tilt", type=float, default=0.0, metavar="DEGREES",
+                   help="tilt of the array for --solcast, from flat (default 0: flat, so GTI is the irradiance on the ground)")
+    p.add_argument("--solcast-azimuth", type=float, default=0.0, metavar="DEGREES",
+                   help="the way a tilted array faces for --solcast, as Solcast defines azimuth (no effect when flat)")
     a = p.parse_args(argv)
+    if a.solcast not in (None, "route"):
+        try:
+            a.solcast = tuple(float(v) for v in a.solcast.split(","))
+            assert len(a.solcast) == 2 and abs(a.solcast[0]) <= 90 and abs(a.solcast[1]) <= 180
+        except (ValueError, AssertionError):
+            p.error("--solcast: expected LAT,LON, e.g. 50.989,5.256")
     if a.follow is not None and a.follow <= 0 or a.plot_window is not None and a.plot_window <= 0:
         p.error("--follow and --plot-window must be more than 0")
     if (a.dusk is None) != (a.dawn is None):
@@ -1089,6 +1215,16 @@ def main(argv=None, extend_plots=None, fix_colours=None):
         plots = extend_plots(plots, a)
     t_range = (local_time(a.start, day, a.utc_offset) if a.start else fixes[0].t,
                local_time(a.end, day, a.utc_offset) if a.end else fixes[-1].t)
+    irradiance = None
+    if a.solcast:
+        lat, lon = a.solcast if a.solcast != "route" else (
+            statistics.median(x.lat for x in fixes if t_range[0] <= x.t <= t_range[1]),
+            statistics.median(x.lon for x in fixes if t_range[0] <= x.t <= t_range[1]))
+        irradiance = solcast_gti(lat, lon, *t_range, a.tile_cache, a.solcast_tilt, a.solcast_azimuth)
+        if not len(irradiance.t):
+            sys.exit("track_video: --solcast: Solcast gave no irradiance for that time")
+        print(f"  {SOLCAST_LABEL}: {len(irradiance.t)} values at {lat:.4f},{lon:.4f}, up to {irradiance.v.max():.0f}")
+        plots = plots + [Plot(SOLCAST_LABEL, [irradiance])]
     region = plot_layout(a.size)[1] if plots else None
     if a.follow:
         view = FollowMap(fixes, a.size, a.map == "satellite", a.tile_cache, a.follow, region=region)
