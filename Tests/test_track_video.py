@@ -482,6 +482,24 @@ def test_preview_with_solcast_plot(tmp_path, monkeypatch):
     assert len(asked) == 1 and asked[0][2] == "k"
 
 
+
+def test_prefetch_only_fetches_the_tiles_and_solcast_and_draws_nothing(tmp_path, monkeypatch):
+    run = oval_run()
+    gps = tmp_path / "26121600.GPS"
+    gps.write_text("\n".join(rmc(f.t, f.lat, f.lon, f.kmh, f.course) for f in run) + "\n")
+    asked, tiles = [], []
+    monkeypatch.setattr(tv, "solcast_request", lambda lat, lon, start, end, *rest:
+                        asked.append(lat) or solcast_rows(start, end))
+    monkeypatch.setattr(tv, "get_tile", lambda z, x, y, cache: tiles.append((z, x, y)) or __import__("PIL.Image").Image.new("RGB", (256, 256)))
+    monkeypatch.setattr(tv, "Renderer", lambda *a, **k: pytest.fail("drawn"))
+    monkeypatch.setenv("SOLCAST_API_KEY", "k")
+    tv.main([str(gps), "--prefetch-only", "--follow", "0.5", "--size", "960x540", "--tile-cache", str(tmp_path / "cache"),
+             "--solcast", "--solcast-every", "0.5", "--plot", "Velocity.VehicleVelocity", "--plot-csv", str(tmp_path / "none.csv")])
+    assert asked and tiles                                  # both fetched; the CSV (not there) was not read
+    assert not list(tmp_path.glob("*.mp4")) and not list(tmp_path.glob("*.png"))
+    with pytest.raises(SystemExit):
+        tv.parse_args([str(gps)])                           # -o is needed without --prefetch-only
+
 def straight_run(km=30, kmh=60):
     """Fixes every second driving north at kmh for km."""
     out, t, lat = [], T0, 54.0
@@ -492,14 +510,24 @@ def straight_run(km=30, kmh=60):
     return out
 
 
-def test_solcast_stretches_cut_the_route_by_distance_driven():
+def test_solcast_points_cut_the_route_by_distance_driven():
     road = straight_run()                                   # 30 km in 30 minutes
-    centres, order = tv.solcast_stretches(road, road[0].t, road[-1].t, 7.0)
+    centres, order = tv.solcast_points(road, road[0].t, road[-1].t, 7.0)
     assert len(centres) == 4                                # round(30 / 7) stretches of 7.5 km
     assert [round((lat - 54.0) * 111.32, 1) for lat, _ in centres] == [3.8, 11.3, 18.8, 26.3]
     assert len(order) == 6                                  # 5-minute periods, 5 km each
     assert [j for _, j in order] == [0, 1, 1, 2, 3, 3]      # at 2.5, 7.5, ..., 27.5 km: half way through each
-    assert len(tv.solcast_stretches(road, road[0].t, road[-1].t, 100.0)[0]) == 1
+    assert len(tv.solcast_points(road, road[0].t, road[-1].t, 100.0)[0]) == 1
+
+
+def test_solcast_split_adds_places_between_the_middles():
+    road = straight_run()
+    km = lambda pts: [round((lat - 54.0) * 111.32, 2) for lat, _ in pts]
+    one = km(tv.solcast_points(road, road[0].t, road[-1].t, 7.0)[0])
+    two, order = tv.solcast_points(road, road[0].t, road[-1].t, 7.0, split=2)
+    assert km(two) == [3.75, 7.5, 11.25, 15.0, 18.75, 22.5, 26.25]   # middles and the ends between them
+    assert set(one) <= set(km(two)) and set(km(two)) <= set(km(tv.solcast_points(road, road[0].t, road[-1].t, 7.0, split=4)[0]))
+    assert [j for _, j in order] == [0, 1, 2, 4, 5, 6]      # the nearest at 2.5, 7.5, ..., 27.5 km
 
 
 def test_solcast_along_the_route_asks_once_per_stretch(tmp_path):
@@ -510,11 +538,29 @@ def test_solcast_along_the_route_asks_once_per_stretch(tmp_path):
         calls.append((lat, start, end))
         return solcast_rows(start, end, gti=lambda t: round(lat, 3))
     s = tv.solcast_gti_along(road, road[0].t, road[-1].t, 7.0, tmp_path, key="k", request=request)
-    centres, order = tv.solcast_stretches(road, road[0].t, road[-1].t, 7.0)
+    centres, order = tv.solcast_points(road, road[0].t, road[-1].t, 7.0)
     assert len(calls) == 4 and len(s.t) == len(order)
     assert [round(centres[j][0], 3) for _, j in order] == list(s.v)   # each from the car's stretch then
     tv.solcast_gti_along(road, road[0].t, road[-1].t, 7.0, tmp_path, key="k", request=request)
     assert len(calls) == 4                                  # all from the cache
+    s2 = tv.solcast_gti_along(road, road[0].t, road[-1].t, 7.0, tmp_path, key="k", request=request, split=2)
+    assert len(calls) == 4 + 2                              # the middles' answers used again: 2 new places
+    assert len(s2.t) == len(order)
+
+
+def test_solcast_answer_for_longer_covers_a_shorter_request(tmp_path):
+    calls = []
+
+    def request(lat, lon, start, end, tilt, azimuth, key):
+        calls.append((start, end))
+        return solcast_rows(start, end, gti=lambda t: t.hour * 100 + t.minute)
+    tv.solcast_gti(54.9, -1.48, T0, T0 + dt.timedelta(hours=3), tmp_path, key="k", request=request)
+    s = tv.solcast_gti(54.9, -1.48, T0 + dt.timedelta(hours=1), T0 + dt.timedelta(hours=2), tmp_path, key="k", request=request)
+    assert len(calls) == 1                                  # from the 3-hour answer
+    start, end = tv.solcast_window(T0 + dt.timedelta(hours=1), T0 + dt.timedelta(hours=2))
+    assert s.t[0] >= start.timestamp() and s.t[-1] <= end.timestamp()   # only its own time
+    tv.solcast_gti(54.9, -1.48, T0 + dt.timedelta(hours=2), T0 + dt.timedelta(hours=4), tmp_path, key="k", request=request)
+    assert len(calls) == 2                                  # not covered: asked
 
 
 def test_solcast_waits_and_tries_again_when_there_are_too_many_requests(monkeypatch):
@@ -538,6 +584,9 @@ def test_solcast_waits_and_tries_again_when_there_are_too_many_requests(monkeypa
 def test_solcast_every_needs_the_route():
     base = ["a.GPS", "-o", "x.mp4"]
     assert tv.parse_args(base + ["--solcast", "--solcast-every", "1"]).solcast_every == 1
-    for bad in (["--solcast", "50,5", "--solcast-every", "1"], ["--solcast-every", "1"], ["--solcast", "--solcast-every", "0"]):
+    assert tv.parse_args(base + ["--solcast", "--solcast-every", "60", "--solcast-split", "2"]).solcast_split == 2
+    for bad in (["--solcast", "50,5", "--solcast-every", "1"], ["--solcast-every", "1"], ["--solcast", "--solcast-every", "0"],
+                ["--solcast", "--solcast-split", "2"], ["--solcast", "--solcast-every", "60", "--solcast-split", "3"],
+                ["--solcast", "--solcast-every", "60", "--solcast-split", "0"]):
         with pytest.raises(SystemExit):
             tv.parse_args(base + bad)

@@ -37,13 +37,15 @@ brackets.
 With --solcast, the solar irradiance on the car's array (GTI, global tilted
 irradiance, W/m²) is fetched from Solcast's historic data (estimates from
 satellite images, every 5 minutes) at the middle of the route, or at LAT,LON,
-or with --solcast-every KM where the car was (at the middle of each KM driven),
+or with --solcast-every KM where the car was (at the middle of each KM driven;
+--solcast-split N for every KM/N, reusing the answers kept for N/2),
 and plotted with the other plots. The API key is read from SOLCAST_API_KEY (in the environment or in
 tools/.env); if there is none, it is asked for and saved in tools/.env.
 Solcast's answers are kept with the map tiles, so it is asked only once.
 
 usage:
     python3 tools/track_video.py GPS [GPS ...] -o OUT.mp4 [options]
+    python3 tools/track_video.py GPS [GPS ...] --prefetch-only [options]   (only download, draw nothing)
 examples (from the top of the repository):
     python3 tools/track_video.py /media/$USER/SDCARD/*.GPS -o run.mp4
     python3 tools/track_video.py data/from_car -o test.mp4 --laps \\
@@ -55,6 +57,7 @@ examples (from the top of the repository):
     python3 tools/track_video.py day2.GPS -o day2.mp4 --follow 1.5 --plot-window 60 --distance-before 537.8 \\
         --plot-csv day2.csv --plot "Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)"
     python3 tools/track_video.py race.GPS -o race.mp4 --dusk 20:18 --dawn 06:48 --solcast
+    python3 tools/track_video.py day2.GPS --follow 1.5 --solcast --solcast-every 60 --prefetch-only
 
 Needs ffmpeg on the PATH, and Pillow and matplotlib (tools/requirements.txt).
 Map imagery is downloaded once from Esri World Imagery and cached (--tile-cache).
@@ -1074,17 +1077,41 @@ def solcast_failed(e):
     sys.exit(f"track_video: --solcast: Solcast answered HTTP {e.code}{': ' + why if why else ''} ({body})")
 
 
+def solcast_window(t0, t1):
+    """The times a Solcast request for t0 to t1 (UTC datetimes) asks for: whole 5 minutes, and one
+    more at each end."""
+    step = dt.timedelta(seconds=SOLCAST_STEP_S)
+    return (dt.datetime.fromtimestamp((t0.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S, UTC) - step,
+            dt.datetime.fromtimestamp(-(-t1.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S, UTC) + step)
+
+
+def solcast_cache_file(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0):
+    """(the file Solcast's answer for this request is kept in, the kept answer that covers it or
+    None): an answer for a longer time at the same place covers it too."""
+    start, end = solcast_window(t0, t1)
+    stem = f"solcast-{lat:.3f},{lon:.3f}-tilt{tilt:g}-azimuth{azimuth:g}-"
+    path = Path(cache_dir) / f"{stem}{start:%Y%m%dT%H%M}-{end:%Y%m%dT%H%M}.json"
+    if path.exists():
+        return path, path
+    for other in sorted(Path(cache_dir).glob(stem + "*.json")):
+        try:
+            s, e = (dt.datetime.strptime(x, "%Y%m%dT%H%M").replace(tzinfo=UTC)
+                    for x in other.name[len(stem):-len(".json")].split("-"))
+        except ValueError:
+            continue
+        if s <= start and end <= e:
+            return path, other
+    return path, None
+
+
 def solcast_gti(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0, key=None, request=None, quiet=False):
     """A Series of the solar irradiance on an array of this tilt and azimuth (GTI, W/m²) at lat, lon,
     from t0 to t1 (UTC datetimes), each value the mean over the 5 minutes to its time. Solcast's
-    answer is kept in cache_dir, so the same request is only made once."""
-    step = dt.timedelta(seconds=SOLCAST_STEP_S)
-    start = dt.datetime.fromtimestamp((t0.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S, UTC) - step
-    end = dt.datetime.fromtimestamp(-(-t1.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S, UTC) + step
-    path = Path(cache_dir) / (f"solcast-{lat:.3f},{lon:.3f}-tilt{tilt:g}-azimuth{azimuth:g}-"
-                              f"{start:%Y%m%dT%H%M}-{end:%Y%m%dT%H%M}.json")
-    if path.exists():
-        rows = json.loads(path.read_text())
+    answer is kept in cache_dir, so the same request (or one for less time) is only made once."""
+    start, end = solcast_window(t0, t1)
+    path, cached = solcast_cache_file(lat, lon, t0, t1, cache_dir, tilt, azimuth)
+    if cached:
+        rows = json.loads(cached.read_text())
     else:
         key = key or solcast_key()
         rows, s = [], start
@@ -1096,50 +1123,66 @@ def solcast_gti(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0, key=None, re
             s = e
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(rows))
-    rows = [r for r in rows if r.get("gti") is not None]
-    return Series([dt.datetime.fromisoformat(r["period_end"].replace("Z", "+00:00")).timestamp() for r in rows],
-                  [r["gti"] for r in rows], colour=SOLCAST_COLOUR)
+    t = [dt.datetime.fromisoformat(r["period_end"].replace("Z", "+00:00")) for r in rows]
+    keep = [(x, r["gti"]) for x, r in zip(t, rows) if r.get("gti") is not None and start <= x <= end]
+    return Series([x.timestamp() for x, _ in keep], [v for _, v in keep], colour=SOLCAST_COLOUR)
 
 
-def solcast_stretches(fixes, t0, t1, km):
+def solcast_points(fixes, t0, t1, km, split=1):
     """The route from t0 to t1 (UTC datetimes) cut into stretches of about km driven (round(distance /
-    km) equal ones, at least 1), and where the car was in each Solcast period:
-    ([(lat, lon) half way along each stretch], [(period end, stretch)]). Each 5-minute period goes
-    to the stretch the car was in half way through it."""
+    km) equal ones, at least 1), the places Solcast is asked about along it, and which the car was
+    nearest in each Solcast period: ([(lat, lon)], [(period end, place)]). With split 1 the places
+    are the middles of the stretches, so each 5-minute period goes to the stretch the car was in
+    half way through it. With split 2, 4, 8 ... they are every 1/split of a stretch from the first
+    middle to the last (with 2: the middles and the ends between them), so they include those for
+    split / 2 and their answers are used again."""
     fx = [x for x in fixes if t0 <= x.t <= t1] or fixes
     times, cum = [x.t for x in fx], cumulative_m(fx)
     n = max(1, round(cum[-1] / 1000 / km))
     size = max(cum[-1], 1.0) / n
-    centres = [fx[min(bisect.bisect_left(cum, (j + 0.5) * size), len(fx) - 1)] for j in range(n)]
+    if split == 1:
+        at = [(j + 0.5) * size for j in range(n)]
+    else:
+        at = [k / split * size for k in range(split // 2, n * split - split // 2 + 1)]
+    points = [fx[min(bisect.bisect_left(cum, d), len(fx) - 1)] for d in at]
     first = (t0.timestamp() // SOLCAST_STEP_S + 1) * SOLCAST_STEP_S
     last = -(-t1.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S
     order = []
     for end in range(int(first), int(last) + 1, SOLCAST_STEP_S):
         mid = dt.datetime.fromtimestamp(end - SOLCAST_STEP_S / 2, UTC)
-        i = max(bisect.bisect_right(times, mid) - 1, 0)
-        order.append((end, min(int(cum[i] // size), n - 1)))
-    return [(x.lat, x.lon) for x in centres], order
+        d = cum[max(bisect.bisect_right(times, mid) - 1, 0)]
+        j = bisect.bisect_left(at, d)
+        if j == len(at) or (j > 0 and d - at[j - 1] < at[j] - d):   # the nearer; half way: the later
+            j -= 1
+        order.append((end, j))
+    return [(x.lat, x.lon) for x in points], order
 
 
-def solcast_gti_along(fixes, t0, t1, km, cache_dir, tilt=0.0, azimuth=0.0, key=None, request=None):
-    """A Series of the solar irradiance (GTI, W/m²) where the car was: the route is cut into
-    stretches of about km driven, and each 5-minute value is Solcast's for the middle of the
-    stretch the car was in half way through those 5 minutes. One request per stretch, for the time
-    the car was in it; each is kept in cache_dir, so a run that is stopped carries on where it was."""
-    centres, order = solcast_stretches(fixes, t0, t1, km)
+def solcast_requests(fixes, t0, t1, km, split=1):
+    """The Solcast requests for the irradiance where the car was, as solcast_gti_along makes them:
+    ([(place, lat, lon, from, to)], one for each place the car was nearest to, for the time it was
+    (UTC datetimes); the order from solcast_points)."""
+    points, order = solcast_points(fixes, t0, t1, km, split)
     used = collections.defaultdict(list)
     for end, j in order:
         used[j].append(end)
-    print(f"Solcast: GTI every {km:g} km along the route: {len(centres)} stretches, "
-          f"{len(used)} with the car in them", flush=True)
+    return [(j, *points[j], dt.datetime.fromtimestamp(ends[0] - SOLCAST_STEP_S, UTC),
+             dt.datetime.fromtimestamp(ends[-1] - SOLCAST_STEP_S, UTC)) for j, ends in sorted(used.items())], order
+
+
+def solcast_gti_along(fixes, t0, t1, km, cache_dir, tilt=0.0, azimuth=0.0, key=None, request=None, split=1):
+    """A Series of the solar irradiance (GTI, W/m²) where the car was: the route is cut into
+    stretches of about km driven, and each 5-minute value is Solcast's for the place (see
+    solcast_points) the car was nearest half way through those 5 minutes. One request per place,
+    for the time the car was nearest it; each is kept in cache_dir, so a run that is stopped
+    carries on where it was."""
+    reqs, order = solcast_requests(fixes, t0, t1, km, split)
+    print(f"Solcast: GTI every {km / split:g} km along the route: {len(reqs)} places", flush=True)
     got = {}
-    for n, (j, ends) in enumerate(sorted(used.items())):
-        lat, lon = centres[j]
-        a = dt.datetime.fromtimestamp(ends[0] - SOLCAST_STEP_S, UTC)
-        b = dt.datetime.fromtimestamp(ends[-1] - SOLCAST_STEP_S, UTC)
+    for n, (j, lat, lon, a, b) in enumerate(reqs):
         got[j] = solcast_gti(lat, lon, a, b, cache_dir, tilt, azimuth, key, request, quiet=True)
-        if (n + 1) % 25 == 0 or n + 1 == len(used):
-            print(f"  {n + 1}/{len(used)} stretches", flush=True)
+        if (n + 1) % 25 == 0 or n + 1 == len(reqs):
+            print(f"  {n + 1}/{len(reqs)} places", flush=True)
     t, v = [], []
     for end, j in order:
         x = got[j].at(end)
@@ -1155,7 +1198,7 @@ def solcast_gti_along(fixes, t0, t1, km, cache_dir, tilt=0.0, azimuth=0.0, key=N
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Make a sped-up video of the car's GPS track on a map from the board's NMEA (.GPS) logs.")
     p.add_argument("gps", nargs="+", metavar="GPS", help=".GPS files, or directories of them (e.g. the SD card)")
-    p.add_argument("-o", "--output", required=True, help="the video to write (.mp4); --preview names its PNGs after it")
+    p.add_argument("-o", "--output", help="the video to write (.mp4); --preview names its PNGs after it")
     p.add_argument("--title", default="", help="text across the top of the video")
     p.add_argument("--flags", action="append", default=[], metavar="CSV", help="the receiver's CSV output, with the laptop's flags, for the driver; repeat for more files")
     p.add_argument("--driver", action="append", default=[], metavar="TIME=XX",
@@ -1174,6 +1217,10 @@ def parse_args(argv=None):
     p.add_argument("--tile-cache", default=str(Path.home() / ".cache" / "telemetry-track-video"),
                    help="where downloaded map tiles are kept (default ~/.cache/telemetry-track-video)")
     p.add_argument("--preview", nargs="+", metavar="HH:MM:SS", help="only write PNG frames at these local times")
+    p.add_argument("--prefetch-only", action="store_true",
+                   help="only download what the video (or the --preview frames) needs into --tile-cache: the map "
+                        "imagery and, with --solcast, Solcast's irradiance; nothing is drawn, so -o is not needed "
+                        "and --plot-csv is not read")
     p.add_argument("--plot", action="append", default=[], type=parse_plot_spec, metavar="[MESSAGE.]SIGNAL[*FACTOR][=LABEL]",
                    help="plot this signal from --plot-csv down the left of the frame, times FACTOR, titled LABEL, "
                         "e.g. 'Velocity.VehicleVelocity*3.6=Vehicle speed (km/h)'; repeat for more plots (top first)")
@@ -1197,11 +1244,17 @@ def parse_args(argv=None):
     p.add_argument("--solcast-every", type=float, metavar="KM",
                    help="with --solcast, take the irradiance where the car was: the route is cut into stretches "
                         "of about KM driven, one Solcast request each, at its middle")
+    p.add_argument("--solcast-split", type=int, default=1, metavar="N",
+                   help="with --solcast-every, N places per stretch instead of 1 (N = 2, 4, 8 ...: every KM/N from "
+                        "the first stretch's middle to the last's), so the irradiance is every KM/N km; the answers "
+                        "already kept for N/2 are used again, so only the new places are asked for")
     p.add_argument("--solcast-tilt", type=float, default=0.0, metavar="DEGREES",
                    help="tilt of the array for --solcast, from flat (default 0: flat, so GTI is the irradiance on the ground)")
     p.add_argument("--solcast-azimuth", type=float, default=0.0, metavar="DEGREES",
                    help="the way a tilted array faces for --solcast, as Solcast defines azimuth (no effect when flat)")
     a = p.parse_args(argv)
+    if not a.output and not a.prefetch_only:
+        p.error("the following arguments are required: -o/--output")
     if a.solcast not in (None, "route"):
         try:
             a.solcast = tuple(float(v) for v in a.solcast.split(","))
@@ -1210,6 +1263,8 @@ def parse_args(argv=None):
             p.error("--solcast: expected LAT,LON, e.g. 50.989,5.256")
     if a.solcast_every is not None and (a.solcast != "route" or a.solcast_every <= 0):
         p.error("--solcast-every needs --solcast without LAT,LON, and more than 0 km")
+    if a.solcast_split != 1 and (a.solcast_every is None or a.solcast_split < 1 or a.solcast_split & (a.solcast_split - 1)):
+        p.error("--solcast-split needs --solcast-every, and is 1, 2, 4, 8 ...")
     if a.follow is not None and a.follow <= 0 or a.plot_window is not None and a.plot_window <= 0:
         p.error("--follow and --plot-window must be more than 0")
     if (a.dusk is None) != (a.dawn is None):
@@ -1270,22 +1325,23 @@ def main(argv=None, extend_plots=None, fix_colours=None):
             print(f"  best: lap {b.n}, {fmt_lap(b.secs)}" + (f" ({driver_of(b.end)})" if drivers else ""))
 
     plots = []
-    if a.plot:
+    if a.plot and not a.prefetch_only:
         print(f"reading {', '.join(s.label for s in a.plot)} from {', '.join(a.plot_csv)}", flush=True)
         plots = read_plots(a.plot_csv, a.plot)
         for s, p in zip(a.plot, plots):
             if not len(p.series[0].t):
                 sys.exit(f"track_video: --plot: no values of {(s.message + '.') if s.message else ''}{s.signal} in the CSV files")
             print(f"  {p.label}: {len(p.series[0].t)} values")
-    if extend_plots:
+    if extend_plots and not a.prefetch_only:
         plots = extend_plots(plots, a)
     t_range = (local_time(a.start, day, a.utc_offset) if a.start else fixes[0].t,
                local_time(a.end, day, a.utc_offset) if a.end else fixes[-1].t)
     irradiance = None
     if a.solcast:
         if a.solcast_every:
-            irradiance = solcast_gti_along(fixes, *t_range, a.solcast_every, a.tile_cache, a.solcast_tilt, a.solcast_azimuth)
-            where = f"where the car was (every {a.solcast_every:g} km)"
+            irradiance = solcast_gti_along(fixes, *t_range, a.solcast_every, a.tile_cache, a.solcast_tilt,
+                                           a.solcast_azimuth, split=a.solcast_split)
+            where = f"where the car was (every {a.solcast_every / a.solcast_split:g} km)"
         else:
             lat, lon = a.solcast if a.solcast != "route" else (
                 statistics.median(x.lat for x in fixes if t_range[0] <= x.t <= t_range[1]),
@@ -1296,18 +1352,32 @@ def main(argv=None, extend_plots=None, fix_colours=None):
             sys.exit("track_video: --solcast: Solcast gave no irradiance for that time")
         print(f"  {SOLCAST_LABEL}: {len(irradiance.t)} values {where}, up to {irradiance.v.max():.0f}")
         plots = plots + [Plot(SOLCAST_LABEL, [irradiance])]
-    region = plot_layout(a.size)[1] if plots else None
+    region = plot_layout(a.size)[1] if plots or a.plot else None
     if a.follow:
         view = FollowMap(fixes, a.size, a.map == "satellite", a.tile_cache, a.follow, region=region)
     else:
         view = MapView(fixes, a.size, a.map == "satellite", a.tile_cache, region=region)
-    renderer = Renderer(fixes, view, a, drivers, lap_rows, crossings, gate, plots, t_range,
-                        fix_colours(fixes, a) if fix_colours else None)
     times = [x.t for x in fixes]
 
     def where(t):
         x = fixes[max(bisect.bisect_right(times, t) - 1, 0)]
         return x.lat, x.lon
+
+    frames = frame_times(fixes, a.speedup / a.fps, a.idle_speedup / a.fps)
+    if a.start:
+        frames = [f for f in frames if f[0] >= local_time(a.start, day, a.utc_offset)]
+    if a.end:
+        frames = [f for f in frames if f[0] <= local_time(a.end, day, a.utc_offset)]
+    if a.prefetch_only:
+        if a.follow:
+            view.prefetch([where(local_time(s, day, a.utc_offset)) for s in a.preview] if a.preview
+                          else [where(t) for t, _ in frames])
+        print(f"prefetched into {a.tile_cache}: the map imagery" + (" and the Solcast irradiance" if a.solcast else "")
+              + (f" for {len(frames)} frames" if not a.preview else f" for {len(a.preview)} preview frames")
+              + "; no video made")
+        return
+    renderer = Renderer(fixes, view, a, drivers, lap_rows, crossings, gate, plots, t_range,
+                        fix_colours(fixes, a) if fix_colours else None)
     out = Path(a.output)
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -1322,11 +1392,6 @@ def main(argv=None, extend_plots=None, fix_colours=None):
 
     if not shutil.which("ffmpeg"):
         sys.exit("track_video: ffmpeg is not on the PATH (sudo apt install ffmpeg)")
-    frames = frame_times(fixes, a.speedup / a.fps, a.idle_speedup / a.fps)
-    if a.start:
-        frames = [f for f in frames if f[0] >= local_time(a.start, day, a.utc_offset)]
-    if a.end:
-        frames = [f for f in frames if f[0] <= local_time(a.end, day, a.utc_offset)]
     if not frames:
         sys.exit("track_video: no frames between --start and --end")
     print(f"{len(frames)} frames = {len(frames) / a.fps / 60:.1f} min of video -> {out}", flush=True)
