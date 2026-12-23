@@ -37,6 +37,7 @@ brackets.
 With --solcast, the solar irradiance on the car's array (GTI, global tilted
 irradiance, W/m²) is fetched from Solcast's historic data (estimates from
 satellite images, every 5 minutes) at the middle of the route, or at LAT,LON,
+or with --solcast-every KM where the car was (at the middle of each KM driven),
 and plotted with the other plots. The API key is read from SOLCAST_API_KEY (in the environment or in
 tools/.env); if there is none, it is asked for and saved in tools/.env.
 Solcast's answers are kept with the map tiles, so it is asked only once.
@@ -1049,20 +1050,31 @@ def solcast_request(lat, lon, start, end, tilt, azimuth, key):
         "tilt": f"{tilt:g}", "azimuth": f"{azimuth:g}", "array_type": "fixed", "format": "json"})
     req = urllib.request.Request(f"{SOLCAST_URL}?{query}", headers={
         "Authorization": f"Bearer {key}", "User-Agent": USER_AGENT, "Accept": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.load(r)["estimated_actuals"]
-    except urllib.error.HTTPError as e:
-        why = {401: "the API key was refused: check SOLCAST_API_KEY in tools/.env",
-               403: "this account is not allowed historic data for this location or time",
-               429: "too many requests: over this account's allowance for now"}.get(e.code, "")
-        body = e.read().decode("utf-8", "replace")[:300]
-        sys.exit(f"track_video: --solcast: Solcast answered HTTP {e.code}{': ' + why if why else ''} ({body})")
-    except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
-        sys.exit(f"track_video: --solcast: no answer from Solcast ({e})")
+    for wait in (30, 60, 120, 240, 0):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)["estimated_actuals"]
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or not wait:
+                return solcast_failed(e)
+            print(f"Solcast: too many requests; trying again in {wait} s", flush=True)
+            time.sleep(wait)
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+            sys.exit(f"track_video: --solcast: no answer from Solcast ({e})")
 
 
-def solcast_gti(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0, key=None, request=None):
+def solcast_failed(e):
+    """Stop with what Solcast said about a failed request (an HTTPError)."""
+    why = {401: "the API key was refused: check SOLCAST_API_KEY in tools/.env",
+           402: "this account's limit of requests has been reached (the requests already made are kept, "
+                "so running again later carries on)",
+           403: "this account is not allowed historic data for this location or time",
+           429: "too many requests: over this account's allowance for now"}.get(e.code, "")
+    body = e.read().decode("utf-8", "replace")[:300]
+    sys.exit(f"track_video: --solcast: Solcast answered HTTP {e.code}{': ' + why if why else ''} ({body})")
+
+
+def solcast_gti(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0, key=None, request=None, quiet=False):
     """A Series of the solar irradiance on an array of this tilt and azimuth (GTI, W/m²) at lat, lon,
     from t0 to t1 (UTC datetimes), each value the mean over the 5 minutes to its time. Solcast's
     answer is kept in cache_dir, so the same request is only made once."""
@@ -1078,7 +1090,8 @@ def solcast_gti(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0, key=None, re
         rows, s = [], start
         while s < end:
             e = min(s + dt.timedelta(days=SOLCAST_MAX_DAYS), end)
-            print(f"Solcast: GTI at {lat:.4f},{lon:.4f}, {s:%Y-%m-%d %H:%M} to {e:%Y-%m-%d %H:%M} UTC", flush=True)
+            if not quiet:
+                print(f"Solcast: GTI at {lat:.4f},{lon:.4f}, {s:%Y-%m-%d %H:%M} to {e:%Y-%m-%d %H:%M} UTC", flush=True)
             rows += (request or solcast_request)(lat, lon, s, e, tilt, azimuth, key)
             s = e
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1086,6 +1099,54 @@ def solcast_gti(lat, lon, t0, t1, cache_dir, tilt=0.0, azimuth=0.0, key=None, re
     rows = [r for r in rows if r.get("gti") is not None]
     return Series([dt.datetime.fromisoformat(r["period_end"].replace("Z", "+00:00")).timestamp() for r in rows],
                   [r["gti"] for r in rows], colour=SOLCAST_COLOUR)
+
+
+def solcast_stretches(fixes, t0, t1, km):
+    """The route from t0 to t1 (UTC datetimes) cut into stretches of about km driven (round(distance /
+    km) equal ones, at least 1), and where the car was in each Solcast period:
+    ([(lat, lon) half way along each stretch], [(period end, stretch)]). Each 5-minute period goes
+    to the stretch the car was in half way through it."""
+    fx = [x for x in fixes if t0 <= x.t <= t1] or fixes
+    times, cum = [x.t for x in fx], cumulative_m(fx)
+    n = max(1, round(cum[-1] / 1000 / km))
+    size = max(cum[-1], 1.0) / n
+    centres = [fx[min(bisect.bisect_left(cum, (j + 0.5) * size), len(fx) - 1)] for j in range(n)]
+    first = (t0.timestamp() // SOLCAST_STEP_S + 1) * SOLCAST_STEP_S
+    last = -(-t1.timestamp() // SOLCAST_STEP_S) * SOLCAST_STEP_S
+    order = []
+    for end in range(int(first), int(last) + 1, SOLCAST_STEP_S):
+        mid = dt.datetime.fromtimestamp(end - SOLCAST_STEP_S / 2, UTC)
+        i = max(bisect.bisect_right(times, mid) - 1, 0)
+        order.append((end, min(int(cum[i] // size), n - 1)))
+    return [(x.lat, x.lon) for x in centres], order
+
+
+def solcast_gti_along(fixes, t0, t1, km, cache_dir, tilt=0.0, azimuth=0.0, key=None, request=None):
+    """A Series of the solar irradiance (GTI, W/m²) where the car was: the route is cut into
+    stretches of about km driven, and each 5-minute value is Solcast's for the middle of the
+    stretch the car was in half way through those 5 minutes. One request per stretch, for the time
+    the car was in it; each is kept in cache_dir, so a run that is stopped carries on where it was."""
+    centres, order = solcast_stretches(fixes, t0, t1, km)
+    used = collections.defaultdict(list)
+    for end, j in order:
+        used[j].append(end)
+    print(f"Solcast: GTI every {km:g} km along the route: {len(centres)} stretches, "
+          f"{len(used)} with the car in them", flush=True)
+    got = {}
+    for n, (j, ends) in enumerate(sorted(used.items())):
+        lat, lon = centres[j]
+        a = dt.datetime.fromtimestamp(ends[0] - SOLCAST_STEP_S, UTC)
+        b = dt.datetime.fromtimestamp(ends[-1] - SOLCAST_STEP_S, UTC)
+        got[j] = solcast_gti(lat, lon, a, b, cache_dir, tilt, azimuth, key, request, quiet=True)
+        if (n + 1) % 25 == 0 or n + 1 == len(used):
+            print(f"  {n + 1}/{len(used)} stretches", flush=True)
+    t, v = [], []
+    for end, j in order:
+        x = got[j].at(end)
+        if x is not None:
+            t.append(end)
+            v.append(x)
+    return Series(t, v, colour=SOLCAST_COLOUR)
 
 
 # ---------------------------------------------------------------- main
@@ -1133,6 +1194,9 @@ def parse_args(argv=None):
     p.add_argument("--solcast", nargs="?", const="route", metavar="LAT,LON",
                    help="plot the solar irradiance (GTI, W/m²) from Solcast's historic data at LAT,LON (default: the "
                         "middle of the route); needs a Solcast API key (SOLCAST_API_KEY, else asked for and saved in tools/.env)")
+    p.add_argument("--solcast-every", type=float, metavar="KM",
+                   help="with --solcast, take the irradiance where the car was: the route is cut into stretches "
+                        "of about KM driven, one Solcast request each, at its middle")
     p.add_argument("--solcast-tilt", type=float, default=0.0, metavar="DEGREES",
                    help="tilt of the array for --solcast, from flat (default 0: flat, so GTI is the irradiance on the ground)")
     p.add_argument("--solcast-azimuth", type=float, default=0.0, metavar="DEGREES",
@@ -1144,6 +1208,8 @@ def parse_args(argv=None):
             assert len(a.solcast) == 2 and abs(a.solcast[0]) <= 90 and abs(a.solcast[1]) <= 180
         except (ValueError, AssertionError):
             p.error("--solcast: expected LAT,LON, e.g. 50.989,5.256")
+    if a.solcast_every is not None and (a.solcast != "route" or a.solcast_every <= 0):
+        p.error("--solcast-every needs --solcast without LAT,LON, and more than 0 km")
     if a.follow is not None and a.follow <= 0 or a.plot_window is not None and a.plot_window <= 0:
         p.error("--follow and --plot-window must be more than 0")
     if (a.dusk is None) != (a.dawn is None):
@@ -1217,13 +1283,18 @@ def main(argv=None, extend_plots=None, fix_colours=None):
                local_time(a.end, day, a.utc_offset) if a.end else fixes[-1].t)
     irradiance = None
     if a.solcast:
-        lat, lon = a.solcast if a.solcast != "route" else (
-            statistics.median(x.lat for x in fixes if t_range[0] <= x.t <= t_range[1]),
-            statistics.median(x.lon for x in fixes if t_range[0] <= x.t <= t_range[1]))
-        irradiance = solcast_gti(lat, lon, *t_range, a.tile_cache, a.solcast_tilt, a.solcast_azimuth)
+        if a.solcast_every:
+            irradiance = solcast_gti_along(fixes, *t_range, a.solcast_every, a.tile_cache, a.solcast_tilt, a.solcast_azimuth)
+            where = f"where the car was (every {a.solcast_every:g} km)"
+        else:
+            lat, lon = a.solcast if a.solcast != "route" else (
+                statistics.median(x.lat for x in fixes if t_range[0] <= x.t <= t_range[1]),
+                statistics.median(x.lon for x in fixes if t_range[0] <= x.t <= t_range[1]))
+            irradiance = solcast_gti(lat, lon, *t_range, a.tile_cache, a.solcast_tilt, a.solcast_azimuth)
+            where = f"at {lat:.4f},{lon:.4f}"
         if not len(irradiance.t):
             sys.exit("track_video: --solcast: Solcast gave no irradiance for that time")
-        print(f"  {SOLCAST_LABEL}: {len(irradiance.t)} values at {lat:.4f},{lon:.4f}, up to {irradiance.v.max():.0f}")
+        print(f"  {SOLCAST_LABEL}: {len(irradiance.t)} values {where}, up to {irradiance.v.max():.0f}")
         plots = plots + [Plot(SOLCAST_LABEL, [irradiance])]
     region = plot_layout(a.size)[1] if plots else None
     if a.follow:
